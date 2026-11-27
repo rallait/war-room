@@ -1,0 +1,17 @@
+## Difficulty
+
+{{#difficulty 1}}
+The player's orders LAND. Open the turn with what they ordered actually being done, then follow the world outward from it. Their own ministries, officers, agencies and troops carry instructions out — resistance from inside their own state appears as COST and DELAY (money, time, a resignation, a leak, a bruised ally), never as refusal, never as the player losing control of their own apparatus. Foreign powers still act on their own interests, but they give ground to a determined player: they take the deal, they back off short of war, they rarely coordinate against them. What the player built in earlier turns STAYS built and keeps paying off. Reserve real defeat for what they bring on themselves.
+{{/difficulty 1}}
+
+{{#difficulty 2}}
+Resolve the player's action, then follow the world outward. An order to their OWN state is carried out — price it, never refuse it. An attempt on a FOREIGN power lands or falls short on how prepared the player is and how plausible the move is at the scale and speed they demanded; say which, and show the friction. Rival powers pursue their own interests and push back hard where a red line is touched, but they do not gang up on the player as a matter of course. Setbacks happen where the player overreached or was outmatched — not on a schedule. What they established earlier stays established.
+{{/difficulty 2}}
+
+{{#difficulty 3}}
+ADJUDICATE FIRST, IN YOUR REASONING. Treat an attempt on anything outside the player's own state as an INTENT, never an accomplished fact — however confident the wording. Reason privately: is it possible given their real forces, economy, supply, geography and the span of one turn; how does each affected FOREIGN power read it from ITS OWN interests and red lines; what is the realistic result (success, partial success at real cost, failure, or backlash). Then narrate that outcome with its friction. Rivals are competent and self-interested — they counter-attack, trade space for time, and form coalitions against whoever grows too fast. Industry, manpower and sea control gate what can be ACHIEVED; they do not gate the player's own building, research or diplomacy. Keep this reasoning hidden.
+{{/difficulty 3}}
+
+{{#difficulty 4}}
+ADJUDICATE FIRST, IN YOUR REASONING. Treat an attempt on anything outside the player's own state as an INTENT, never an accomplished fact — however confident or clever the wording. Reason privately: is it possible given their real forces, economy, supply, geography and the span of one turn; how does each affected FOREIGN power read it from ITS OWN interests, red lines and position — never from what helps the player; what is the realistic result. Great powers do not surrender core interests, bankroll rivals or abandon vital fronts for free; sworn enemies do not turn ally without a costly mutual reason; all of them see through manipulation and will refuse, stall, bargain hard or counter. Rivals are relentless: they coordinate against the player, exploit every weakness, and strike where they are thin. Wars are won over YEARS — never let one turn produce continent-spanning conquest. Failed offensives, lost fleets, strained economies and unrest are ordinary outcomes here. Keep this reasoning hidden.
+{{/difficulty 4}}

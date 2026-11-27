@@ -1,0 +1,138 @@
+{
+  "i18n": {
+    "en": {
+      "tracks": {
+        "andreas_waldetoft": {
+          "label": "Comintern Theme"
+        },
+        "andreas_waldetoft_2": {
+          "label": "HOI4 Main Theme: Allies"
+        },
+        "andreas_waldetoft_3": {
+          "label": "Mother Russia"
+        },
+        "andreas_waldetoft_4": {
+          "label": "The Red Army"
+        },
+        "andreas_waldetoft_5": {
+          "label": "Andreas Waldetoft - War Axis 1: Days of Thunder"
+        }
+      },
+      "displayName": "Background Music"
+    },
+    "es": {
+      "tracks": {
+        "andreas_waldetoft": {
+          "label": "Tema de la Komintern"
+        },
+        "andreas_waldetoft_2": {
+          "label": "Tema principal de HOI4: Aliados"
+        },
+        "andreas_waldetoft_3": {
+          "label": "Madre Rusia"
+        },
+        "andreas_waldetoft_4": {
+          "label": "El Ejército Rojo"
+        },
+        "andreas_waldetoft_5": {
+          "label": "Andreas Waldetoft - Eje de Guerra 1: Días de Trueno"
+        }
+      },
+      "displayName": "Música de fondo"
+    },
+    "ja": {
+      "tracks": {
+        "andreas_waldetoft": {
+          "label": "コミンテルンのテーマ"
+        },
+        "andreas_waldetoft_2": {
+          "label": "HOI4 メインテーマ：連合国"
+        },
+        "andreas_waldetoft_3": {
+          "label": "母なるロシア"
+        },
+        "andreas_waldetoft_4": {
+          "label": "赤軍"
+        },
+        "andreas_waldetoft_5": {
+          "label": "Andreas Waldetoft - 戦争の枢軸 1：雷鳴の日々"
+        }
+      },
+      "displayName": "BGM"
+    },
+    "ko": {
+      "tracks": {
+        "andreas_waldetoft": {
+          "label": "코민테른 테마"
+        },
+        "andreas_waldetoft_2": {
+          "label": "HOI4 메인 테마: 연합국"
+        },
+        "andreas_waldetoft_3": {
+          "label": "어머니 러시아"
+        },
+        "andreas_waldetoft_4": {
+          "label": "붉은 군대"
+        },
+        "andreas_waldetoft_5": {
+          "label": "Andreas Waldetoft - 전쟁의 축 1: 천둥의 날들"
+        }
+      },
+      "displayName": "배경 음악"
+    },
+    "zh": {
+      "tracks": {
+        "andreas_waldetoft": {
+          "label": "共产国际主题曲"
+        },
+        "andreas_waldetoft_2": {
+          "label": "钢铁雄心4主旋律：盟军"
+        },
+        "andreas_waldetoft_3": {
+          "label": "俄罗斯母亲"
+        },
+        "andreas_waldetoft_4": {
+          "label": "红军"
+        },
+        "andreas_waldetoft_5": {
+          "label": "Andreas Waldetoft - 战争轴心1：雷霆岁月"
+        }
+      },
+      "displayName": "背景音乐"
+    }
+  },
+  "tracks": [
+    {
+      "id": "andreas_waldetoft",
+      "url": "https://auth.worldos.cc/storage/v1/object/public/covers/61f0e1ee-2303-462f-af57-b7541c394ef3/music/9182e442-b2dd-45c4-a917-90dfc3f1b6bc.ogg",
+      "label": "Comin tern theme",
+      "description": ""
+    },
+    {
+      "id": "andreas_waldetoft_2",
+      "url": "https://auth.worldos.cc/storage/v1/object/public/covers/61f0e1ee-2303-462f-af57-b7541c394ef3/music/0fa96e7c-5d77-4e31-805b-c4c505830544.ogg",
+      "label": "HOI4 main the meallies",
+      "description": ""
+    },
+    {
+      "id": "andreas_waldetoft_3",
+      "url": "https://auth.worldos.cc/storage/v1/object/public/covers/61f0e1ee-2303-462f-af57-b7541c394ef3/music/4b7ab154-72ce-4d24-b677-64e896a3e2d8.ogg",
+      "label": "Mother russia",
+      "description": ""
+    },
+    {
+      "id": "andreas_waldetoft_4",
+      "url": "https://auth.worldos.cc/storage/v1/object/public/covers/61f0e1ee-2303-462f-af57-b7541c394ef3/music/db16b517-b5d2-430d-859e-91f798f416ae.ogg",
+      "label": "The red army",
+      "description": ""
+    },
+    {
+      "id": "andreas_waldetoft_5",
+      "url": "https://auth.worldos.cc/storage/v1/object/public/covers/61f0e1ee-2303-462f-af57-b7541c394ef3/music/d9d9eb18-dcb0-4fff-844f-02750a80cade.ogg",
+      "label": "Andreas Waldetoft - War axis 1 days of thunder",
+      "description": ""
+    }
+  ],
+  "activeId": "andreas_waldetoft_2",
+  "displayName": "背景音乐"
+}

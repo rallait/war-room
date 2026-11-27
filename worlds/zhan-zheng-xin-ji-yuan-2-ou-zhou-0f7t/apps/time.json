@@ -1,0 +1,20 @@
+{
+  "i18n": {
+    "en": {
+      "startTime": "January 1, 1936"
+    },
+    "es": {
+      "startTime": "1 de enero de 1936"
+    },
+    "ja": {
+      "startTime": "1936年1月1日"
+    },
+    "ko": {
+      "startTime": "1936년 1월 1일"
+    },
+    "zh": {
+      "startTime": "1936年1月1日"
+    }
+  },
+  "startTime": "1936年1月1日"
+}

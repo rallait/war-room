@@ -1,0 +1,901 @@
+// worldos/api.mjs — HTTP 路由
+import http from 'node:http';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import fs from 'node:fs';
+import * as db from './db.mjs';
+import * as state from './state.mjs';
+import * as prompt from './prompt.mjs';
+import { buildSystemPrompt, getCfg } from './prompt.mjs';
+import { parseAndApply } from './parser.mjs';
+import { buildForcesBlock, computeMove, computeSupplyDistance, computeBattleScore, clusterFirepower } from './forces.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+
+// ========== HTTP 辅助 ==========
+function json(res, code, obj) {
+  res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+async function readBody(req) {
+  return new Promise((resolve) => {
+    let d = '';
+    req.on('data', (c) => d += c);
+    req.on('end', () => {
+      try { resolve(d ? JSON.parse(d) : {}); } catch { resolve({}); }
+    });
+  });
+}
+function urlPath(req) {
+  const u = new URL(req.url, 'http://127.0.0.1');
+  return { p: u.pathname, q: u.searchParams };
+}
+function _readOrders() {
+  try { return JSON.parse(db.getKV('orders') || '[]'); } catch { return []; }
+}
+
+// ========== CORS + 静态文件 ==========
+const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.json': 'application/json' };
+
+function serveStatic(req, res, filePath, opts = {}) {
+  if (!fs.existsSync(filePath)) { res.writeHead(404); res.end(); return; }
+  const ext = path.extname(filePath).toLowerCase();
+  const ctype = MIME[ext] || 'application/octet-stream';
+  const stat = fs.statSync(filePath);
+  // ETag 基于 mtime + size，浏览器发 If-None-Match 时可返回 304
+  const etag = `"${stat.mtimeMs.toFixed(0)}-${stat.size}"`;
+  if (req.headers?.['if-none-match'] === etag) {
+    res.writeHead(304, { 'etag': etag }); res.end(); return;
+  }
+  const cc = opts.cacheControl || 'no-cache';
+  res.writeHead(200, {
+    'content-type': ctype, 'content-length': stat.size,
+    'cache-control': cc, 'etag': etag,
+  });
+  fs.createReadStream(filePath).pipe(res);
+}
+
+// ========== 主路由 ==========
+export function createHandler() {
+  return async function handler(req, res) {
+    res.setHeader('access-control-allow-origin', '*');
+    res.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS');
+    res.setHeader('access-control-allow-headers', 'content-type');
+    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+
+    const { p, q } = urlPath(req);
+    const WDIR = state.getWorldDir();
+
+    // ===== 静态文件 =====
+    if (p === '/' || p === '/index.html') {
+      serveStatic(req, res, path.join(ROOT, 'public', 'index.html'), { cacheControl: 'no-cache' });
+      return;
+    }
+    if (p.startsWith('/public/') || p.startsWith('/icons/')) {
+      const fp = path.join(ROOT, 'public', ...p.split('/').filter(Boolean).slice(p.startsWith('/public/') ? 1 : 0));
+      serveStatic(req, res, fp, { cacheControl: 'public, max-age=86400' }); // 图片/字体等静态资源缓存一天
+      return;
+    }
+    if (p.startsWith('/music/')) {
+      const fn = path.basename(p);
+      const fp = path.join(ROOT, 'public', 'music', fn);
+      if (!fs.existsSync(fp)) { json(res, 404, { error: 'no track' }); return; }
+      const ext = path.extname(fp).toLowerCase();
+      const ctype = { '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' }[ext] || 'application/octet-stream';
+      const stat = fs.statSync(fp);
+      const range = req.headers.range;
+      if (range) {
+        const m = range.match(/bytes=(\d+)-(\d*)/);
+        if (m) {
+          const start = +m[1];
+          const end = m[2] ? +m[2] : stat.size - 1;
+          res.writeHead(206, { 'content-type': ctype, 'content-range': `bytes ${start}-${end}/${stat.size}`, 'content-length': end - start + 1, 'cache-control': 'no-cache' });
+          fs.createReadStream(fp, { start, end }).pipe(res);
+          return;
+        }
+      }
+      res.writeHead(200, { 'content-type': ctype, 'content-length': stat.size, 'cache-control': 'no-cache' });
+      fs.createReadStream(fp).pipe(res);
+      return;
+    }
+
+    // ===== Bootstrap（前端首屏数据）=====
+    if (req.method === 'GET' && p === '/api/bootstrap') {
+      const s = state.getFullState();
+      const fb = buildForcesBlock({});
+      const cfg = getCfg();
+      const facRaw = state.getFac();
+      const provRaw = state.getProv();
+      const owners = s.owners || {};
+
+      // 统计每个派系有多少省
+      const regionsByFac = {};
+      for (const [pid, fid] of Object.entries(owners)) {
+        regionsByFac[fid] = (regionsByFac[fid] || 0) + 1;
+      }
+
+      // 派系数组（前端要用 .find .f.color .f.label .f.regions）
+      // 注意：不过滤 0 省派系——流亡政府/被吞并派系仍能发被动来信
+      const playerFac = s.faction || 'russia';
+      const factions = [];
+      if (facRaw) {
+        for (const [fid, f] of Object.entries(facRaw)) {
+          const n = regionsByFac[fid] || 0;
+          factions.push({
+            id: fid,
+            label: f.label || fid,
+            color: f.color || '#2a3a55',    // ← 前端用 f.color
+            c: f.color || '#2a3a55',        // ← 前端也用 .c
+            regions: n,
+            avatar: f.avatar || '',
+            // 0 省 = 已灭亡/流亡，但仍显示（避免来信显示 ID）
+            extinct: n === 0,
+          });
+        }
+      }
+
+      // 判断状态
+      const hasKey = !!cfg.apiKey;
+      const hasState = db.getKV('turn') !== null;  // turn 在说明有状态
+      const hasCabinet = ['russia','german_empire','united_kingdom','france'].includes(playerFac) || (s.cabinet && s.cabinet.members?.length);
+
+      json(res, 200, {
+        ...s,
+        factions,
+        title: `战参 · ${s.clock || '1939年9月1日'}`,
+        statItems: [
+          { id: '世界紧张', label: '世界紧张', max: 100, color: '#c94a3f' },
+          { id: '国家稳定', label: '国家稳定', max: 100, color: '#4f9f5f' },
+          { id: '战争支持', label: '战争支持', max: 100, color: '#e8a93f' },
+        ],
+        hasKey, hasState, hasCabinet,
+        tagline: '参谋部简报 · 战参 War Room',
+        opening: '1939年9月1日，德军越过但泽走廊。总参谋部收到里宾特洛甫的最新照会——战争已无法避免。同志，这是你收到的第一份战参简报。',
+        forces_block: fb,
+      });
+      return;
+    }
+
+    // ===== 地图数据 =====
+    if (req.method === 'GET' && p === '/api/map') {
+      const owners = {};
+      db.raw('SELECT region_id, faction FROM owners').forEach(r => { owners[r.region_id] = r.faction; });
+      const defense = {};
+      db.raw('SELECT region_id, value FROM defense').forEach(r => { defense[r.region_id] = r.value; });
+      const forces = db.listForces();
+
+      const facRaw = state.getFac();
+      const provRaw = state.getProv();
+      const worldPath = state.getWorldDir();
+
+      // ===== 关键：读 map.json 的 regions（有真实 d/path 数据）=====
+      let mapRegionsArr = [];
+      let mapCfg = {};
+      try {
+        const mp = path.join(worldPath, 'apps', 'map.json');
+        if (fs.existsSync(mp)) {
+          const mj = JSON.parse(fs.readFileSync(mp, 'utf8'));
+          if (Array.isArray(mj.regions)) mapRegionsArr = mj.regions;
+          mapCfg = mj;
+        }
+      } catch {}
+
+      // 构建 regions 对象：以 id 为 key，保留 d/mapAnchor + 叠加运行时数据
+      const regions = {};
+      for (const r of mapRegionsArr) {
+        if (!r.id) continue;
+        regions[r.id] = {
+          d: r.d,                              // ← SVG path 数据！
+          a: r.mapAnchor || null,              // anchor 坐标
+          b: r.mapBounds || null,              // bounds
+          label: r.label || '',
+          l: r.label || r.id,
+          country: r.country,
+          owner: owners[r.id] || r.initialOwner || null,
+          df: defense[r.id] != null ? defense[r.id] : null,
+          // 保留原始 geometrySource 等
+          ...r,
+        };
+      }
+
+      // 派系映射
+      const factions = {};
+      if (facRaw) {
+        for (const [fid, f] of Object.entries(facRaw)) {
+          factions[fid] = {
+            id: fid,
+            l: f.label || fid,
+            label: f.label || fid,
+            c: f.color || '#2a3a55',
+            color: f.color || '#2a3a55',
+            avatar: f.avatar || '',
+          };
+        }
+      }
+
+      // 构建 labels：map.json 是 {x,y,label,faction,fontSize,angle} → 前端要 {x,y,t,f,s,a}
+      // 1939 设定：用派系中文短名替换 1914 英文名
+      const SHORT = {
+        russia: '苏联', german_empire: '德国', france: '法国', united_kingdom: '英国',
+        italy: '意大利', austro_hungarian_empire: '匈牙利', ottoman_empire: '土耳其',
+        romania: '罗马尼亚', bulgaria: '保加利亚', greece: '希腊', spain: '西班牙',
+        portugal: '葡萄牙', poland: '波兰', faction_59: '波兰', faction_55: '捷克',
+        faction_60: '奥地利', faction_61: '南斯拉夫', faction_58: '芬兰',
+        faction_63: '立陶宛', faction_64: '拉脱维亚', faction_65: '爱沙尼亚',
+        netherlands: '荷兰', belgium: '比利时', switzerland: '瑞士', denmark: '丹麦',
+        norway: '挪威', sweden: '瑞典', persia: '伊朗', turkey: '土耳其',
+        united_states: '美国', canada: '加拿大', mexico: '墨西哥', brazil: '巴西',
+        argentina: '阿根廷', chile: '智利', peru: '秘鲁', colombia: '哥伦比亚',
+        venezuela: '委内瑞拉', cuba: '古巴', haiti: '海地', south_africa: '南非',
+        afghanistan: '阿富汗', oman: '阿曼', faction_56: '阿曼', liberia: '利比里亚',
+        albania: '阿尔巴尼亚', luxembourg: '卢森堡', faction_66: '沙特',
+        faction_67: '埃塞俄比亚', faction_68: '英属印度', faction_69: '比属刚果',
+        faction_54: '法属叙利亚', faction_57: '伊拉克', ireland: '爱尔兰',
+        faction_62: '爱尔兰', panama: '巴拿马', guatemala: '危地马拉',
+        honduras: '洪都拉斯', 'el_salvador': '萨尔瓦多', nicaragua: '尼加拉瓜',
+        'costa_rica': '哥斯达黎加', ecuador: '厄瓜多尔', bolivia: '玻利维亚',
+        paraguay: '巴拉圭', uruguay: '乌拉圭', dominican_republic: '多米尼加',
+      };
+      const labels = (mapCfg.countryLabels || []).map(l => {
+        const zh = SHORT[l.faction] || (facRaw?.[l.faction]?.label) || l.label || '';
+        // 短名（≤3字）恢复原字号；长名按字符数压缩，避免溢出
+        const isShort = zh.length <= 3;
+        return {
+          x: l.x, y: l.y,
+          t: zh,
+          f: l.faction || null,
+          s: isShort ? l.fontSize || 14 : Math.min((l.fontSize || 14) * 0.7, 20),
+          a: l.angle || 0,
+        };
+      });
+
+      // 1939 补充：有领土但缺标签的派系（南斯拉夫/伊拉克/法属叙利亚/沙特等），用省份锚点均值定位
+      {
+        const labeled = new Set(labels.map(l => l.f));
+        const anchorsByFac = {};
+        for (const r of Object.values(regions)) {
+          const fid = owners[r.id] || r.initialOwner;
+          if (!fid || !r.a) continue;
+          (anchorsByFac[fid] ||= []).push(r.a);
+        }
+        for (const [fid, arr] of Object.entries(anchorsByFac)) {
+          if (labeled.has(fid) || arr.length < 4) continue;
+          const ax = arr.reduce((s, a) => s + a[0], 0) / arr.length;
+          const ay = arr.reduce((s, a) => s + a[1], 0) / arr.length;
+          const zh = SHORT[fid] || facRaw?.[fid]?.label || '';
+          if (!zh) continue;
+          labels.push({ x: ax, y: ay, t: zh, f: fid, s: zh.length <= 3 ? 14 : 11, a: 0 });
+        }
+      }
+
+      // forces → markers（让前端在地图上画集群徽章）
+      const forceMarkers = [];
+      for (const f of forces) {
+        if (f.destroyed) continue;
+        const rid = f.region_id;
+        const r = regions[rid];
+        if (!r) continue;
+        const a = r.a;
+        if (!a) continue;
+        let kind = 'army';
+        if (/航空|空军|air/i.test(f.name)) kind = 'air';
+        else if (/舰队|海军|fleet|navy/i.test(f.name)) kind = 'navy';
+        forceMarkers.push({
+          id: f.id,
+          o: f.faction,
+          x: a[0], y: a[1],
+          l: f.name,
+          d: f.divisions,
+          c: kind,
+          equip: Math.round(f.equipment * 100),
+          read: Math.round(f.readiness * 100),
+        });
+      }
+
+      json(res, 200, {
+        owners, defense, forces, regions, factions,
+        basemap: mapCfg.backgroundImage || 'basemap.webp',
+        labels,
+        startView: mapCfg.startView || [1000, 180, 1500, 720],
+        viewBox: mapCfg.viewBox || '1655 295 655 478',
+        provinces: provRaw,
+        markers: forceMarkers,
+        strokes: db.getKV('strokes') || [],
+      });
+      return;
+    }
+
+    // ===== 结束回合（核心：调 LLM + 解析 + 保存）=====
+    if (req.method === 'POST' && p === '/api/act') {
+      const body = await readBody(req);
+      const instructions = body.text || '';
+      const directive = body.directive || null;
+
+      const sys = buildSystemPrompt();
+      const cfg = getCfg();
+      if (!cfg.apiKey) { json(res, 400, { error: 'API key 未配置' }); return; }
+
+      // 读取玩家下达的命令队列
+      let playerOrders = [];
+      try { playerOrders = JSON.parse(db.getKV('orders') || '[]'); } catch { playerOrders = []; }
+      const ordersText = playerOrders.length
+        ? `【玩家下达的命令】\n${playerOrders.map((o, i) => `${i+1}. ${o}`).join('\n')}\n\n请在本回合中执行/回应以上命令。`
+        : '';
+
+      const userContent = [
+        ordersText,
+        instructions ? `【玩家补充】${instructions}` : '',
+        directive ? `【指令】${directive}` : '',
+        (!ordersText && !instructions && !directive) ? '请按当前局势推进一回合。' : '',
+      ].filter(Boolean).join('\n\n') || '请按当前局势推进一回合。';
+
+      // 调 LLM
+      let raw = '';
+      try {
+        const resp = await fetch(`${cfg.baseURL.replace(/\/$/, '')}/chat/completions`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'authorization': `Bearer ${cfg.apiKey}` },
+          body: JSON.stringify({
+            model: cfg.model,
+            temperature: 0.85,
+            max_tokens: 4000,
+            messages: [
+              { role: 'system', content: sys },
+              { role: 'user', content: userContent },
+            ],
+          }),
+        });
+        const data = await resp.json();
+        raw = data.choices?.[0]?.message?.content || JSON.stringify(data);
+        // DEBUG: 存原始 AI 输出
+        try { db.setKV('last_ai_raw', raw.slice(0, 8000)); } catch {}
+      } catch (e) {
+        json(res, 502, { error: 'LLM 调用失败', detail: e.message });
+        return;
+      }
+
+      const turn = db.getKV('turn') || 0;
+      const clock = db.getKV('clock') || '1939年9月1日';
+
+      const result = parseAndApply(raw, { clock, turn });
+
+      // 推 turn + 推进时间
+      const nextTurn = turn + 1;
+
+      // 推进日期（简单 +14 天）
+      let nextClock = clock;
+      try {
+        const d = new Date(clock.replace('年', '-').replace('月', '-').replace('日', '').split(' ')[0]);
+        if (!isNaN(d.getTime())) {
+          d.setDate(d.getDate() + 14);
+          nextClock = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+        }
+      } catch {}
+
+      // 把 AI 写的新 defense（如果有）也应用到 DB
+      for (const [rid, val] of Object.entries(result.defenseDelta)) {
+        db.setDefense(rid, val);
+      }
+      for (const [rid, fac] of Object.entries(result.ownersDelta)) {
+        db.setOwner(rid, fac);
+      }
+
+      // 保存回合
+      const saveResult = state.saveAfterTurn({
+        clock: nextClock,
+        turn: nextTurn,
+        owners: result.ownersDelta,
+        defenseDelta: result.defenseDelta,
+        newEvents: result.eventsOut,  // [{date, text}] 干净格式
+        relationsDelta: result.relationsDelta,
+        statsDelta: result.statsDelta,
+        messagesDelta: result.messagesOut,
+        summary: result.summary,
+        options: result.options,
+      });
+
+      // 清空命令队列（已经执行完了）
+      db.setKV('orders', '[]');
+
+      // 组包前端期望的字段
+      const prose = result.summary || raw.slice(0, 500);
+      const messages = (result.messagesOut || []).filter(m => m && m.text);
+      const relations = result.relationsDelta || {};
+      let stats = null;
+      if (result.statsDelta && Object.keys(result.statsDelta).length) {
+        try {
+          const curStats = JSON.parse(db.getKV('stats') || '{}');
+          stats = { ...curStats, ...result.statsDelta };
+        } catch { stats = result.statsDelta; }
+      }
+
+      // 更新 lastOptions（给下一次 boot 用）
+      if (result.options && result.options.length) {
+        db.setKV('lastOptions', JSON.stringify(result.options));
+      }
+
+      // strokes/markers —— 让前端刷新地图集群徽章
+      const strokes = db.getKV('strokes') || [];
+      // markers 需要 region anchor 坐标，从 state 里读 provinces + map
+      let markers = [];
+      try {
+        const mapRegions = JSON.parse(fs.readFileSync(path.join(state.getWorldDir(), 'apps', 'map.json'), 'utf8')).regions || [];
+        const regionsById = {};
+        for (const r of mapRegions) if (r.id) regionsById[r.id] = r;
+        const forcesAfter = db.listForces();
+        for (const f of forcesAfter) {
+          if (f.destroyed) continue;
+          const rid = f.region_id;
+          const r = regionsById[rid];
+          if (!r || !r.mapAnchor) continue;
+          let kind = 'army';
+          if (/航空|空军|air/i.test(f.name)) kind = 'air';
+          else if (/舰队|海军|fleet|navy/i.test(f.name)) kind = 'navy';
+          markers.push({
+            id: f.id, o: f.faction,
+            x: r.mapAnchor[0], y: r.mapAnchor[1],
+            l: f.name, d: f.divisions,
+            c: kind,
+            equip: Math.round(f.equipment * 100),
+            read: Math.round(f.readiness * 100),
+          });
+        }
+      } catch {}
+
+      json(res, 200, {
+        turn: nextTurn,
+        clock: nextClock,
+        prose,
+        summary: result.summary,
+        changes: result.changes,
+        events: result.eventsOut,
+        messages,
+        relations,
+        stats,
+        options: result.options,
+        orders: [],
+        strokes,
+        markers,
+        forces_delta: result.finalForcesDelta,
+        forces_block: result.forcesBlock,
+      });
+      return;
+    }
+
+    // ===== 下达命令（前端 queueOrder 调用）=====
+    if (req.method === 'POST' && p === '/api/order') {
+      const body = await readBody(req);
+      const text = (body.text || body.directive || '').toString().trim();
+      if (!text) { json(res, 400, { ok: false, error: '命令不能为空', orders: _readOrders() }); return; }
+
+      let orders = _readOrders();
+      orders.push(text);
+      // 最多保留 10 条命令
+      if (orders.length > 10) orders = orders.slice(-10);
+      db.setKV('orders', JSON.stringify(orders));
+      json(res, 200, { ok: true, orders });
+      return;
+    }
+
+    // ===== 清空命令队列 =====
+    if (req.method === 'POST' && p === '/api/orders/clear') {
+      db.setKV('orders', '[]');
+      json(res, 200, { ok: true, orders: [] });
+      return;
+    }
+
+    // ===== 查询命令队列 =====
+    if (req.method === 'GET' && p === '/api/orders') {
+      json(res, 200, { orders: _readOrders() });
+      return;
+    }
+
+    // ===== 撤销一条命令 =====
+    if (req.method === 'POST' && p === '/api/unorder') {
+      const body = await readBody(req);
+      const idx = Math.max(0, parseInt(body.index, 10) || 0);
+      let orders = _readOrders();
+      if (idx >= 0 && idx < orders.length) orders.splice(idx, 1);
+      db.setKV('orders', JSON.stringify(orders));
+      json(res, 200, { ok: true, orders });
+      return;
+    }
+
+    // ===== 新档 =====
+    if (req.method === 'POST' && (p === '/api/reset' || p === '/api/start')) {
+      const body = await readBody(req);
+      const fid = body.faction || 'russia';
+      // 干掉旧 state.json，避免下次启动 migrateFromJson 又迁旧档
+      try {
+        const sj = path.join(state.getWorldDir(), 'state.json');
+        if (fs.existsSync(sj)) { fs.renameSync(sj, sj + '.old-' + Date.now()); }
+      } catch {}
+      state.freshStart('1939年9月1日', fid);
+      json(res, 200, { ok: true, faction: fid });
+      return;
+    }
+
+    // ===== 军事：查询 FORCES_BLOCK =====
+    if (req.method === 'GET' && p === '/api/forces/block') {
+      json(res, 200, buildForcesBlock({}));
+      return;
+    }
+
+    // ===== 军事：查询某个集群调动预览 =====
+    if (req.method === 'GET' && p === '/api/forces/move-preview') {
+      const from = q.get('from');
+      const to = q.get('to');
+      const fid = q.get('faction') || db.getKV('player_faction') || 'russia';
+      if (!from || !to) { json(res, 400, { error: 'need from & to' }); return; }
+      const mv = computeMove(from, to, fid);
+      if (mv.steps < 0) { json(res, 200, { reachable: false }); return; }
+      json(res, 200, { reachable: true, ...mv });
+      return;
+    }
+
+    // ===== 军事：调兵（玩家指令）=====
+    if (req.method === 'POST' && p === '/api/forces/move') {
+      const body = await readBody(req);
+      // 兼容两种方式：POST JSON body 或 query string
+      const forceId = body?.forceId || q.get('forceId');
+      const toRegion = body?.toRegion || q.get('toRegion');
+      if (!forceId || !toRegion) { json(res, 400, { error: 'need forceId & toRegion' }); return; }
+      const f = db.listForces().find(x => x.id === forceId);
+      if (!f) { json(res, 404, { error: 'force not found: ' + forceId }); return; }
+      const mv = computeMove(f.region_id, toRegion, f.faction);
+      if (mv.steps < 0) { json(res, 400, { error: 'not reachable' }); return; }
+      db.moveForce(forceId, toRegion);
+      db.updateForce(forceId, { supply_distance: computeSupplyDistance(toRegion, f.faction) });
+      // 守备提升（到达新省）
+      const curDef = db.getDefense(toRegion);
+      db.setDefense(toRegion, Math.min(100, curDef + Math.round(f.divisions * 4)));
+      json(res, 200, { ok: true, movedTo: toRegion, eta_turns: mv.turns });
+      return;
+    }
+
+    // ===== 军事：所有集群列表 =====
+    if (req.method === 'GET' && p === '/api/forces/list') {
+      const fac = q.get('faction') || null;
+      const raw = db.listForces(fac, true);
+      // 前端读 .region，但 SQLite 字段是 region_id → 加别名
+      const forces = raw.map(f => ({ ...f, region: f.region_id }));
+      json(res, 200, forces);
+      return;
+    }
+
+    // ===== 军事：战斗模拟（纯规则引擎，不测 AI）=====
+    if (req.method === 'GET' && p === '/api/forces/sim') {
+      const region = q.get('region');
+      const fb = buildForcesBlock({});
+      const battle = fb.battles.find(b => b.region === region);
+      if (!battle) { json(res, 404, { error: 'no battle there' }); return; }
+      json(res, 200, battle);
+      return;
+    }
+
+    // ===== Key 配置 =====
+    if (req.method === 'GET' && p === '/api/key') {
+      const c = getCfg();
+      json(res, 200, { hasKey: !!c.apiKey, baseURL: c.baseURL, model: c.model });
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/key') {
+      const body = await readBody(req);
+      prompt.setCfg(body);
+      json(res, 200, { ok: true });
+      return;
+    }
+
+    // ===== 日志（故事流）—— 前端要 events/messages 分开 =====
+    if (req.method === 'GET' && p === '/api/log') {
+      const events = db.recentEvents(50).map(e => ({ date: e.clock, text: e.text, turn: e.turn }));
+      const messages = db.getKV('messages') || [];
+      json(res, 200, { events, messages });
+      return;
+    }
+
+    // ===== 轻量状态快照（20s 轮询用）=====
+    if (req.method === 'GET' && p === '/api/state') {
+      const messages = db.getKV('messages') || [];
+      const relations = db.getKV('relations') || {};
+      const summary = db.getKV('summary') || '';
+      const clock = db.getKV('clock') || '';
+      const turn = db.getKV('turn') || 0;
+      json(res, 200, { messages, relations, summary, clock, turn });
+      return;
+    }
+
+    // ===== 省份简报（AI 生成的省情研判）=====
+    if (req.method === 'POST' && p === '/api/brief') {
+      const body = await readBody(req);
+      const regionId = body.region;
+      if (!regionId) { json(res, 400, { error: 'need region' }); return; }
+
+      const prov = state.getProv();
+      const fac = state.getFac();
+      const pdata = prov[regionId];
+      if (!pdata) { json(res, 404, { error: '未知省份: ' + regionId }); return; }
+
+      const owner = db.getOwner(regionId);
+      const defense = db.getDefense(regionId);
+      const forces = db.listForces().filter(f => f.region_id === regionId && !f.destroyed);
+      const ownerLabel = fac[owner]?.label || owner || '无';
+
+      // peek=true 快速静态预览（不走 AI）
+      if (body.peek) {
+        const forceSummary = forces.length
+          ? forces.map(f => `${f.name}(${f.divisions}师 装备${Math.round(f.equipment*100)}%)`).join('，')
+          : '无部署';
+        const text = `${pdata.zh || pdata.label} — 控制:${ownerLabel} 防御:${defense ?? '?'}  驻军:${forceSummary}`;
+        json(res, 200, { text });
+        return;
+      }
+
+      // 完整简报走 AI（如果有 API key）
+      const cfg = getCfg();
+      if (!cfg.apiKey) {
+        // 没 key 给静态报告
+        const forceSummary = forces.length
+          ? forces.map(f => `${f.name} (${f.divisions}师 装备率${Math.round(f.equipment*100)}% 准备度${Math.round(f.readiness*100)}%)`).join('\n  • ')
+          : '无部署部队';
+        const text = `【${pdata.zh || pdata.label}】\n• 归属：${ownerLabel}\n• 防御值：${defense ?? '未知'}/100\n• 驻军：\n  • ${forceSummary}\n${pdata.country ? `• 所属历史区域：${pdata.country}` : ''}\n\n（未配置 API key，无法生成 AI 研判简报）`;
+        json(res, 200, { text });
+        return;
+      }
+
+      let briefText = '';
+      try {
+        const sys = `你是二战军事参谋。针对给定的战区情报，用中文写一段 100-200 字的简报：先给局势定性（危/稳/可乘），再指出威胁/机会，最后一条具体建议。不要写 JSON，直接写简报正文。`;
+        const forceLines = forces.map(f => `  - ${f.name}: ${f.divisions}师, 装备率${Math.round(f.equipment*100)}%, 准备度${Math.round(f.readiness*100)}%`).join('\n');
+        const userPrompt = `【${pdata.zh || pdata.label}】\n归属: ${ownerLabel} (${owner})\n防御值: ${defense ?? '未知'}\n驻军:\n${forceLines || '  (无)'}\n${pdata.country ? '历史归属: ' + pdata.country : ''}\n\n请给出研判简报。`;
+
+        const resp = await fetch(`${cfg.baseURL.replace(/\/$/, '')}/chat/completions`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'authorization': `Bearer ${cfg.apiKey}` },
+          body: JSON.stringify({
+            model: cfg.model,
+            temperature: 0.7,
+            max_tokens: 500,
+            messages: [
+              { role: 'system', content: sys },
+              { role: 'user', content: userPrompt },
+            ],
+          }),
+        });
+        const data = await resp.json();
+        briefText = data.choices?.[0]?.message?.content || '(AI 无返回)';
+      } catch (e) {
+        briefText = `（AI 调用失败: ${e.message}）`;
+      }
+      json(res, 200, { text: briefText.trim() });
+      return;
+    }
+
+    // ===== 点地块弹信息 =====
+    if (req.method === 'GET' && p === '/api/region') {
+      const id = q.get('id');
+      if (!id) { json(res, 400, {}); return; }
+      const prov = state.getProv();
+      const pdata = prov[id];
+      if (!pdata) { json(res, 404, {}); return; }
+      const owner = db.getOwner(id);
+      const defense = db.getDefense(id);
+      const forces = db.listForces().filter(f => f.region_id === id);
+      const fb = buildForcesBlock({});
+      const battle = fb.battles.find(b => b.region === id);
+      json(res, 200, {
+        region: id,
+        label: pdata.zh || pdata.label,
+        country: pdata.country,
+        owner,
+        defense,
+        forces,
+        battle,
+        supply_distance: computeSupplyDistance(id, owner || 'russia'),
+      });
+      return;
+    }
+
+    // ===== 内阁 GET =====
+    if (req.method === 'GET' && p === '/api/cabinet') {
+      const cab = db.getKV('cabinet');
+      json(res, 200, cab || { members: [], stability: 70, efficiency: 50, purges_used: 0 });
+      return;
+    }
+
+    // ===== 内阁 POST（改组/清洗/动员）=====
+    if (req.method === 'POST' && p === '/api/cabinet/act') {
+      const body = await readBody(req);
+      let cab = db.getKV('cabinet') || { members: [], stability: 70, efficiency: 50 };
+      const action = body.action || body.act;
+
+      // 只允许 rally（改组/清洗/任命全部移除）
+      if (action === 'rally') {
+        cab.stability = Math.min(100, cab.stability + 5);
+        cab.efficiency = Math.min(100, cab.efficiency + 3);
+      } else {
+        json(res, 400, { error: '未知操作：改组/清洗功能已移除，只支持 rally（动员讲话）' });
+        return;
+      }
+
+      db.setKV('cabinet', cab);
+      json(res, 200, cab);
+      return;
+    }
+
+    // ===== 内阁成员对话 GET =====
+    if (req.method === 'GET' && p === '/api/member/history') {
+      const name = q.get('name');
+      if (!name) { json(res, 400, { error: 'need name' }); return; }
+      const dialogDir = path.join(WDIR, 'dialogs');
+      const fp = path.join(dialogDir, `member_${name}.json`);
+      let hist = [];
+      try { if (fs.existsSync(fp)) hist = JSON.parse(fs.readFileSync(fp, 'utf8')); } catch {}
+      // 合并被动来信
+      const allMsgs = db.getKV('messages') || [];
+      const incoming = allMsgs.filter(m => m.from === name).map(m => ({ role: 'incoming', text: m.text, at: m.at || Date.now() }));
+      const merged = [...hist, ...incoming].sort((a, b) => (a.at || 0) - (b.at || 0));
+      json(res, 200, { history: merged.slice(-40), incomingCount: incoming.length });
+      return;
+    }
+
+    // ===== 内阁成员对话 POST =====
+    if (req.method === 'POST' && p === '/api/member/send') {
+      const body = await readBody(req);
+      const { name, text } = body;
+      if (!name || !text) { json(res, 400, { error: 'need name & text' }); return; }
+      const cfg = getCfg();
+      if (!cfg.apiKey) { json(res, 400, { error: 'no key' }); return; }
+
+      // 调 LLM（成员风格 prompt）
+      let reply = '';
+      try {
+        const resp = await fetch(`${cfg.baseURL.replace(/\/$/, '')}/chat/completions`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'authorization': `Bearer ${cfg.apiKey}` },
+          body: JSON.stringify({
+            model: cfg.model,
+            temperature: 0.75,
+            max_tokens: 400,
+            messages: [
+              { role: 'system', content: `你是苏联内阁成员 ${name}。用你的身份风格和玩家对话。回复要像真人。可以在回复里写上 PERF_DELTA: N 表示绩效变动（+/-5）。` },
+              { role: 'user', content: text },
+            ],
+          }),
+        });
+        const data = await resp.json();
+        reply = data.choices?.[0]?.message?.content || '';
+      } catch (e) { json(res, 502, { error: 'LLM fail' }); return; }
+
+      // 解析 PERF_DELTA
+      const perfMatch = reply.match(/PERF_DELTA:\s*(-?\d+)/);
+      const perfDelta = perfMatch ? parseInt(perfMatch[1]) : 0;
+      const cleanReply = reply.replace(/PERF_DELTA:\s*-?\d+/g, '').trim();
+
+      // 保存对话历史
+      const dialogDir = path.join(WDIR, 'dialogs');
+      fs.mkdirSync(dialogDir, { recursive: true });
+      const fp = path.join(dialogDir, `member_${name}.json`);
+      let hist = [];
+      try { if (fs.existsSync(fp)) hist = JSON.parse(fs.readFileSync(fp, 'utf8')); } catch {}
+      hist.push({ role: 'user', text, at: Date.now() });
+      hist.push({ role: 'incoming', from: name, text: cleanReply, at: Date.now() });
+      fs.writeFileSync(fp, JSON.stringify(hist.slice(-40), null, 2));
+
+      // 清掉被动来信
+      const curMsgs = db.getKV('messages') || [];
+      db.setKV('messages', curMsgs.filter(m => m.from !== name));
+
+      // 更新内阁成员绩效
+      let memberUpdated = null;
+      let cabAfter = null;
+      if (perfDelta) {
+        const cab = db.getKV('cabinet') || { members: [] };
+        const member = cab.members.find(m => m.name === name);
+        if (member) {
+          member.perf = Math.max(0, Math.min(100, (member.perf || 50) + perfDelta));
+          db.setKV('cabinet', cab);
+          memberUpdated = member;
+          cabAfter = cab;
+        }
+      }
+
+      json(res, 200, {
+        reply: cleanReply,
+        perfDelta,
+        member: memberUpdated,
+        cabinet: cabAfter,
+        history: hist.slice(-40),
+      });
+      return;
+    }
+
+    // ===== 派系外交对话 GET =====
+    if (req.method === 'GET' && p === '/api/diplo/history') {
+      const to = q.get('to');
+      if (!to) { json(res, 400, { error: 'need to' }); return; }
+      const dialogDir = path.join(WDIR, 'dialogs');
+      const fp = path.join(dialogDir, `faction_${to}.json`);
+      let hist = [];
+      try { if (fs.existsSync(fp)) hist = JSON.parse(fs.readFileSync(fp, 'utf8')); } catch {}
+      const allMsgs = db.getKV('messages') || [];
+      const incoming = allMsgs.filter(m => m.from === to).map(m => ({ role: 'incoming', text: m.text, at: m.at || Date.now() }));
+      const merged = [...hist, ...incoming].sort((a, b) => (a.at || 0) - (b.at || 0));
+      json(res, 200, { history: merged.slice(-40), incomingCount: incoming.length });
+      return;
+    }
+
+    // ===== 派系外交对话 POST =====
+    if (req.method === 'POST' && p === '/api/diplo/send') {
+      const body = await readBody(req);
+      const { to, text } = body;
+      if (!to || !text) { json(res, 400, { error: 'need to & text' }); return; }
+      const cfg = getCfg();
+      if (!cfg.apiKey) { json(res, 400, { error: 'no key' }); return; }
+
+      let reply = '';
+      try {
+        const resp = await fetch(`${cfg.baseURL.replace(/\/$/, '')}/chat/completions`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'authorization': `Bearer ${cfg.apiKey}` },
+          body: JSON.stringify({
+            model: cfg.model,
+            temperature: 0.85,
+            max_tokens: 400,
+            messages: [
+              { role: 'system', content: `你是 ${to} 派系的外交发言人。用派系风格回复苏联（russia）的外交消息。可以在回复末尾写 REL_JSON:{"status":"中立","note":"..."} 来更新关系。` },
+              { role: 'user', content: text },
+            ],
+          }),
+        });
+        const data = await resp.json();
+        reply = data.choices?.[0]?.message?.content || '';
+      } catch (e) { json(res, 502, { error: 'LLM fail' }); return; }
+
+      // 解析 REL_JSON
+      const relMatch = reply.match(/REL_JSON:\s*(\{[\s\S]*?\})/);
+      let relUpdate = null;
+      if (relMatch) {
+        try { relUpdate = JSON.parse(relMatch[1]); } catch {}
+      }
+      const cleanReply = reply.replace(/REL_JSON:\s*\{[\s\S]*?\}/g, '').trim();
+
+      // 保存对话（再读一次确保完整）
+      const dialogDir = path.join(WDIR, 'dialogs');
+      fs.mkdirSync(dialogDir, { recursive: true });
+      const fp = path.join(dialogDir, `faction_${to}.json`);
+      let hist = [];
+      try { if (fs.existsSync(fp)) hist = JSON.parse(fs.readFileSync(fp, 'utf8')); } catch {}
+      hist.push({ role: 'user', text, at: Date.now() });
+      hist.push({ role: 'incoming', from: to, text: cleanReply, at: Date.now() });
+      fs.writeFileSync(fp, JSON.stringify(hist.slice(-40), null, 2));
+
+      // 清被动来信
+      const curMsgs = db.getKV('messages') || [];
+      db.setKV('messages', curMsgs.filter(m => m.from !== to));
+
+      // 更新关系
+      let fullRel = db.getKV('relations') || {};
+      if (relUpdate) {
+        fullRel[to] = { ...(fullRel[to] || {}), ...relUpdate };
+        db.setKV('relations', fullRel);
+      }
+
+      json(res, 200, {
+        reply: cleanReply,
+        relations: relUpdate,
+        relation: fullRel[to] || null,
+        history: hist.slice(-40),   // ← 返回完整历史，前端直接替换
+        incomingCount: 0,
+      });
+      return;
+    }
+
+    // ===== 404 =====
+    json(res, 404, { error: 'not found', path: p });
+  };
+}
+
+// 给静态文件用（serveStatic 需要 req 引用）
+// 直接在 handler 内联处理

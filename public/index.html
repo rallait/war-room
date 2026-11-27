@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>战参 · War Room 1939</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0a1020">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="战参">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<style>
+:root{--bg:#0d1017;--panel:#151922;--line:#232a36;--tx:#d4d9e0;--dim:#6a7585;--gold:#c89a3f;--iron:#3d7a9e;--danger:#a03a30;--ok:#3d8a50}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.6 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Segoe UI",sans-serif;font-feature-settings:"tnum" on;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:1180px;margin:0 auto;position:relative;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:2px solid var(--gold);background:#10141c;z-index:5;position:relative}
+header::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.4}
+header h1{font-size:14px;margin:0;font-weight:700;letter-spacing:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw;color:var(--gold);text-transform:uppercase}
+header .nat{font-size:11px;color:#b8c0cc;border:1px solid var(--iron);background:#131822;padding:2px 10px;border-radius:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw;letter-spacing:1px}
+header #restart{background:#182030;border:1px solid #2a3446;color:#b8c0cc;border-radius:0;width:28px;height:28px;font-size:14px;line-height:1;cursor:pointer;flex:0 0 auto}
+header #restart:active{border-color:var(--gold);color:var(--gold)}
+header #install{background:var(--gold);color:#1a1408;border:none;border-radius:0;padding:4px 10px;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;white-space:nowrap}
+header #install:active{filter:brightness(.85)}
+header .date{margin-left:auto;color:var(--gold);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.5px}
+main{flex:1 1 auto;display:flex;min-height:0}
+#mapwrap{flex:0 0 52%;transition:flex-basis .25s;position:relative;background:#060a13;overflow:hidden;border-right:1px solid var(--line)}
+@media(max-width:860px){main{flex-direction:column}#mapwrap{flex:0 0 46%;border-right:none;border-bottom:1px solid var(--line)}}
+body.nomap #mapwrap{display:none}
+body.nomap #side{flex:1 1 100%}
+#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none}
+#map *{user-select:none}
+#map text{-webkit-user-select:none;user-select:none;pointer-events:none}
+#map path, #map rect{cursor:pointer}
+#map.drag{cursor:grabbing}
+#toolbar{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px;z-index:3}
+#toolbar button{width:32px;height:32px;border-radius:0;background:#151922dd;border:1px solid var(--line);color:#b8c0cc;font-size:14px;line-height:1;cursor:pointer;border-top:none;border-left:none;backdrop-filter:blur(4px)}
+#toolbar button:active{background:#1d2430;color:var(--gold)}
+#tip{position:absolute;pointer-events:none;background:#151922ee;border:1px solid var(--gold);padding:3px 8px;border-radius:0;font-size:11px;opacity:0;transition:.1s;z-index:4;font-variant-numeric:tabular-nums}
+#stats{position:absolute;left:8px;bottom:8px;right:8px;display:flex;gap:4px;z-index:3}
+.stat{flex:1;background:#151922e6;border:1px solid var(--line);border-radius:0;padding:4px 8px;backdrop-filter:blur(4px);border-top:2px solid var(--gold)}
+.stat b{display:block;font-size:9.5px;color:var(--dim);font-weight:400;letter-spacing:1px;text-transform:uppercase}
+.stat .v{font-size:14px;font-variant-numeric:tabular-nums;color:#d4d9e0;font-weight:700}
+.bar{height:2px;background:#1c2230;border-radius:0;margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .45s}
+#side{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#0f1318}
+#tabs{flex:0 0 auto;display:flex;border-bottom:1px solid var(--line);background:#0d1017}
+#tabs div#mapToggle{flex:0 0 40px;color:#6a7585;font-size:14px;line-height:1.2;border-left:1px solid var(--line)}
+#tabs div#mapToggle.on{color:var(--gold);background:#151922;border-left:2px solid var(--gold)}
+#tabs div{flex:1;text-align:center;padding:8px 4px;font-size:11px;color:var(--dim);cursor:pointer;border-bottom:2px solid transparent;letter-spacing:1px;text-transform:uppercase}
+#tabs div.on{color:var(--gold);border-bottom-color:var(--gold);background:#151922}
+#story{flex:1 1 0;min-height:0;overflow-y:auto;padding:14px 15px 4px;-webkit-overflow-scrolling:touch}
+.ent{margin-bottom:12px;animation:in .22s ease}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ent.me{text-align:right}
+.ent.me span{display:inline-block;background:#1a2130;border:1px solid #2a3446;padding:6px 11px;border-radius:0;max-width:88%;text-align:left;color:#b8c0cc;border-right:2px solid var(--gold)}
+.ent.gm{color:#c0c8d2;white-space:pre-wrap;font-size:13px;line-height:1.75}
+.ent.ev{border-left:2px solid var(--gold);padding:1px 0 1px 10px;color:#8c95a3;font-size:12px;background:#12151b}
+.ent.ev em{color:var(--gold);font-style:normal;font-variant-numeric:tabular-nums;font-size:11px;margin-right:6px;letter-spacing:.5px;font-weight:700}
+.ent.mail{background:#12161e;border:1px solid var(--line);border-radius:0;padding:9px 12px;border-left:3px solid var(--gold)}
+.ent.mail b{color:var(--gold);font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.ent.mail div{margin-top:4px;color:#b0b8c4;font-size:12px;font-style:italic}
+.ent.sys{font-size:11px;color:var(--dim);text-align:center;letter-spacing:.5px;text-transform:uppercase}
+.ent.open{color:#a8b0bc;font-size:12px;line-height:1.8;white-space:pre-wrap;border-bottom:1px dashed var(--line);padding-bottom:12px;margin-bottom:16px}
+.ent.open h3{color:var(--gold);font-size:15px;margin:0 0 10px;letter-spacing:3px;font-weight:700;text-transform:uppercase}
+/* 外交 */
+.dip{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:0;background:#12161e;margin-bottom:5px;cursor:pointer;border-left:3px solid var(--iron)}
+.dip:active{border-color:var(--gold);border-left-color:var(--gold)}
+.dip i.dot{width:8px;height:8px;border-radius:0;flex:0 0 auto}
+.dip .nm{font-size:12px;color:#b8c0cc;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.dip .st{font-size:10px;padding:1px 7px;border-radius:0;border:1px solid var(--line);color:#8c95a3;white-space:nowrap;letter-spacing:.5px;text-transform:uppercase}
+.dip .note{font-size:11px;color:var(--dim);margin-top:2px;line-height:1.4}
+.st.s-war{color:#d05050;border-color:var(--danger);background:#1a1212}
+.st.s-hostile{color:#d07050;border-color:#7a3a28;background:#1a1512}
+.st.s-ally{color:#50c070;border-color:var(--ok);background:#121a15}
+.st.s-friendly{color:#6a9ab0;border-color:#284a5a;background:#12161a}
+.st.s-vassal{color:#a080c0;border-color:#463066;background:#1a121e}
+#queue{flex:0 0 auto;padding:6px 12px 0;display:flex;flex-direction:column;gap:4px;max-height:18vh;overflow-y:auto}
+#queue .q{display:flex;align-items:flex-start;gap:6px;background:#12161e;border:1px solid var(--line);border-radius:0;padding:5px 8px;font-size:11.5px;color:#a8b0bc}
+#queue .q b{color:var(--gold);font-size:10px;flex:0 0 auto;margin-top:1px;letter-spacing:.5px;text-transform:uppercase}
+#queue .q span{flex:1;line-height:1.45}
+#queue .q button{background:none;border:none;color:var(--dim);font-size:14px;line-height:1;cursor:pointer;padding:0 2px}
+#queue .q button:active{color:var(--danger)}
+#queue .hint{font-size:10.5px;color:var(--dim);padding:2px 2px 4px}
+#adv{flex:0 0 auto;display:flex;gap:5px;padding:6px 12px 0;flex-wrap:wrap}
+#adv button{background:#12161e;border:1px solid var(--line);color:#8c95a3;border-radius:0;padding:5px 9px;font-size:11px;cursor:pointer;letter-spacing:.5px}
+#adv button:active{border-color:var(--gold);color:var(--gold)}
+#adv button.prime{color:var(--gold);border-color:#4a3810;background:#181510}
+#opts.collapsed{display:none}
+#optToggle{margin-left:auto;background:#12161e;border:1px solid var(--line);color:#8c95a3;border-radius:0;padding:5px 9px;font-size:11px;cursor:pointer;letter-spacing:.5px}
+#optToggle:active{border-color:var(--gold);color:var(--gold)}
+#opts{flex:0 0 auto;max-height:24vh;overflow-y:auto;display:flex;gap:5px;flex-wrap:wrap;padding:6px 12px 8px;-webkit-overflow-scrolling:touch}
+#opts::-webkit-scrollbar{width:3px}
+#opts::-webkit-scrollbar-thumb{background:var(--line);border-radius:0}
+.opt{background:#151922;border:1px solid var(--line);color:#b8c0cc;border-radius:0;padding:6px 10px;font-size:11.5px;cursor:pointer;text-align:left;line-height:1.4;max-width:100%;border-left:3px solid var(--iron);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.opt:active{background:#1a2130;border-color:var(--gold);border-left-color:var(--gold)}
+#composer{flex:0 0 auto;display:flex;gap:7px;padding:7px 12px calc(7px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#0f1318}
+#composer textarea{flex:1;resize:none;height:40px;max-height:110px;background:#12161e;border:1px solid var(--line);border-radius:0;color:var(--tx);padding:8px 11px;font:inherit;outline:none;font-size:12px}
+#composer textarea:focus{border-color:var(--gold)}
+#send{width:50px;border:none;border-radius:0;background:var(--gold);color:#1a1408;font-weight:800;font-size:12px;letter-spacing:1px}
+#send:disabled{opacity:.45}
+.overlay{position:fixed;inset:0;background:#060b16;background-image:radial-gradient(120% 80% at 50% 0%,#181510 0%,#0a0d12 60%);display:flex;align-items:center;justify-content:center;padding:16px;z-index:40;overflow:auto}
+.card{background:#151922;border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:0;padding:16px;width:100%;max-width:540px;box-shadow:0 20px 60px #000a}
+.card h2{margin:0 0 4px;font-size:14px;color:var(--gold);letter-spacing:2px;text-transform:uppercase;font-weight:700}
+.card p{margin:0 0 13px;color:var(--dim);font-size:11.5px;line-height:1.6}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px;max-height:44vh;overflow-y:auto;margin-bottom:6px}
+.fac{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:0;background:#12161e;cursor:pointer;font-size:11.5px;border-left:3px solid var(--iron)}
+.fac:active{border-color:var(--gold);border-left-color:var(--gold)}
+.fac i{width:8px;height:8px;border-radius:0;flex:0 0 auto;box-shadow:0 0 6px currentColor}
+.fac small{margin-left:auto;color:var(--dim);font-size:10px}
+input{width:100%;background:#12161e;border:1px solid var(--line);border-radius:0;color:var(--tx);padding:9px 11px;font:inherit;font-size:12px;margin-bottom:8px;outline:none}
+input:focus{border-color:var(--gold)}
+button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(--gold);color:#1a1408;font-weight:800;font-size:12px;margin-top:4px;letter-spacing:1px;text-transform:uppercase}
+.hidden{display:none}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:35;background:#151922;border-top:2px solid var(--gold);border-radius:0;padding:10px 14px calc(12px + env(safe-area-inset-bottom));max-height:74vh;overflow-y:auto;box-shadow:0 -18px 40px #000a;transform:translateY(105%);transition:transform .22s ease;max-width:1180px;margin:0 auto}
+#sheet.on{transform:none}
+#sheet .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+#sheet .hd i{width:10px;height:10px;border-radius:0;flex:0 0 auto}
+#sheet .hd b{font-size:13px;color:var(--gold);letter-spacing:1px;text-transform:uppercase;font-weight:700}
+#sheet .hd small{color:var(--dim);font-size:10px;letter-spacing:.5px}
+#sheet .hd .x{margin-left:auto;background:none;border:none;color:var(--dim);font-size:18px;line-height:1;cursor:pointer;padding:0 4px}
+#sheet .meta{display:flex;gap:12px;font-size:11px;color:#8c95a3;margin-bottom:8px;flex-wrap:wrap;letter-spacing:.5px}
+#sheet .def{display:flex;align-items:center;gap:8px;font-size:11px;color:#8c95a3;margin-bottom:10px}
+#sheet .def .b{flex:1;height:4px;background:#1c2230;border-radius:0;overflow:hidden}
+#sheet .def .b i{display:block;height:100%;background:var(--gold);border-radius:0}
+#sheet .near{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+#sheet .near span{font-size:10.5px;color:#8c95a3;border:1px solid var(--line);border-radius:0;padding:2px 8px;cursor:pointer;letter-spacing:.3px}
+#sheet .brief{margin:2px 0 10px;padding:8px 10px;background:#12161e;border:1px solid var(--line);border-radius:0;border-left:3px solid var(--gold)}
+#sheet .brief .bh{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--gold);letter-spacing:1px;margin-bottom:5px;text-transform:uppercase;font-weight:700}
+#sheet .brief .bh button{margin-left:auto;background:none;border:none;color:var(--dim);font-size:10.5px;cursor:pointer}
+#sheet .brief p{margin:0;color:#a8b0bc;font-size:12px;line-height:1.7;white-space:pre-wrap}
+#sheet .brief .sk{color:var(--dim);font-size:11.5px}
+#sheet .acts{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#sheet .acts button{background:#12161e;border:1px solid var(--line);color:#b8c0cc;border-radius:0;padding:8px 9px;font-size:11.5px;text-align:left;cursor:pointer;border-left:3px solid var(--iron)}
+#sheet .acts button:active{border-color:var(--gold);border-left-color:var(--gold)}
+#load{position:fixed;top:0;left:0;height:2px;background:var(--gold);width:0;transition:width .25s;z-index:50}
+/* ========== 桌面端（≥ 900px）适配 ========== */
+@media (min-width: 900px){
+  #app{max-width:none}
+  #mapwrap{flex:0 0 58%}
+  #side{min-width:460px}
+  #tabs div{font-size:14px;padding:11px 6px}
+  #toolbar button{width:40px;height:40px;font-size:16px}
+  header h1{max-width:none}
+  header .nat{max-width:320px}
+  .opt{-webkit-line-clamp:unset;max-width:none;padding:10px 14px;font-size:13px;line-height:1.5}
+  #queue{max-height:140px;padding-top:10px}
+  #adv{padding-top:10px}
+  #opts{max-height:220px;padding-top:10px}
+  #composer textarea{height:56px;font-size:14px}
+  #send{width:64px;font-size:16px}
+  .stat b{font-size:11.5px}
+  .stat .v{font-size:17px}
+  /* 核心：#sheet 从手机底部抽屉 → 桌面右侧抽屉 */
+  #sheet{top:0;bottom:0;left:auto;right:0;width:400px;max-width:none;max-height:none;height:100%;border-radius:0;border-left:1px solid var(--line);border-top:none;box-shadow:-18px 0 40px #0009;transform:translateX(110%);padding:18px 20px;margin:0}
+  #sheet.on{transform:translateX(0)}
+}
+/* ========== 宽屏（≥ 1400px）再加宽 ========== */
+@media (min-width: 1400px){
+  #mapwrap{flex:0 0 62%}
+  #side{min-width:520px}
+  #sheet{width:440px}
+}
+/* ========== 内阁样式 ========== */
+.cab-head{display:flex;align-items:center;gap:8px;margin:4px 2px 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.cab-head .t{font-weight:700;color:var(--gold);font-size:12px}
+.cab-head .b{color:var(--dim);font-size:10px;margin-left:auto}
+/* ===== 紧凑版 ===== */
+.cab-row{display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:2px;background:#12161e;border:1px solid var(--line);border-radius:0;font-size:12px;line-height:1.4;position:relative;cursor:default}
+.cab-row:hover{border-color:var(--gold)}
+.cab-row .nm{color:#e0e4eb;font-weight:700;white-space:nowrap;flex-shrink:0;font-size:12.5px}
+.cab-row .post{color:#a0a8b4;font-size:10.5px;white-space:nowrap;flex-shrink:0}
+.cab-row .lnk{font-size:10px;color:#a8b0bc;background:#151922;border:1px solid var(--line);padding:0 5px;border-radius:0;flex-shrink:0}
+.cab-row .lnk.强硬{color:#e07070;border-color:#5a2530}
+.cab-row .lnk.铁腕{color:#c89ad0;border-color:#3c224f}
+.cab-row .lnk.务实{color:#7a9ab0;border-color:#243d5a}
+.cab-row .lnk.温和{color:#7a9ab0;border-color:#243d5a}
+.cab-row .perf{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.cab-row .perf b{font-size:10px;color:#a8b0bc;min-width:16px;text-align:right;font-variant-numeric:tabular-nums}
+.cab-row .perf .bar{width:34px;height:3px;background:#1c2230;border-radius:0;overflow:hidden}
+.cab-row .perf .bar i{display:block;height:100%;border-radius:0;background:#888}
+.cab-row .perf .bar.low i{background:var(--danger)}
+.cab-row .perf .bar.mid i{background:#b08030}
+.cab-row .perf .bar.hi i{background:var(--ok)}
+.cab-row .btns{flex-shrink:0;margin-left:auto}
+.cab-row button{background:#151922;border:1px solid var(--line);color:#a8b0bc;border-radius:0;padding:1px 5px;font-size:9.5px;cursor:pointer;letter-spacing:.3px}
+.cab-row button:hover{border-color:var(--gold);color:var(--gold)}
+/* buff */
+.cab-row .buff{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5a7a90;font-size:10px;opacity:.8}
+.cab-row .buff:hover{white-space:normal;overflow:visible;text-overflow:unset;opacity:1;color:#7aa0c0;background:#1a222e;border:1px solid #2a3a4a;border-radius:0;padding:3px 6px;margin:-3px -6px;z-index:2;position:relative}
+.cab-row .buff::before{content:'⚡';margin-right:3px;font-size:9px}
+.cab-tier{margin:10px 0 4px;padding:4px 10px;font-size:12px;font-weight:700;color:var(--gold);background:#0f1318;border-left:3px solid var(--gold);border-radius:0}
+.cab-tier.tier-snk{border-left-color:var(--ok);color:#6fbf8a}
+.cab-tier.tier-flat{border-left-color:var(--iron);color:#7a9ab0}
+.cab-actions{display:flex;gap:6px;margin-top:8px}
+.cab-actions button{flex:1;background:#151922;border:1px solid var(--line);color:#b8c0cc;border-radius:0;padding:7px 10px;font-size:11.5px;cursor:pointer}
+.cab-actions .prim{background:#1a2130;border-color:var(--gold);color:var(--gold)}
+.cab-stats{display:flex;gap:5px;margin-bottom:8px}
+.cab-stats .box{flex:1;background:#12161e;border:1px solid var(--line);border-radius:0;padding:6px 10px;border-top:2px solid var(--gold)}
+.cab-stats .box b{font-size:10.5px;color:#8c95a3;display:block;margin-bottom:2px}
+.cab-stats .box .v{font-size:15px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.cab-stats .box .bar{margin-top:3px;height:3px;background:#1c2230;border-radius:0;overflow:hidden}
+.cab-stats .box .bar i{display:block;height:100%;background:var(--gold);border-radius:0}
+/* ========== 外交对话抽屉 ========== */
+#diploDrawer{position:fixed;top:0;right:0;width:420px;height:100%;background:#0d1017;border-left:2px solid var(--gold);z-index:45;transform:translateX(105%);transition:transform .25s ease;display:flex;flex-direction:column;box-shadow:-12px 0 30px #000a}
+#diploDrawer.on{transform:translateX(0)}
+#memberDrawer{position:fixed;top:0;right:0;width:400px;height:100%;background:#0d1017;border-left:2px solid var(--gold);z-index:46;transform:translateX(105%);transition:transform .25s ease;display:flex;flex-direction:column;box-shadow:-12px 0 30px #000a}
+#memberDrawer.on{transform:translateX(0) !important}
+#milDrawer{position:fixed;top:0;right:0;width:440px;height:100%;background:#0d1017;border-left:2px solid var(--gold);z-index:47;transform:translateX(105%);transition:transform .35s ease;display:flex;flex-direction:column;box-shadow:-12px 0 30px #000a}
+#milDrawer.on{transform:translateX(0) !important}
+
+/* 抽屉 head + body + 气泡共享（HUD 切角化） */
+#diploDrawer .dd-head, #memberDrawer .dd-head, #milDrawer .dd-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:#12161e;flex-shrink:0}
+#diploDrawer .dd-head .dot, #memberDrawer .dd-head .dot{width:12px;height:12px;border-radius:0;flex-shrink:0;box-shadow:0 0 8px currentColor}
+#diploDrawer .dd-head .nm, #memberDrawer .dd-head .nm{font-weight:700;color:var(--gold);font-size:13px;letter-spacing:2px;text-transform:uppercase}
+#diploDrawer .dd-head .st, #memberDrawer .dd-head .st{font-size:10px;color:#8c95a3;background:#151922;border:1px solid var(--line);padding:2px 8px;border-radius:0;letter-spacing:.5px;text-transform:uppercase}
+#diploDrawer .dd-head .x, #memberDrawer .dd-head .x{margin-left:auto;background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer;line-height:1}
+#diploDrawer .dd-body, #memberDrawer .dd-body{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
+#milDrawer .dd-body{flex:1;overflow-y:auto;padding:10px 12px}
+
+/* 气泡 —— 切角 HUD 风 */
+#diploDrawer .bubble, #memberDrawer .bubble{max-width:85%;padding:10px 12px;border-radius:0;font-size:12px;line-height:1.55;word-break:break-word;position:relative}
+#diploDrawer .bubble.me, #memberDrawer .bubble.me{align-self:flex-end;background:#1a2130;color:#b8c0cc;border-left:2px solid var(--gold)}
+#diploDrawer .bubble.me .meta, #memberDrawer .bubble.me .meta{display:flex;justify-content:flex-end;gap:6px;font-size:9px;color:var(--dim);margin-top:4px;letter-spacing:.5px}
+#diploDrawer .bubble.them, #memberDrawer .bubble.them{align-self:flex-start;background:#151922;color:#a8b0bc;border-right:2px solid var(--iron)}
+#diploDrawer .bubble.them .nm, #memberDrawer .bubble.them .nm{font-size:10px;color:var(--gold);margin-bottom:4px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+#diploDrawer .bubble.incoming, #memberDrawer .bubble.incoming{align-self:flex-start;background:#12161e;border:1px dashed var(--line);color:#8c95a3;max-width:90%}
+#diploDrawer .bubble.incoming .tag, #memberDrawer .bubble.incoming .tag{display:inline-block;font-size:9px;color:var(--gold);background:#12161e;border:1px solid var(--gold);padding:1px 6px;border-radius:0;margin-bottom:5px;letter-spacing:1px;text-transform:uppercase}
+#diploDrawer .bubble .note, #memberDrawer .bubble .note{font-size:10.5px;color:var(--dim);margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+#diploDrawer .brow, #memberDrawer .brow{display:flex;align-items:flex-end;gap:5px}
+#diploDrawer .brow.me, #memberDrawer .brow.me{flex-direction:row-reverse}
+#diploDrawer .brow .avatar, #memberDrawer .brow .avatar{width:24px;height:24px;border-radius:0;background:#151922;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+
+/* 输入区 */
+#diploDrawer .dd-input, #memberDrawer .dd-input{flex-shrink:0;border-top:1px solid var(--line);padding:10px 12px;background:#12161e;display:flex;gap:7px;align-items:flex-end}
+#diploDrawer .dd-input textarea, #memberDrawer .dd-input textarea{flex:1;background:#0d1017;border:1px solid var(--line);color:#a8b0bc;border-radius:0;padding:8px 10px;font-size:11.5px;resize:none;height:48px;outline:none;font-family:inherit}
+#diploDrawer .dd-input textarea:focus, #memberDrawer .dd-input textarea:focus{border-color:var(--gold)}
+#diploDrawer .dd-input button, #memberDrawer .dd-input button{background:var(--gold);color:#1a1408;border:none;border-radius:0;padding:0 16px;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:1px;text-transform:uppercase;height:48px}
+#diploDrawer .dd-input button:disabled, #memberDrawer .dd-input button:disabled{opacity:.4}
+#diploDrawer .dd-hint, #memberDrawer .dd-hint{text-align:center;color:var(--dim);font-size:10.5px;padding:10px 0;letter-spacing:.5px;text-transform:uppercase}
+
+/* memberDrawer 专属 */
+#memberDrawer .dd-head .perfmini{display:inline-flex;align-items:center;gap:6px;margin-left:auto;margin-right:8px}
+#memberDrawer .dd-head .perfmini b{font-size:11px;color:#a8b0bc;font-weight:600;font-variant-numeric:tabular-nums}
+#memberDrawer .dd-head .perfmini .pb{width:44px;height:3px;background:#1c2230;border-radius:0;overflow:hidden}
+#memberDrawer .dd-head .perfmini .pb i{display:block;height:100%;border-radius:0;background:var(--gold)}
+#memberDrawer .dd-head .role-badge{font-size:9.5px;color:#c89ad0;background:#181020;border:1px solid #3c224f;padding:2px 7px;border-radius:0;letter-spacing:.5px;text-transform:uppercase}
+
+/* diploDrawer 专属 */
+#diploDrawer .dd-head .rel-badge{font-size:9.5px;color:#7a9ab0;background:#12161e;border:1px solid var(--iron);padding:2px 7px;border-radius:0;letter-spacing:.5px;text-transform:uppercase}
+
+/* 打字动画 */
+#diploDrawer .typing, #memberDrawer .typing{align-self:flex-start;background:#151922;border:1px solid var(--line);border-radius:0;padding:10px 16px;color:var(--dim);font-size:12px;border-right:2px solid var(--iron)}
+#diploDrawer .typing span, #memberDrawer .typing span{display:inline-block;width:5px;height:5px;border-radius:0;background:var(--dim);margin:0 2px;animation:typing 1.2s infinite}
+@keyframes typing{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-3px);opacity:1}}
+/* BGM 播放器 */
+#bgmBtn.on{border-color:var(--gold);background:#1a1410;animation:bgmpulse 2.4s ease-in-out infinite}
+#bgmBtn.on::after{content:''}
+@keyframes bgmpulse{0%,100%{box-shadow:0 0 0 0 rgba(200,154,63,.4)}50%{box-shadow:0 0 0 6px rgba(200,154,63,0)}}
+#bgmPanel{position:absolute;top:40px;right:8px;z-index:99;background:#0d1017;border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:0;padding:8px 10px;min-width:250px;box-shadow:0 8px 28px #000a;display:none}
+#bgmPanel.open{display:block}
+#bgmPanel .bgm-head{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11px;color:var(--gold);letter-spacing:1px;text-transform:uppercase;font-weight:700}
+#bgmPanel .bgm-list{max-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+#bgmPanel .bgm-item{padding:4px 6px;border-radius:0;cursor:pointer;font-size:11px;color:#8c95a3;display:flex;align-items:center;gap:5px;letter-spacing:.3px}
+#bgmPanel .bgm-item:hover{background:#151922;color:#b8c0cc}
+#bgmPanel .bgm-item.cur{background:#151922;color:var(--gold);border-left:2px solid var(--gold)}
+#bgmPanel .bgm-item .it-icon{font-size:10px;width:12px;text-align:center}
+#bgmPanel .bgm-ctrl{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+#bgmPanel input[type=range]{flex:1;accent-color:var(--gold)}
+#bgmPanel .bgm-close{position:absolute;top:2px;right:4px;color:var(--dim);cursor:pointer;font-size:12px;background:none;border:none}
+</style>
+</head>
+<body>
+<div id="load"></div>
+<div id="app">
+  <header>
+    <h1 id="title">战参 · War Room</h1>
+    <span class="nat" id="nat">—</span>
+    <button id="restart" class="hidden" title="重开">⟳</button>
+    <button id="install" class="hidden" title="装到桌面">＋桌面</button>
+    <button id="bgmBtn" title="音乐" style="background:#151922;border:1px solid var(--line);color:#8c95a3;border-radius:0;width:28px;height:28px;font-size:12px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;letter-spacing:.3px">🎵</button>
+    <button id="milBtn" title="军事" style="background:#151922;border:1px solid var(--line);color:#8c95a3;border-radius:0;width:28px;height:28px;font-size:12px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;letter-spacing:.3px">⚔️</button>
+    <span class="date" id="clock">—</span>
+    <div id="bgmPanel">
+      <button class="bgm-close" title="关闭">✕</button>
+      <div class="bgm-head">⚙ HQ SIGNAL · 战参音频</div>
+      <div class="bgm-list" id="bgmList"></div>
+      <div class="bgm-ctrl">
+        <span id="bgmPlayBtn" style="cursor:pointer;font-size:14px">⏸</span>
+        <input type="range" id="bgmVol" min="0" max="100" value="45">
+        <span id="bgmVolLbl" style="font-size:10.5px;color:#7d8aa3;width:26px;text-align:right">45</span>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div id="mapwrap">
+      <svg id="map" preserveAspectRatio="xMidYMid slice"></svg>
+      <div id="toolbar">
+        <button id="zin">＋</button>
+        <button id="zout">－</button>
+        <button id="zreset" title="回到欧洲">⟲</button>
+        <button id="zfull" title="放大/收起地图">⛶</button>
+      </div>
+      <div id="tip"></div>
+      <div id="stats"></div>
+    </div>
+    <div id="side">
+      <div id="tabs"><div class="on" data-t="story">故事</div><div data-t="diplo">外交</div><div data-t="time">时间</div><div data-t="land">版图</div><div data-t="cabinet" class="hidden" id="cabTab">⚙ 内阁</div><div id="mapToggle" title="收起/展开地图">▤</div></div>
+      <div id="story"></div>
+      <div id="queue"></div>
+      <div id="adv"></div>
+      <div id="opts"></div>
+      <div id="composer">
+        <textarea id="in" placeholder="添加一项行动…"></textarea>
+        <button id="send">下达</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="sheet">
+  <div class="hd"><i id="shDot"></i><b id="shName">—</b><small id="shOwner"></small><button class="x" id="shClose">×</button></div>
+  <div class="meta"><span id="shDef">防御 —</span><span id="shCode"></span></div>
+  <div class="def">守备 <div class="b"><i id="shBar" style="width:0"></i></div></div>
+  <div class="near" id="shNear"></div>
+  <div class="brief"><div class="bh">📖 地区简报 <button id="shRefresh">重新生成</button></div><p id="shBrief" class="sk">正在研判…</p></div>
+  <div class="acts" id="shActs"></div>
+</div>
+
+<div id="diploDrawer">
+  <div class="dd-head"><i class="dot" id="ddDot"></i><b class="nm" id="ddNm">—</b><span class="st" id="ddSt">中立</span><span class="x" id="ddX">×</span></div>
+  <div class="dd-body" id="ddBody"><div class="dd-hint">点击外交 tab 里的派系开始对话</div></div>
+  <div class="dd-input"><textarea id="ddIn" placeholder="给对方外交代表写封信…（Enter 发送）"></textarea><button id="ddSend">发送</button></div>
+</div>
+
+<!-- 内阁成员对话抽屉（复用 diploDrawer 的 CSS） -->
+<div id="memberDrawer" style="top:0;right:0">
+  <div class="dd-head"><i class="dot" id="mdDot" style="background:#d08dff"></i><b class="nm" id="mdNm">—</b><span class="st" id="mdSt">—</span><span class="x" id="mdX" style="color:#6f7f96;font-size:22px;cursor:pointer;margin-left:auto;background:none;border:none;line-height:1">×</span></div>
+  <div class="dd-body" id="mdBody"><div class="dd-hint">加载对话…</div></div>
+  <div class="dd-input"><textarea id="mdIn" placeholder="和人民委员私下聊聊…（Enter 发送）"></textarea><button id="mdSend">发送</button></div>
+</div>
+
+<!-- ===== 军事指令抽屉 ===== -->
+<div id="milDrawer" style="top:0;right:0;transform:translateX(105%);transition:transform .35s">
+  <div class="dd-head" style="background:linear-gradient(135deg,#2a1a1a,#1a1020)"><i class="dot" style="background:#e06060"></i><b class="nm">⚔️ 军事指挥</b><span class="x" id="milX" style="color:#6f7f96;font-size:22px;cursor:pointer;margin-left:auto;background:none;border:none;line-height:1">×</span></div>
+  <div class="dd-body" id="milBody">
+    <div class="mil-section">
+      <div class="mil-title">🎖️ 我方集群 <span id="milDivs" style="float:right;color:#c9d6ea;font-size:11px">— 师</span></div>
+      <div class="mil-list" id="milForceList"></div>
+    </div>
+    <div class="mil-section">
+      <div class="mil-title">🔥 前线态势</div>
+      <div class="mil-list" id="milBattleList"></div>
+    </div>
+    <div class="mil-section">
+      <div class="mil-title">📊 资源概览</div>
+      <div id="milStats" style="font-size:12px;color:#b7c5dd;line-height:1.8"></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pick">
+  <div class="card">
+    <h2>选择你要执掌的国家</h2>
+    <p id="pickTag"></p>
+    <input id="fsearch" placeholder="搜索国家…">
+    <div class="fgrid" id="fgrid"></div>
+    <button class="prim" id="pickCancel" style="background:#18233a;color:#c3d1e5">取消</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="keyset">
+  <div class="card">
+    <h2>接入你的模型</h2>
+    <p>填一次，存在本地 config.json（权限 600）。支持 DeepSeek / OpenRouter / 智谱 / 任意 OpenAI 兼容网关。</p>
+    <input id="kkey" placeholder="API key（sk-…）">
+    <input id="kbase" value="https://api.deepseek.com/v1" placeholder="接口地址">
+    <input id="kmodel" value="deepseek-chat" placeholder="模型名">
+    <button class="prim" id="ksave">保存并开始</button>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let BOOT=null, VIEW=null, OWNERS={}, CAM=null, busy=false, TAB='story', gMark=null, CAB=null;
+const LOG=[];
+const esc=(s)=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+async function boot(){
+  // 并行拉三个 API（原本串行 633ms → 现在取最慢那个 ≈ 253ms）
+  const [bootR, mapR, logR] = await Promise.all([
+    fetch('/api/bootstrap').then(r=>r.json()),
+    fetch('/api/map').then(r=>r.json()),
+    fetch('/api/log').then(r=>r.json().catch(()=>({events:[],messages:[]}))),
+  ]);
+  BOOT=bootR;
+  drawMap.__view = mapR; // 把 map 数据塞到 drawMap 里（避免二次 fetch）
+  VIEW=mapR;
+  OWNERS=VIEW.owners;
+  // 初始化名字映射
+  REGION_NAMES={};
+  for(const[k,v]of Object.entries(VIEW.regions||{}))REGION_NAMES[k]=v.zh||k;
+  FAC_NAMES={};
+  FAC_EXTINCT={};
+  for(const[k,v]of Object.entries(VIEW.factions||{})){
+    FAC_NAMES[k]=typeof v==='string'?v:(v.l||v.label||v.id||k);
+    FAC_EXTINCT[k]=v.extinct===true;
+  }
+  // 从 BOOT.factions 补（它不经过 VIEW.factions 的 extinct 字段）
+  for(const f of (BOOT.factions||[])) FAC_EXTINCT[f.id]=f.extinct===true;
+  // 全局 helper：拿派系中文名 + 🚩 标记
+  window.FAC_LABEL=(id)=>{
+    if(!id)return '';
+    const name=FAC_NAMES[id]||id;
+    return FAC_EXTINCT[id]?name+' 🚩':name;
+  };
+
+  $('#title').textContent=BOOT.title;
+  $('#nat').textContent=(BOOT.factions.find(f=>f.id===BOOT.faction)||{}).label||'未选国家';
+  $('#clock').textContent=BOOT.clock||'—';
+  renderStats();
+  renderAdv();
+  // drawMap 直接用已经拿到的 VIEW，不二次 fetch
+  await drawMap({skipFetch:true});
+
+  // 处理 log
+  const logObj = logR;
+  let log=[];
+  if(Array.isArray(logObj)){log=logObj;}
+  else{
+    log=[...(logObj.events||[]).map(e=>({t:'sys',...e})),
+         ...(logObj.messages||[]).map(m=>{
+           // 把派系 ID 转中文名（send() 里也是这么做的）
+           return {t:'mail',fromId:m.from,from:FAC_LABEL(m.from),text:m.text};
+         })];
+  }
+  log.forEach(renderEntry);
+  if(!log.length) showOpening();
+  if(Array.isArray(BOOT.lastOptions)&&BOOT.lastOptions.length) setOpts(BOOT.lastOptions);
+  ORDERS=Array.isArray(BOOT.orders)?BOOT.orders:[];
+  renderQueue(); updateAdvLabel();
+  if(!BOOT.hasKey) show('#keyset');
+  else if(!BOOT.hasState) showPick();
+  if(BOOT.hasState) $('#restart').classList.remove('hidden');
+  // 苏联内阁
+  if(BOOT.hasCabinet){ $('#cabTab').classList.remove('hidden'); CAB = BOOT.cabinet; }
+}
+
+const show=(id)=>$(id).classList.remove('hidden');
+const hide=(id)=>$(id).classList.add('hidden');
+
+function showPick(){
+  const g=$('#fgrid');
+  const list=[...BOOT.factions].sort((a,b)=>b.regions-a.regions);
+  const paint=(q)=>{g.innerHTML='';list.filter(f=>!q||f.label.includes(q)||f.id.includes(q.toLowerCase())).forEach(f=>{
+    const d=document.createElement('div');d.className='fac';
+    d.innerHTML=`<i style="background:${f.color||'#4b5563'};color:${f.color||'#4b5563'}"></i><span>${esc(f.label)}</span><small>${f.regions}地</small>`;
+    d.onclick=async()=>{const r=await fetch('/api/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({faction:f.id})});if((await r.json()).ok)location.reload();};
+    g.appendChild(d);});};
+  paint('');
+  $('#fsearch').oninput=e=>paint(e.target.value.trim());
+  $('#pickTag').textContent=(BOOT.hasState?'⚠ 选一个就会清空当前存档，重新开局。':'')+(BOOT.tagline||'');
+  $('#pickCancel').style.display=BOOT.hasState?'':'none';
+  show('#pick');
+}
+
+// 地图收起 / 展开
+const MT=$('#mapToggle');
+function applyMapVis(hide){
+  document.body.classList.toggle('nomap',hide);
+  MT.classList.toggle('on',hide);
+  MT.textContent=hide?'▥':'▤';
+  try{sessionStorage.setItem('ws-nomap',hide?'1':'0');}catch{}
+  if(!hide&&gMark)setTimeout(()=>drawMarkers(),60);
+}
+MT.onclick=()=>applyMapVis(!document.body.classList.contains('nomap'));
+applyMapVis((sessionStorage.getItem('ws-nomap')||'0')==='1');
+
+$('#restart').onclick=()=>{
+  if(!BOOT.hasState){showPick();return;}
+  showPick();
+};
+$('#pickCancel').onclick=()=>hide('#pick');
+
+$('#ksave').onclick=async()=>{
+  const apiKey=$('#kkey').value.trim(); if(!apiKey)return;
+  await fetch('/api/key',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({apiKey,baseURL:$('#kbase').value.trim(),model:$('#kmodel').value.trim()})});
+  location.reload();
+};
+
+/* ---------- 地图 ---------- */
+const NS='http://www.w3.org/2000/svg';
+const colorOf=(id)=>(VIEW?.factions?.[id]?.c)||'#2a3a55';
+
+async function drawMap(opts){
+  if(!opts?.skipFetch){
+    VIEW=await (await fetch('/api/map')).json();
+    OWNERS=VIEW.owners;
+    // 初始化名字映射
+    REGION_NAMES={};
+    for(const[k,v]of Object.entries(VIEW.regions||{}))REGION_NAMES[k]=v.zh||k;
+    FAC_NAMES={};
+    for(const[k,v]of Object.entries(VIEW.factions||{}))FAC_NAMES[k]=typeof v==='string'?v:(v.l||v.label||v.id||k);
+  }
+  const svg=$('#map');
+  svg.innerHTML='';
+  const gBase=document.createElementNS(NS,'g');
+  if(VIEW.basemap){
+    const im=document.createElementNS(NS,'image');
+    im.setAttribute('href',VIEW.basemap);
+    im.setAttribute('x','100');im.setAttribute('y','60');
+    im.setAttribute('width','2400');im.setAttribute('height','1410');
+    im.setAttribute('preserveAspectRatio','none');
+    im.setAttribute('opacity','0.55');
+    gBase.appendChild(im);
+  }
+  svg.appendChild(gBase);
+
+  // 省多边形（跳过 d 缺失的）
+  const gPoly=document.createElementNS(NS,'g');
+  let badPath=0;
+  for(const [id,r] of Object.entries(VIEW.regions)){
+    if(!r||!r.d){badPath++;continue;}
+    try{
+      const p=document.createElementNS(NS,'path');
+      p.setAttribute('d',r.d);
+      p.setAttribute('data-id',id);
+      p.setAttribute('fill',colorOf(OWNERS[id]));
+      p.setAttribute('fill-opacity','0.75');
+      p.setAttribute('stroke','#060a13');
+      p.setAttribute('stroke-width','0.4');
+      p.setAttribute('vector-effect','non-scaling-stroke');
+      p.addEventListener('pointerenter',e=>{const t=$('#tip');t.textContent=(r.l||id)+' · '+((VIEW.factions[OWNERS[id]]||{}).l||'')+(r.df!=null?' · 防御 '+r.df:'');t.style.opacity=1;moveTip(e);});
+      p.addEventListener('pointermove',moveTip);
+      p.addEventListener('pointerleave',()=>$('#tip').style.opacity=0);
+      gPoly.appendChild(p);
+    }catch(e){console.warn('bad region',id,e);badPath++;}
+  }
+  console.log(`regions OK=${Object.keys(VIEW.regions||{}).length-badPath} bad=${badPath}`);
+  svg.appendChild(gPoly);
+
+  const gLab=document.createElementNS(NS,'g');
+  gLab.setAttribute('class','labels');
+  gLab.style.pointerEvents='none';
+  for(const L of VIEW.labels||[]){
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',L.x);t.setAttribute('y',L.y);
+    t.setAttribute('fill',colorOf(L.f));
+    t.setAttribute('font-size',L.s||14);
+    t.setAttribute('font-weight','700');
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('opacity','0.92');
+    t.setAttribute('stroke','#050a12');
+    t.setAttribute('stroke-width','0.9');
+    t.setAttribute('paint-order','stroke');
+    t.setAttribute('style','font-family:-apple-system,"PingFang SC",sans-serif;letter-spacing:1px');
+    if(L.a) t.setAttribute('transform',`rotate(${L.a} ${L.x} ${L.y})`);
+    t.textContent=L.t;
+    gLab.appendChild(t);
+  }
+  svg.appendChild(gLab);
+
+  gMark=document.createElementNS(NS,'g');
+  gMark.setAttribute('id','markers');
+  gMark.style.pointerEvents='none';
+  svg.appendChild(gMark);
+  drawMarkers();
+
+  setCam(defaultCam());
+  bindPan(svg);
+}
+function anchorOf(rid){return (VIEW.regions[rid]||{}).a||null;}
+function drawMarkers(){
+  if(!gMark)return;
+  gMark.innerHTML='';
+  const vw=($('#map').getBoundingClientRect().width)||400;
+  const k=(vw/(CAM?CAM[2]:1500));
+  const F=(px)=>px/(k||0.4);
+  // 箭头
+  for(const st of VIEW.strokes||[]){
+    const a=anchorOf(st.from), b=anchorOf(st.to);
+    if(!a||!b)continue;
+    const col=(VIEW.factions[st.from]||{}).c||'#d8b451';
+    const line=document.createElementNS(NS,'line');
+    line.setAttribute('x1',a[0]);line.setAttribute('y1',a[1]);
+    line.setAttribute('x2',b[0]);line.setAttribute('y2',b[1]);
+    line.setAttribute('stroke',col);
+    line.setAttribute('stroke-width',F(st.kind==='attack'?2.6:1.9));
+    line.setAttribute('stroke-dasharray',st.kind==='attack'?'':F(6)+' '+F(4));
+    line.setAttribute('opacity','0.85');
+    gMark.appendChild(line);
+    const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const L=F(st.kind==='attack'?10:7), W=L*0.42;
+    const tip=[b[0],b[1]];
+    const p1=[b[0]-L*Math.cos(ang)+W*Math.sin(ang), b[1]-L*Math.sin(ang)-W*Math.cos(ang)];
+    const p2=[b[0]-L*Math.cos(ang)-W*Math.sin(ang), b[1]-L*Math.sin(ang)+W*Math.cos(ang)];
+    const tri=document.createElementNS(NS,'polygon');
+    tri.setAttribute('points',`${tip[0]},${tip[1]} ${p1[0]},${p1[1]} ${p2[0]},${p2[1]}`);
+    tri.setAttribute('fill',col);tri.setAttribute('opacity','0.9');
+    gMark.appendChild(tri);
+    if(st.label&&st.kind==='attack'){
+      const tx=document.createElementNS(NS,'text');
+      tx.setAttribute('x',(a[0]+b[0])/2);tx.setAttribute('y',(a[1]+b[1])/2-6);
+      tx.setAttribute('fill',col);tx.setAttribute('font-size','11');
+      tx.setAttribute('text-anchor','middle');tx.setAttribute('stroke','#050a12');
+      tx.setAttribute('stroke-width','0.8');tx.setAttribute('paint-order','stroke');
+      tx.textContent=st.label;gMark.appendChild(tx);
+    }
+  }
+  // 集群徽章（从后端 forces 自动生成）—— 最醒目
+  for (const m of VIEW.markers||[]) {
+    try{
+      const col=(VIEW.factions[m.o]||{}).c||'#d8b451';
+      const isArmy=m.c==='army'||!m.c;
+      const isNavy=m.c==='navy';
+      const isAir=m.c==='air';
+      const badge=isNavy?'⚓':(isAir?'✈️':'⚔️');
+      const g=document.createElementNS(NS,'g');
+      g.setAttribute('style','cursor:pointer');
+      g.setAttribute('data-force',m.id||'');
+      // 脉冲光环（我方集群）
+      const isMine=BOOT&&m.o===BOOT.faction;
+      if(isMine){
+        const halo=document.createElementNS(NS,'circle');
+        halo.setAttribute('cx',m.x);halo.setAttribute('cy',m.y);
+        halo.setAttribute('r',F(12));halo.setAttribute('fill',col);halo.setAttribute('opacity','0.18');
+        g.appendChild(halo);
+      }
+      // 主圆
+      const r=F(isMine?8.5:6.5);
+      const c=document.createElementNS(NS,'circle');
+      c.setAttribute('cx',m.x);c.setAttribute('cy',m.y);c.setAttribute('r',r);
+      c.setAttribute('fill','#0a1220f0');c.setAttribute('stroke',col);c.setAttribute('stroke-width',F(isMine?2.2:1.4));
+      g.appendChild(c);
+      // 图标
+      const t1=document.createElementNS(NS,'text');
+      t1.setAttribute('x',m.x);t1.setAttribute('y',m.y+r*0.38);
+      t1.setAttribute('text-anchor','middle');t1.setAttribute('font-size',F(isMine?9.5:7.8));
+      t1.setAttribute('fill',col);t1.setAttribute('stroke','#050a12');t1.setAttribute('stroke-width',F(0.6));
+      t1.setAttribute('paint-order','stroke');
+      t1.textContent=badge;g.appendChild(t1);
+      // 师数徽章（右下角）
+      if(m.d){
+        const b=document.createElementNS(NS,'circle');
+        const br=F(4);
+        b.setAttribute('cx',m.x+r*0.72);b.setAttribute('cy',m.y+r*0.72);b.setAttribute('r',br);
+        b.setAttribute('fill',col);b.setAttribute('stroke','#0a1220');b.setAttribute('stroke-width',F(0.8));
+        g.appendChild(b);
+        const bt=document.createElementNS(NS,'text');
+        bt.setAttribute('x',m.x+r*0.72);bt.setAttribute('y',m.y+r*0.72+br*0.35);
+        bt.setAttribute('text-anchor','middle');bt.setAttribute('font-size',F(br*0.9));
+        bt.setAttribute('fill','#050a12');bt.textContent=Math.min(m.d,99);
+        g.appendChild(bt);
+      }
+      // 名称（缩小时隐藏）
+      if(m.l&&CAM&&CAM[2]<2400){
+        const tx=document.createElementNS(NS,'text');
+        tx.setAttribute('x',m.x+r+2);tx.setAttribute('y',m.y+r*0.4);
+        tx.setAttribute('font-size',F(10.5));tx.setAttribute('fill',col);
+        tx.setAttribute('stroke','#050a12');tx.setAttribute('stroke-width',F(1.2));
+        tx.setAttribute('paint-order','stroke');
+        tx.setAttribute('style','font-family:-apple-system,"PingFang SC",sans-serif');
+        tx.textContent=m.l;g.appendChild(tx);
+        if(CAM[2]<1800){
+          const sub=document.createElementNS(NS,'text');
+          sub.setAttribute('x',m.x+r+2);sub.setAttribute('y',m.y+r*0.4+F(12));
+          sub.setAttribute('font-size',F(9));sub.setAttribute('fill','#98a7c2');
+          sub.setAttribute('stroke','#050a12');sub.setAttribute('stroke-width',F(0.8));
+          sub.setAttribute('paint-order','stroke');
+          sub.textContent=`${m.d||'?'}师 · 装${m.equip||'?'}% · 备${m.read||'?'}%`;
+          g.appendChild(sub);
+        }
+      }
+      // 点击 → 弹出集群详情 + 调兵选项
+      g.addEventListener('pointerdown',(ev)=>{
+        ev.stopPropagation();
+        try{showForceMenu(m);}catch(e){console.error('showForceMenu err',e);}
+      });
+      gMark.appendChild(g);
+    }catch(e){console.warn('bad marker',m.id,e);}
+  }
+}
+function setCam(v){CAM=v.slice();$('#map').setAttribute('viewBox',CAM.join(' '));if(gMark)drawMarkers();}
+function zoom(k){
+  const [x,y,w,h]=CAM, nw=Math.min(3200,Math.max(120,w*k)), nh=nw*(h/w);
+  setCam([x+(w-nw)/2,y+(h-nh)/2,nw,nh]);
+}
+function moveTip(e){
+  const t=$('#tip'),b=$('#mapwrap').getBoundingClientRect();
+  t.style.left=Math.min(b.width-150,Math.max(4,e.clientX-b.left+13))+'px';
+  t.style.top=Math.max(4,e.clientY-b.top-28)+'px';
+}
+$('#zin').onclick=()=>zoom(0.75);
+$('#zout').onclick=()=>zoom(1.33);
+$('#zreset').onclick=()=>setCam(defaultCam());
+function defaultCam(){
+  const narrow=(window.innerWidth||800)<860;
+  return narrow?[1655,295,655,478]:(VIEW.startView||[1000,180,1500,720]);
+}
+$('#zfull').onclick=()=>{
+  const w=$('#mapwrap');
+  const big=w.dataset.big==='1';
+  w.dataset.big=big?'0':'1';
+  w.style.flexBasis=big?'46%':'82%';
+  $('#zfull').textContent=big?'⛶':'⤡';
+};
+
+let dragged=false, selId=null;
+const esc2=esc;
+
+function openSheet(id){
+  const r=VIEW.regions[id]; if(!r)return;
+  selId=id;
+  const owner=OWNERS[id]||r.owner;
+  const f=VIEW.factions[owner]||{};
+  $('#shDot').style.background=f.c||'#4b5563';
+  $('#shName').textContent=r.l||id;
+  $('#shOwner').textContent=f.l||owner||'无主';
+  $('#shDef').textContent='防御 '+(r.df!=null?r.df:'—');
+  $('#shCode').textContent=id;
+  $('#shBar').style.width=Math.max(2,Math.min(100,r.df||0))+'%';
+  // 邻近（按锚点距离）
+  const a=r.a||[0,0];
+  const near=Object.entries(VIEW.regions)
+    .filter(([k,v])=>k!==id&&v.a)
+    .map(([k,v])=>[k,Math.hypot(v.a[0]-a[0],v.a[1]-a[1]),v])
+    .filter(x=>x[1]<45).sort((x,y)=>x[1]-y[1]).slice(0,6);
+  const nb=$('#shNear'); nb.innerHTML='';
+  if(!near.length)nb.innerHTML='<span style="opacity:.5;cursor:default">无邻近地区</span>';
+  near.forEach(([k,,v])=>{const sp=document.createElement('span');sp.textContent=v.l||k;sp.onclick=()=>openSheet(k);nb.appendChild(sp);});
+  // 行动
+  const acts=[
+    ['进攻此地','命令前线部队向'+r.l+'发起进攻'],
+    ['加强守备','在'+r.l+'构筑工事、增派守备部队'],
+    ['派兵驻扎','向'+r.l+'调动一支驻军并建立补给点'],
+    ['外交索取','向'+(f.l||'当地政权')+'施压，要求交出'+r.l],
+  ];
+  const box=$('#shActs'); box.innerHTML='';
+  acts.forEach(([label,cmd])=>{
+    const b=document.createElement('button'); b.textContent=label;
+    b.onclick=()=>{closeSheet(); send(cmd);};
+    box.appendChild(b);
+  });
+  peekBrief(id);
+  $('#sheet').classList.add('on');
+}
+
+let briefFor=null;
+const genBtn=$('#shRefresh');
+function idleBrief(){
+  const box=$('#shBrief');
+  box.className='sk';
+  box.textContent='点右上「生成简报」，按当前局势写一段（约 200 字，一次一分钱）。';
+  genBtn.textContent='生成简报'; genBtn.dataset.mode='gen';
+}
+async function peekBrief(id){
+  briefFor=id; idleBrief();
+  try{
+    const r=await fetch('/api/brief',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({region:id,peek:true})});
+    const j=await r.json();
+    if(briefFor!==id)return;
+    if(j.text){$('#shBrief').className='';$('#shBrief').textContent=j.text;genBtn.textContent='重新生成';genBtn.dataset.mode='re';}
+  }catch{}
+}
+async function loadBrief(id,force){
+  const box=$('#shBrief');
+  box.className='sk'; box.textContent='研判中…';
+  genBtn.textContent='…'; genBtn.disabled=true;
+  try{
+    const r=await fetch('/api/brief',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({region:id,force})});
+    const j=await r.json();
+    if(briefFor!==id)return;
+    if(j.error){box.className='sk';box.textContent='（简报不可用：'+j.error+'）';}
+    else{box.className='';box.textContent=j.text;}
+  }catch(e){box.className='sk';box.textContent='（简报取不到：'+e.message+'）';}
+  finally{genBtn.disabled=false;genBtn.textContent='重新生成';genBtn.dataset.mode='re';}
+}
+genBtn.onclick=(e)=>{e.stopPropagation();if(!selId)return;loadBrief(selId,true);};
+function closeSheet(){ $('#sheet').classList.remove('on'); selId=null;
+  document.querySelectorAll('path[data-id]').forEach(p=>p.setAttribute('stroke-width','0.4'));
+}
+$('#shClose').onclick=closeSheet;
+
+function bindPan(svg){
+  svg.addEventListener('click',(e)=>{
+    if(dragged)return;
+    const t=e.target.closest('path[data-id]');
+    if(!t)return;
+    const id=t.getAttribute('data-id');
+    closeSheet();
+    t.setAttribute('stroke-width','3');
+    t.setAttribute('stroke','#d8b451');
+    openSheet(id);
+    if(window.onProvinceClick){window.onProvinceClick(id);window.onProvinceClick=null;}
+  });
+
+  let st=null;
+  svg.addEventListener('pointerdown',e=>{dragged=false;st={x:e.clientX,y:e.clientY,c:CAM.slice(),moved:false};/* 不立即 capture —— 等确认是拖动再 capture，避免 click target 漂移 */});
+  svg.addEventListener('pointermove',e=>{
+    if(pinch)return;
+    if(!st)return;const r=svg.getBoundingClientRect();
+    const dx=(e.clientX-st.x)*(st.c[2]/r.width), dy=(e.clientY-st.y)*(st.c[3]/r.height);
+    if(Math.hypot(e.clientX-st.x,e.clientY-st.y)>4){
+      if(!st.captured){svg.setPointerCapture(e.pointerId);st.captured=true;}  // 确认拖动后才 capture
+      st.moved=true;dragged=true;svg.classList.add('drag');
+    }
+    setCam([st.c[0]-dx,st.c[1]-dy,st.c[2],st.c[3]]);
+  });
+  svg.addEventListener('pointerup',e=>{st=null;svg.classList.remove('drag');try{svg.releasePointerCapture(e.pointerId);}catch{}});
+  svg.addEventListener('pointercancel',e=>{st=null;svg.classList.remove('drag');try{svg.releasePointerCapture(e.pointerId);}catch{}});
+  svg.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.18:0.85);},{passive:false});
+  // ---- 双指缩放（以两指中点为锚）+ 双指平移 ----
+  const rect=()=>svg.getBoundingClientRect();
+  function screenToWorld(sx,sy,cam){
+    const r=rect();
+    const sc=Math.max(r.width/cam[2],r.height/cam[3]);
+    const ox=(r.width-cam[2]*sc)/2, oy=(r.height-cam[3]*sc)/2;
+    return [cam[0]+(sx-r.left-ox)/sc, cam[1]+(sy-r.top-oy)/sc];
+  }
+  function pinTo(wx,wy,mx,my,w,h){
+    const r=rect();
+    const sc=Math.max(r.width/w,r.height/h);
+    const ox=(r.width-w*sc)/2, oy=(r.height-h*sc)/2;
+    const x=wx-(mx-r.left-ox)/sc, y=wy-(my-r.top-oy)/sc;
+    setCam([x,y,w,h]);
+  }
+  let pinch=null;
+  svg.addEventListener('touchstart',e=>{
+    if(e.touches.length<2)return;
+    const [a,b]=e.touches;
+    const mid=[(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2];
+    const w=screenToWorld(mid[0],mid[1],CAM);
+    pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY), w, ww:CAM[2], hh:CAM[3]};
+    st=null; dragged=true; svg.classList.remove('drag');
+  },{passive:true});
+  svg.addEventListener('touchmove',e=>{
+    if(!pinch||e.touches.length<2)return;
+    e.preventDefault();
+    const [a,b]=e.touches;
+    const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+    const mid=[(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2];
+    let w=pinch.ww*(pinch.d/Math.max(20,d));
+    w=Math.min(3200,Math.max(120,w));
+    const h=w*(pinch.hh/pinch.ww);
+    pinTo(pinch.w[0],pinch.w[1],mid[0],mid[1],w,h);
+  },{passive:false});
+  const endPinch=()=>{pinch=null;setTimeout(()=>{dragged=false;},60);};
+  svg.addEventListener('touchend',e=>{if(e.touches.length<2)endPinch();},{passive:true});
+  svg.addEventListener('touchcancel',endPinch,{passive:true});
+  // 双指时不要单指拖动
+  svg.addEventListener('pointermove',e=>{if(pinch){st=null;}},true);
+}
+
+/* ---------- 面板 ---------- */
+function renderStats(){
+  const w=$('#stats');w.innerHTML='';
+  (BOOT.statItems.length?BOOT.statItems:[{id:'世界紧张',label:'世界紧张',max:100}]).forEach(s=>{
+    const v=BOOT.stats?.[s.id]??0;
+    const d=document.createElement('div');d.className='stat';
+    d.innerHTML=`<b>${s.label}</b><span class="v">${v}</span><div class="bar"><i style="width:${Math.max(0,Math.min(100,v/(s.max||100)*100))}%"></i></div>`;
+    w.appendChild(d);
+  });
+}
+
+function showOpening(){
+  const o=document.createElement('div');o.className='ent open';
+  o.innerHTML=`<h3>${esc(BOOT.title||'战参 · War Room')}</h3>${esc(BOOT.opening||BOOT.tagline||'')}`;
+  $('#story').appendChild(o);
+}
+
+function ent(html,cls){
+  const d=document.createElement('div');d.className='ent '+cls;d.innerHTML=html;
+  $('#story').appendChild(d);$('#story').scrollTop=$('#story').scrollHeight;return d;
+}
+function renderEntry(e){
+  if(TAB==='story'){
+    if(e.t==='sys')ent(esc(e.text),'sys');
+    else if(e.t==='me')ent(`<span>${esc(e.text)}</span>`,'me');
+    else if(e.t==='gm')ent(esc(e.text),'gm');
+    else if(e.t==='ev')ent(`<em>${esc(e.date||'')}</em>${esc(e.text)}`,'ev');
+    else if(e.t==='order')ent(`<span style="color:#8ea1bb">▸ ${esc(e.text)}</span>`,'me');
+    else if(e.t==='mail'){
+      const d=document.createElement('div');d.className='ent mail';
+      const fac=BOOT.factions?.find(f=>f.id===e.fromId);
+      const color=fac?.color||'#555';
+      d.innerHTML=`<b>✉ <i style="display:inline-block;width:8px;height:8px;border-radius:99px;background:${color};margin-right:6px"></i>${esc(e.from)}</b>
+        <div style="margin:4px 0 8px;color:#9fb0c8;font-size:12px">${esc(e.text.slice(0,80))}${e.text.length>80?'…':''}</div>
+        ${e.fromId?`<button class="opt" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:4px 10px">💬 点此回信 / 查看完整对话 →</button>`:''}`;
+      if(e.fromId){
+        d.querySelector('button').onclick=()=>openDiploDrawer(e.fromId,fac||{label:e.from,color});
+        d.style.cursor='pointer';
+        d.onclick=(ev)=>{if(ev.target.tagName!=='BUTTON')openDiploDrawer(e.fromId,fac||{label:e.from,color});};
+      }
+      $('#story').appendChild(d);
+    }
+    return;
+  }
+}
+function setOpts(list){
+  OPTS=list||[];
+  const w=$('#opts');w.innerHTML='';
+  OPTS.forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent=o;
+    b.onclick=async()=>{const ok=await queueOrder(o);if(ok)toast('已加入本回合命令');};w.appendChild(b);});
+  applyOptsVis();
+}
+
+$('#tabs').onclick=e=>{
+  const d=e.target.closest('div[data-t]');if(!d)return;
+  TAB=d.dataset.t;
+  [...$('#tabs').children].forEach(x=>x.classList.toggle('on',x===d));
+  const s=$('#story');s.innerHTML='';
+  if(TAB==='story'){const log=LOG;if(!log.length)showOpening();log.forEach(renderEntry);}
+  else if(TAB==='time'){const ev=LOG.filter(x=>x.t==='ev');
+    ent(`<h3 style="color:var(--gold);margin:0 0 10px">${esc(BOOT.clock||'')}</h3>`,'open');
+    if(!ev.length)ent('尚无事件。','sys');else ev.forEach(renderEntry);}
+  else if(TAB==='diplo'){renderDiplo();}
+  else if(TAB==='land'){const rows=(BOOT.factions||[]).filter(f=>f.regions>0).sort((a,b)=>b.regions-a.regions).slice(0,24);
+    ent(`<div style="color:var(--dim);font-size:12px;margin-bottom:8px">按控制地区数排序</div>`,'open');
+    rows.forEach(f=>{const d=document.createElement('div');d.className='ent ev';
+      d.innerHTML=`<i style="display:inline-block;width:9px;height:9px;border-radius:99px;background:${f.color};margin-right:8px"></i>${esc(f.label)} <span style="color:var(--dim);font-size:12px">${f.regions} 地</span>`;
+      $('#story').appendChild(d);});}
+  else if(TAB==='cabinet'){renderCabinet();}
+};
+
+let OPTS=[];
+let optsOpen=(sessionStorage.getItem('ws-opts')||'1')==='1';
+let ORDERS=[];
+function renderQueue(){
+  const w=$('#queue'); w.innerHTML='';
+  if(!ORDERS.length){
+    const d=document.createElement('div'); d.className='hint';
+    d.textContent='在下框写命令 → 按「下达」排队，再点「结束回合」结算。下令本身不推进时间。';
+    w.appendChild(d); return;
+  }
+  ORDERS.forEach((o,i)=>{
+    const d=document.createElement('div'); d.className='q';
+    d.innerHTML=`<b>${i+1}</b><span>${esc(o)}</span><button title="撤销">×</button>`;
+    d.querySelector('button').onclick=async()=>{
+      const r=await fetch('/api/unorder',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({index:i})});
+      const j=await r.json(); ORDERS=j.orders||[]; renderQueue(); updateAdvLabel();
+    };
+    w.appendChild(d);
+  });
+}
+function updateAdvLabel(){
+  const b=$('#adv').querySelector('button.prime');
+  if(b) b.textContent = ORDERS.length ? `▶ 结束回合（${ORDERS.length} 条命令）` : '▶ 结束回合';
+}
+async function queueOrder(text){
+  const r=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text})});
+  const j=await r.json();
+  if(!j.ok){toast(j.error||'下达失败');return false;}
+  ORDERS=j.orders||[]; renderQueue(); updateAdvLabel(); return true;
+}
+
+const ADV=[['week','⏩ 推进一回合'],['1m','⏭ 跳过 1 月'],['3m','⏭ 3 月'],['1y','⏭ 1 年']];
+function renderAdv(){
+  const w=$('#adv');w.innerHTML='';
+  ADV.forEach(([k,label])=>{
+    const b=document.createElement('button');
+    b.textContent=label; if(k==='week')b.className='prime';
+    b.onclick=()=>{const map={week:'结束回合', '1m':'结束回合并跳过一个月','3m':'结束回合并跳过三个月','1y':'结束回合并跳过一年'};
+      send(map[k]||label, k);};
+    w.appendChild(b);
+  });
+  updateAdvLabel();
+  const t=document.createElement('button');
+  t.id='optToggle';
+  t.onclick=()=>{optsOpen=!optsOpen;sessionStorage.setItem('ws-opts',optsOpen?'1':'0');applyOptsVis();};
+  w.appendChild(t);
+  applyOptsVis();
+}
+
+function applyOptsVis(){
+  const box=$('#opts'); if(!box)return;
+  box.classList.toggle('collapsed',!optsOpen);
+  const t=$('#optToggle');
+  if(t){
+    if(!OPTS.length){t.style.display='none';}
+    else{t.style.display='';t.textContent=(optsOpen?'收起选项 ▴':'展开选项 '+OPTS.length+' ▾');}
+  }
+}
+
+const ST_CLS={'战争':'s-war','敌对':'s-hostile','同盟':'s-ally','友好':'s-friendly','附庸':'s-vassal','中立':''};
+const ST_ORDER={'战争':0,'敌对':1,'附庸':2,'同盟':3,'友好':4,'中立':5};
+function renderCabinet(){
+  const w=$('#story');w.innerHTML='';
+  if(!CAB||!CAB.members){ent('内阁数据加载失败。','sys');return;}
+
+  // 头部
+  const mname=(BOOT.factions.find(f=>f.id===BOOT.faction)||{}).label||'苏联';
+  ent(`<div class="cab-head"><span class="t">${esc(mname)} · 人民委员会</span><span class="b">📅 ${esc(BOOT.clock||'')}</span></div>`,'open');
+
+  // 两大数据（删掉 purge 计数）
+  ent(`<div class="cab-stats">
+    <div class="box"><b>内阁稳定性</b><div class="v">${CAB.stability}</div><div class="bar"><i style="width:${CAB.stability}%"></i></div></div>
+    <div class="box"><b>行政效率</b><div class="v">${CAB.efficiency||'—'}</div><div class="bar"><i style="width:${(CAB.efficiency||0)}%"></i></div></div>
+  </div>`,'');
+
+  // role 短名（太长的职位截成关键词）
+  const ROLE_SHORT = {
+    '联共(布)中央第一书记': '中央第一书记',
+    '人民委员会主席':         '委员会主席',
+    '外交人民委员':           '外交',
+    '国防人民委员(正职)':     '国防',
+    '副国防人民委员+红军总参谋长': '总参谋长',
+    '中央书记':               '中央书记',
+    '对外贸易人民委员':       '外贸',
+    '交通人民委员':           '交通',
+    '国家计委主席':           '计委主席',
+    '最高苏维埃主席团主席':   '最高主席',
+    '重工业人民委员':         '重工业',
+    '军械人民委员':           '军械',
+    '航空工业总局(重工业下辖)': '航空工业',
+    '财政人民委员':           '财政',
+    '农业人民委员':           '农业',
+    '内务人民委员(NKVD,权限严格约束)': 'NKVD',
+    '海军人民委员':           '海军',
+    '通信人民委员(新增!)':    '通信',
+  };
+  const shortRole = (r) => ROLE_SHORT[r] || (r||'').substring(0, 10);
+
+  // 渲染某一层成员
+  const renderTier=(label, members, tierClass)=>{
+    if(!members?.length)return;
+    ent(`<div class="cab-tier ${tierClass}">${esc(label)}</div>`,'open');
+    members.forEach(m=>{
+      const barCls = m.perf < 45 ? 'low' : m.perf < 65 ? 'mid' : 'hi';
+      const hasMsg = (BOOT.messages||[]).some(x=>x.from===m.name);
+      const row=document.createElement('div');
+      row.className='cab-row';
+      row.innerHTML=`
+        <span class="nm">${esc(m.name)}${hasMsg?' <span style="color:#d08dff;font-size:11px">📨</span>':''}</span>
+        <span class="post">${esc(shortRole(m.role||m.post))}</span>
+        <span class="perf"><b>${m.perf}</b><div class="bar ${barCls}"><i style="width:${m.perf}%"></i></div></span>
+        <span class="lnk ${esc(m.lean)}">${esc(m.lean)}</span>
+        ${m.buff?`<span class="buff" title="${esc(m.buff)}">${esc(m.buff)}</span>`:''}
+        <span class="btns">
+          <button onclick="openMemberDrawer('${esc(m.name)}','${esc(m.role||m.post||'member')}')" title="和 ${esc(m.name)} 聊聊">💬</button>
+        </span>
+      `;
+      w.appendChild(row);
+    });
+  };
+
+  // 按 tier 分组渲染
+  renderTier('▲ 政治局（最高决策层）', CAB.politburo, 'tier-pb');
+  renderTier('◆ 人民委员会（执行层）', CAB.snk, 'tier-snk');
+  // 兼容旧格式（德/英/法扁平 members 无 tier）
+  if(!CAB.politburo?.length && !CAB.snk?.length){
+    renderTier('【内阁成员】', CAB.members, 'tier-flat');
+  }
+
+  // 底部：只留动员讲话（改组/清洗/全体改组全部移除）
+  ent(`<div class="cab-actions">
+    <button class="prim" id="cabRallyBtn">📢 动员讲话</button>
+  </div>`,'');
+
+  const rallyBtn=$('#cabRallyBtn'); if(rallyBtn) rallyBtn.onclick=()=>cabAct('rally',{});
+}
+
+async function cabAct(action, body){
+  busy=true;
+  try{
+    const r=await fetch('/api/cabinet/act',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action,...body})});
+    const j=await r.json();
+    if(!r.ok){toast(j.error||'操作失败');busy=false;return;}
+    // 兼容：后端可能返回 {cabinet: cab} 或直接 cab
+    CAB = j.cabinet || j || null;
+    if(!CAB?.members){
+      // 兜底：重新拉 cabinet
+      try { const fresh = await fetch('/api/cabinet').then(r=>r.json()); CAB = fresh; } catch {}
+    }
+    // 重渲染内阁面板
+    if(TAB==='cabinet' && typeof renderCabinet==='function') renderCabinet();
+    busy=false;
+    toast(action==='rally' ? '📢 动员完成：稳定+5 效率+3' : '✅ 操作完成');
+    if(j.actionData){
+      const d=document.createElement('div');
+      if(j.actionData.kind==='appoint'){
+        const a=j.actionData, sign=a.perfDelta>0?'+'+(a.perfDelta):a.perfDelta<0?a.perfDelta:'0';
+        const color=a.perfDelta>0?'#6ac76a':a.perfDelta<0?'#e86868':'#9fb0c8';
+        d.innerHTML=`<div style="position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#0b1324f5;border:1px solid #2b3f60;border-radius:14px;padding:14px 18px;z-index:60;min-width:340px;max-width:420px;box-shadow:0 10px 30px #0006">
+          <div style="color:var(--gold);font-size:12px;letter-spacing:.5px;margin-bottom:6px">⚙ 改组完成 · ${esc(a.postLabel)}</div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+            <div style="flex:1;text-align:center;background:#16243f;border:1px solid #263a5a;border-radius:10px;padding:10px 8px">
+              <div style="color:#9fb0c8;font-size:11px;margin-bottom:4px">撤下</div>
+              <div style="color:#dbe6f7;font-weight:600">${esc(a.old.name)}</div>
+              <div style="color:#9fb0c8;font-size:11px;margin-top:3px">绩效 <span style="color:#c3d1e5">${a.old.perf}</span>${a.old.lean && a.old.lean!=='温和'?' <span style="color:#a9b9d0">· '+esc(a.old.lean)+'</span>':''}</div>
+            </div>
+            <div style="color:${color};font-size:18px;font-weight:700;flex-shrink:0">
+              ${a.perfDelta>0?'↑':a.perfDelta<0?'↓':'→'}<br><span style="font-size:12px">${sign}</span>
+            </div>
+            <div style="flex:1;text-align:center;background:#122a22;border:1px solid #2a5a3a;border-radius:10px;padding:10px 8px">
+              <div style="color:#6ac76a;font-size:11px;margin-bottom:4px">任命</div>
+              <div style="color:#e8f8e8;font-weight:600">${esc(a.nu.name)}</div>
+              <div style="color:#9fb0c8;font-size:11px;margin-top:3px">绩效 <span style="color:${color};font-weight:700">${a.nu.perf}</span>${a.nu.lean && a.nu.lean!=='温和'?' <span style="color:#a9b9d0">· '+esc(a.nu.lean)+'</span>':''}</div>
+            </div>
+          </div>
+          <div style="color:#8ea1bb;font-size:11px;margin-top:8px;text-align:center">内阁稳定性 <span style="color:#e86868">-${a.stabDrop}</span></div>
+        </div>`;
+      }
+      document.body.appendChild(d);
+      setTimeout(()=>d.remove(),3000);
+    } else {
+      toast(j.note||'操作成功');
+    }
+    if(TAB==='cabinet') renderCabinet();
+  }catch(e){toast('网络错误: '+e.message);}
+  busy=false;
+}
+
+function renderDiplo(){
+  const R=BOOT.relations||{};
+  const rows=(BOOT.factions||[]).map(f=>({f,st:(R[f.id]||{}).status||'中立',note:(R[f.id]||{}).note||''}))
+    .filter(x=>x.f.id!==BOOT.faction)
+    .sort((a,b)=>(ST_ORDER[a.st]-ST_ORDER[b.st])||(b.f.regions-a.f.regions));
+  // 待处理来信区
+  const pending=BOOT.messages||[];
+  if(pending.length){
+    const head=document.createElement('div');head.className='ent open';
+    head.innerHTML=`<h3 style="font-size:14px">📨 待处理外交来信 · ${pending.length} 封</h3><div style="color:var(--dim);font-size:12px">回合结算时其他国家给你的外交照会——点任意一封直接进入对话</div>`;
+    $('#story').appendChild(head);
+    pending.forEach(m=>{
+      const fac=BOOT.factions?.find(f=>f.id===m.from);
+      const color=fac?.color||'#555';
+      const fromLabel=FAC_LABEL(m.from);
+      const d=document.createElement('div');d.className='ent mail';d.style.cursor='pointer';
+      d.innerHTML=`<b>✉ <i style="display:inline-block;width:8px;height:8px;border-radius:99px;background:${color};margin-right:6px"></i>${esc(fromLabel)}</b>
+        <div style="margin:4px 0 8px;color:#c3d1e5;font-size:12.5px">${esc(m.text)}</div>
+        <button class="opt" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:4px 10px">💬 回信 / 查看完整对话 →</button>`;
+      d.onclick=(ev)=>{if(ev.target.tagName!=='BUTTON')openDiploDrawer(m.from,fac||{label:fromLabel,color});};
+      d.querySelector('button').onclick=(ev)=>{ev.stopPropagation();openDiploDrawer(m.from,fac||{label:fromLabel,color});};
+      $('#story').appendChild(d);
+    });
+    const sep=document.createElement('div');sep.style.cssText='height:1px;background:#1f2d47;margin:8px 0';$('#story').appendChild(sep);
+  }
+  const head=document.createElement('div');head.className='ent open';
+  head.innerHTML=`<h3 style="font-size:14px">外交态势</h3><div style="color:var(--dim);font-size:12px">${esc(rows.filter(r=>r.st!=='中立').length)} 个有明确立场 / 共 ${rows.length} 方　·　点国家下达指令或直接对话</div>`;
+  $('#story').appendChild(head);
+  rows.slice(0,40).forEach(r=>{
+    const d=document.createElement('div');d.className='ent';
+    d.innerHTML=`<div class="dip"><i class="dot" style="background:${r.f.color||'#4b5563'}"></i><span class="nm">${esc(r.f.label)}</span><span class="st ${ST_CLS[r.st]||''}">${esc(r.st)}</span></div>${r.note?`<div class="note" style="margin:0 0 8px 2px">${esc(r.note)}</div>`:''}<div class="acts" style="display:flex;gap:6px;flex-wrap:wrap;padding:0 0 10px 2px">
+      <button class="opt" data-dip="${r.f.id}">💬 直接对话</button>
+      <button class="opt" data-in="${esc('向'+r.f.label+'派出使节')}">派使节试探</button>
+      <button class="opt" data-in="${esc('提议与'+r.f.label+'签订互不侵犯条约')}">互不侵犯</button>
+      <button class="opt" data-in="${esc('向'+r.f.label+'提供军援与贷款换取支持')}">军援换支持</button>
+    </div>`;
+    d.querySelectorAll('button[data-dip]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();openDiploDrawer(b.dataset.dip,r.f);});
+    d.querySelectorAll('button[data-in]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();$('#in').value=b.dataset.in;send();});
+    $('#story').appendChild(d);
+  });
+}
+
+/* ========== 外交对话抽屉 ========== */
+let DIPLO_STATE=null; // { faction, label, color, currentRel }
+let _diploPollTimer=null;
+async function openDiploDrawer(factionId, faction){
+  DIPLO_STATE={ faction: factionId, label: FAC_LABEL(factionId), color: faction.color||'#555', avatar: facEmoji(factionId), currentRel: (BOOT.relations||{})[factionId]||{status:'中立',note:''} };
+  $('#ddDot').style.background=DIPLO_STATE.color;
+  $('#ddDot').style.color=DIPLO_STATE.color;
+  $('#ddNm').textContent=DIPLO_STATE.label;
+  $('#ddSt').innerHTML=`<span class="rel-badge">${DIPLO_STATE.currentRel.status||'中立'}</span>`;
+  $('#ddBody').innerHTML='<div class="dd-hint">加载对话历史…</div>';
+  $('#diploDrawer').classList.add('on');
+  // 清掉旧的轮询
+  if(_diploPollTimer){clearInterval(_diploPollTimer);_diploPollTimer=null;}
+  try{
+    const r=await fetch('/api/diplo/history?to='+encodeURIComponent(factionId));
+    const j=await r.json();
+    DIPLO_STATE.history=j.history||[];
+    renderDiploHistory();
+    $('#ddIn').focus();
+  }catch(e){$('#ddBody').innerHTML='<div class="dd-hint">加载失败：'+e.message+'</div>';}
+  // 每 20 秒刷新一次（回合结算可能加入新被动来信）
+  _diploPollTimer=setInterval(async()=>{
+    if(!$('#diploDrawer').classList.contains('on'))return;
+    try{
+      const r=await fetch('/api/diplo/history?to='+encodeURIComponent(DIPLO_STATE.faction));
+      const j=await r.json();
+      const newHist=j.history||[];
+      // 只有长度不同才刷新（避免闪烁）
+      if(newHist.length!==(DIPLO_STATE.history?.length||0)){
+        DIPLO_STATE.history=newHist;
+        renderDiploHistory();
+        $('#ddBody').scrollTop=$('#ddBody').scrollHeight;
+      }
+      // 同步更新 BOOT.messages（从全量 state 拿）
+      try{
+        const sr=await fetch('/api/state');
+        const sj=await sr.json();
+        if(sj.messages)BOOT.messages=sj.messages;
+      }catch{}
+    }catch{}
+  },20000);
+}
+function closeDiploDrawer(){
+  if(_diploPollTimer){clearInterval(_diploPollTimer);_diploPollTimer=null;}
+  $('#diploDrawer').classList.remove('on');
+  DIPLO_STATE=null;
+}
+
+// ========== 内阁成员对话 ==========
+let MEMBER_STATE=null; // { name, postKey, post, lean, perf, history }
+let _memberPollTimer=null;
+
+async function openMemberDrawer(name, postKey){
+  const m=CAB?.members?.find(x=>x.name===name)||{name,postKey,post:'',lean:'',perf:50};
+  MEMBER_STATE={ name, postKey, post:m.post||'', lean:m.lean||'', perf:m.perf||50, avatar:memberEmoji(postKey), history:[] };
+  $('#mdNm').textContent = name;
+  $('#mdSt').innerHTML = `<span class="role-badge">${m.post||''}</span>`;
+  // 头部加绩效条
+  const perf = m.perf||50;
+  $('#mdNm').insertAdjacentHTML('afterend',`<span class="perfmini"><b>${perf}</b><div class="pb"><i style="width:${perf}%"></i></div></span>`);
+  $('#mdDot').style.background = m.lean==='铁腕'?'#d08dff':m.lean==='强硬'?'#f38b8b':m.lean==='温和'?'#8fc4f7':m.lean==='经济'?'#8ad976':'#a9b9d0';
+  $('#mdDot').style.color = $('#mdDot').style.background;
+  $('#mdBody').innerHTML='<div class="dd-hint">加载对话历史…</div>';
+  $('#memberDrawer').classList.add('on');
+  if(_memberPollTimer){clearInterval(_memberPollTimer);_memberPollTimer=null;}
+  try{
+    const r=await fetch('/api/member/history?name='+encodeURIComponent(name));
+    const j=await r.json();
+    MEMBER_STATE.history=j.history||[];
+    renderMemberHistory();
+    $('#mdIn').focus();
+  }catch(e){$('#mdBody').innerHTML='<div class="dd-hint">加载失败：'+e.message+'</div>';}
+  _memberPollTimer=setInterval(async()=>{
+    if(!$('#memberDrawer').classList.contains('on'))return;
+    try{
+      const r=await fetch('/api/member/history?name='+encodeURIComponent(MEMBER_STATE.name));
+      const j=await r.json();
+      const newHist=j.history||[];
+      if(newHist.length!==(MEMBER_STATE.history?.length||0)){
+        MEMBER_STATE.history=newHist;
+        renderMemberHistory();
+        $('#mdBody').scrollTop=$('#mdBody').scrollHeight;
+      }
+    }catch{}
+  },20000);
+}
+function memberEmoji(postKey){
+  return ({chairman:'🎖',foreign:'🕊',military:'⚔',finance:'💰',nkvd:'🔫'}[postKey]||'👤');
+}
+function facEmoji(fid){
+  return ({german_empire:'🇩🇪',united_kingdom:'🇬🇧',france:'🇫🇷',united_states:'🇺🇸',russia:'🇷🇺',italy:'🇮🇹'}[fid]||'🏴');
+}
+function fmtTime(t){
+  if(!t)return '';
+  const d=new Date(t);if(isNaN(d))return '';
+  const hh=d.getHours().toString().padStart(2,'0'),mm=d.getMinutes().toString().padStart(2,'0');
+  return `${hh}:${mm}`;
+}
+function closeMemberDrawer(){
+  if(_memberPollTimer){clearInterval(_memberPollTimer);_memberPollTimer=null;}
+  $('#memberDrawer').classList.remove('on');
+  MEMBER_STATE=null;
+}
+function renderMemberHistory(){
+  const body=$('#mdBody');body.innerHTML='';
+  const hist=MEMBER_STATE.history||[];
+  if(hist.length===0){body.innerHTML='<div class="dd-hint">这是你第一次和 '+MEMBER_STATE.name+' 私下聊聊</div>';return;}
+  const mEm=MEMBER_STATE.avatar||'👤';
+  const MNAME=MEMBER_STATE.name;
+  hist.forEach(m=>{
+    const row=document.createElement('div');
+    // 兼容：我方永远 role='user'；对方可能是 'incoming'、成员名字、或其他任意值
+    const isMine = m.role==='user';
+    const isMemberReply = m.role==='incoming' || m.role===MNAME || m.role===MEMBER_STATE.post;
+    if(isMine){
+      row.className='brow me';
+      row.innerHTML=`<div class="avatar">🫵</div><div class="bubble me">${esc(m.text)}${m.time||m.at?`<div class="meta"><span>${fmtTime(m.time||m.at)}</span></div>`:''}</div>`;
+    } else if(m.role==='incoming'){
+      row.className='brow';
+      row.innerHTML=`<div class="avatar">${mEm}</div><div class="bubble incoming"><div class="tag">📨 被动来信</div>${esc(m.text)}${m.time||m.at?`<div class="meta"><span>${fmtTime(m.time||m.at)}</span></div>`:''}</div>`;
+    } else {
+      // 成员回复（role 是名字 或 其他非 user 的值）
+      row.className='brow';
+      row.innerHTML=`<div class="avatar">${mEm}</div><div class="bubble them"><div class="nm">${MNAME}${MEMBER_STATE.post?' · '+MEMBER_STATE.post:''}</div>${esc(m.text)}${m.time||m.at?`<div class="meta"><span>${fmtTime(m.time||m.at)}</span></div>`:''}</div>`;
+    }
+    body.appendChild(row);
+  });
+  body.scrollTop=body.scrollHeight;
+}
+async function sendMember(){
+  if(!MEMBER_STATE||busy)return;
+  const ta=$('#mdIn');
+  const text=ta.value.trim();
+  if(!text)return;
+  busy=true;ta.value='';
+  // 先把用户消息放进去（乐观更新）
+  MEMBER_STATE.history=MEMBER_STATE.history||[];
+  MEMBER_STATE.history.push({role:'user',text,time:new Date().toISOString()});
+  renderMemberHistory();
+  $('#mdSend').disabled=true;
+  // 打字动画
+  const ty=document.createElement('div');ty.className='typing';ty.id='mdTyping';
+  ty.innerHTML=`${MEMBER_STATE.name} 正在思考<span></span><span></span><span></span>`;
+  $('#mdBody').appendChild(ty);$('#mdBody').scrollTop=$('#mdBody').scrollHeight;
+  try{
+    const r=await fetch('/api/member/send',{
+      method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({name:MEMBER_STATE.name,text})
+    });
+    const j=await r.json();
+    if(!r.ok){toast(j.error||'回复失败');$('#mdTyping')?.remove();busy=false;$('#mdSend').disabled=false;return;}
+    MEMBER_STATE.member=j.member;
+    MEMBER_STATE.history=j.history||[];
+    renderMemberHistory();
+    if(j.member&&CAB?.members){
+      const idx=CAB.members.findIndex(x=>x.name===j.member.name);
+      if(idx>=0)CAB.members[idx]=j.member;
+    }
+    if(BOOT.messages){
+      const before=BOOT.messages.length;
+      BOOT.messages=BOOT.messages.filter(m=>m.from!==MEMBER_STATE.name);
+      if(before!==BOOT.messages.length){toast('已处理 '+MEMBER_STATE.name+' 的来信');renderCabinet();}
+    }
+    if(j.clearedIncoming>0)toast('已处理 '+j.clearedIncoming+' 封来信');
+    if(j.perfDelta!==0)toast(`${MEMBER_STATE.name} 绩效 ${j.perfDelta>0?'+':''}${j.perfDelta}`);
+  }catch(e){toast('发送失败：'+e.message);$('#mdTyping')?.remove();}
+  busy=false;$('#mdSend').disabled=false;
+}
+
+function renderDiploHistory(){
+  const body=$('#ddBody');body.innerHTML='';
+  const hist=DIPLO_STATE.history||[];
+  if(!hist.length){
+    body.innerHTML='<div class="dd-hint">还没跟 '+DIPLO_STATE.label+' 有过外交往来。写第一封信吧。</div>';
+    return;
+  }
+  const fEm=DIPLO_STATE.avatar||'🏴';
+  const PLAYER_FAC = BOOT?.faction || 'russia';
+  hist.forEach(m=>{
+    const row=document.createElement('div');
+    // 兼容所有历史 role 格式：
+    // 我方: 'user' / 'russia' (玩家派系id) / 任何和当前 faction 相同的值
+    // 对方: 'incoming' / 'assistant' / 派系 id (如 'german_empire')
+    const isMine = m.role==='user' || m.role===PLAYER_FAC || m.role==='russia';
+    const isIncoming = m.role==='incoming';
+    if(isMine){
+      row.className='brow me';
+      row.innerHTML=`<div class="avatar">🫵</div><div class="bubble me">${esc(m.text)}${m.time||m.at?`<div class="meta"><span>${fmtTime(m.time||m.at)}</span></div>`:''}</div>`;
+    } else if(isIncoming){
+      row.className='brow';
+      row.innerHTML=`<div class="avatar">${fEm}</div><div class="bubble incoming"><div class="tag">📨 官方来信</div>${esc(m.text)}${m.time||m.at?`<div class="meta"><span>${fmtTime(m.time||m.at)}</span></div>`:''}</div>`;
+    } else {
+      // 老格式（role 是派系id 或 'assistant'）→ 对方气泡
+      row.className='brow';
+      row.innerHTML=`<div class="avatar">${fEm}</div><div class="bubble them"><div class="nm">${DIPLO_STATE.label} · 外交代表</div>${esc(m.text)}${m.time||m.at?`<div class="meta"><span>${fmtTime(m.time||m.at)}</span></div>`:''}</div>`;
+    }
+    body.appendChild(row);
+  });
+  body.scrollTop=body.scrollHeight;
+}
+async function sendDiplo(){
+  if(!DIPLO_STATE)return;
+  const t=($('#ddIn').value||'').trim();
+  if(!t||DIPLO_STATE.busy)return;
+  DIPLO_STATE.busy=true;
+  $('#ddSend').disabled=true;
+  // 乐观更新用户消息（用新 brow 结构）
+  DIPLO_STATE.history=DIPLO_STATE.history||[];
+  DIPLO_STATE.history.push({role:'user',text:t,time:new Date().toISOString()});
+  renderDiploHistory();
+  // 打字动画
+  const ty=document.createElement('div');ty.className='typing';ty.id='ddTyping';
+  ty.innerHTML=`${DIPLO_STATE.label} 正在措辞<span></span><span></span><span></span>`;
+  $('#ddBody').appendChild(ty);$('#ddBody').scrollTop=$('#ddBody').scrollHeight;
+  $('#ddIn').value='';
+  try{
+    const r=await fetch('/api/diplo/send',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({to:DIPLO_STATE.faction,text:t})});
+    const j=await r.json();
+    $('#ddTyping')?.remove();
+    if(!r.ok){throw new Error(j.error||'发送失败');}
+    // 用后端返回的 history（包含新旧两条 + 完整过往），兜底保留本地乐观更新
+    DIPLO_STATE.history = Array.isArray(j.history) && j.history.length ? j.history : DIPLO_STATE.history;
+    // relation 既可能是 j.relation（单个完整关系）也可能是 j.relations（AI 给的增量更新）
+    DIPLO_STATE.currentRel = j.relation || j.relations || DIPLO_STATE.currentRel;
+    renderDiploHistory();
+    $('#ddSt').innerHTML=`<span class="rel-badge">${DIPLO_STATE.currentRel.status||'中立'}</span>`;
+    BOOT.relations=BOOT.relations||{};
+    BOOT.relations[DIPLO_STATE.faction]=DIPLO_STATE.currentRel;
+    if(BOOT.messages){
+      const before=BOOT.messages.length;
+      BOOT.messages=BOOT.messages.filter(m=>m.from!==DIPLO_STATE.faction);
+      const cleared=before-BOOT.messages.length;
+      if(cleared>0) toast('已处理 '+cleared+' 封 '+DIPLO_STATE.label+' 来信');
+    }
+  }catch(e){
+    $('#ddTyping')?.remove();
+    toast('外交对话失败：'+e.message);
+    const row=document.createElement('div');row.className='brow';
+    row.innerHTML=`<div class="avatar">⚠️</div><div class="bubble them"><div class="nm">系统</div><span style="color:#ff8a80">❌ ${esc(e.message)}</span></div>`;
+    $('#ddBody').appendChild(row);
+  }finally{
+    DIPLO_STATE.busy=false;
+    $('#ddSend').disabled=false;
+    $('#ddIn').focus();
+  }
+}
+// 抽屉关闭按钮 & 发送 & Enter
+document.addEventListener('DOMContentLoaded',()=>{
+  const dd=$('#diploDrawer');
+  const close=$('#ddX');
+  if(close)close.onclick=closeDiploDrawer;
+  const sendBtn=$('#ddSend');
+  if(sendBtn)sendBtn.onclick=sendDiplo;
+  const ta=$('#ddIn');
+  if(ta)ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendDiplo();}});
+  // 内阁成员对话
+  const mclose=$('#mdX');
+  if(mclose)mclose.onclick=closeMemberDrawer;
+  const msend=$('#mdSend');
+  if(msend)msend.onclick=sendMember;
+  const mta=$('#mdIn');
+  if(mta)mta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMember();}});
+});
+
+$('#send').onclick=()=>send();   // 必须包一层：直接挂 send 会把事件对象当成文本参数
+$('#in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+
+async function send(text0, advance){
+  const text=(text0!==undefined?text0:$('#in').value).trim();
+  if(!text||busy)return;
+  if(text0===undefined)$('#in').value='';
+  // 不是结算回合 → 只是把命令排进队列，不推进时间
+  if(!advance){
+    const ok=await queueOrder(text);
+    if(ok){$('#in').value='';toast('已下达，待本回合结算');}
+    return;
+  }
+  busy=true;$('#send').disabled=true;$('#in').value='';
+  if(TAB!=='story'){[...$('#tabs').children][0].click();}
+  const shown=advance?`⏩ ${text}`:text;
+  ent(`<span>${esc(shown)}</span>`,'me');LOG.push({t:'me',text:shown});
+  setOpts([]);
+  const bar=$('#load');bar.style.width='35%';
+  const think=ent('推演中…','sys');
+  try{
+    const r=await fetch('/api/act',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text,advance})});
+    bar.style.width='82%';
+    const j=await r.json();
+    think.remove();
+    if(j.error){ent('⚠ '+esc(j.error),'sys');throw new Error(j.error);}
+    if(j.prose){ent(esc(j.prose),'gm');LOG.push({t:'gm',text:j.prose});}
+    (j.events||[]).forEach(x=>{renderEntry({t:'ev',date:x.date,text:x.text});LOG.push({t:'ev',date:x.date,text:x.text});});
+    (j.messages||[]).forEach(x=>{const e={t:'mail',fromId:x.from,from:FAC_LABEL(x.from),text:x.text};renderEntry(e);LOG.push(e);});
+    (j.changes||[]).forEach(c=>{
+      const p=document.querySelector(`path[data-id="${c.region}"]`);
+      if(p)p.setAttribute('fill',colorOf(c.to));
+      OWNERS[c.region]=c.to;
+      const e={t:'sys',text:`🗺 版图变动：${c.label} → ${c.toLabel}`};ent(esc(e.text),'sys');LOG.push(e);
+      const f=BOOT.factions.find(x=>x.id===c.to);if(f)f.regions++;
+    });
+    if(j.strokes||j.markers){
+      if(j.markers)VIEW.markers=j.markers;
+      if(j.strokes)VIEW.strokes=(VIEW.strokes||[]).concat(j.strokes).slice(-14);
+      drawMarkers();
+      (j.strokes||[]).forEach(st=>{
+        const nm=(r)=>(VIEW.regions[r]||{}).l||r;
+        const e={t:'sys',text:`${st.kind==='attack'?'⚔ 攻势':'➤ 调动'}：${nm(st.from)} → ${nm(st.to)}${st.label?'（'+st.label+'）':''}`};
+        ent(esc(e.text),'sys');LOG.push(e);
+      });
+      // markers 只用来刷新地图显示，不批量打印日志（旧的 forEach 日志已删）
+    }
+    if(j.defense){
+      Object.entries(j.defense).forEach(([k,v])=>{if(VIEW.regions[k])VIEW.regions[k].df=v;});
+    }
+    if(j.relations){
+      BOOT.relations=BOOT.relations||{};
+      Object.entries(j.relations).forEach(([k,v])=>{
+        const oldSt=(BOOT.relations[k]||{}).status;
+        const newSt=(v&&v.status)||'中立';
+        BOOT.relations[k]={status:newSt,note:(v&&v.note)||''};
+        // 只在 status 真正变化时才打印，避免每回合重复刷屏
+        if(oldSt!==newSt){
+          const e={t:'sys',text:`🤝 外交：${FAC_LABEL(k)} → ${newSt}`};
+          ent(esc(e.text),'sys');LOG.push(e);
+        }
+      });
+    }
+    if(j.clock){BOOT.clock=j.clock;$('#clock').textContent=j.clock;}
+    if(j.stats){BOOT.stats=j.stats;renderStats();}
+    // 更新 state.messages 和 relations（新来信和新关系）
+    if(j.allMessages) BOOT.messages=j.allMessages;
+    if(j.relations) BOOT.relations=j.relations;
+    setOpts(j.options||[]);
+    // 回合结算后清空命令队列
+    ORDERS=[]; renderQueue(); updateAdvLabel();
+    const mw=$('#mapwrap');
+    if(mw.dataset.big==='1'){mw.dataset.big='0';mw.style.flexBasis='46%';$('#zfull').textContent='⛶';}
+    $('#story').scrollTop=$('#story').scrollHeight;
+    if(!(j.options||[]).length)ent('没有新的选项——点上面的「推进一回合」让局势自己走。','sys');
+  }catch(e){ent('⚠ '+esc(e.message),'sys');}
+  finally{busy=false;$('#send').disabled=false;bar.style.width='0';}
+}
+
+boot().catch(e=>{console.error('❌ boot 崩了:',e);document.body.innerHTML=`<pre style="padding:20px;color:#ff8080;font-family:monospace;white-space:pre-wrap;background:#0a0a14">启动失败:\n${e.stack||e}</pre>`;});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+/* ---- 装到桌面 ---- */
+let deferredPrompt=null;
+const ibtn=$('#install');
+window.addEventListener('beforeinstallprompt',(e)=>{
+  e.preventDefault();
+  deferredPrompt=e;
+  ibtn.classList.remove('hidden');
+});
+ibtn.onclick=async()=>{
+  if(!deferredPrompt){
+    toast('浏览器菜单 →「添加到主屏幕」');
+    return;
+  }
+  deferredPrompt.prompt();
+  const {outcome}=await deferredPrompt.userChoice;
+  deferredPrompt=null;
+  ibtn.classList.add('hidden');
+  if(outcome==='accepted')toast('已添加到桌面');
+};
+window.addEventListener('appinstalled',()=>{ibtn.classList.add('hidden');toast('已安装');});
+// 已安装（standalone）就不再显示
+if(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone)ibtn.classList.add('hidden');
+
+window.addEventListener('error',(e)=>{try{toast('脚本错误：'+(e.message||'未知'));}catch{}});
+window.addEventListener('unhandledrejection',(e)=>{try{toast('请求出错：'+((e.reason&&e.reason.message)||'未知'));}catch{}});
+
+function toast(msg){
+  const d=document.createElement('div');
+  d.textContent=msg;
+  d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#0b1324f2;border:1px solid #2b3f60;color:#dbe6f7;padding:9px 16px;border-radius:99px;font-size:13px;z-index:60';
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),2600);
+}
+
+/* ========== BGM 播放器 ========== */
+const BGM_TRACKS=[
+  {file:'themightofsovietunion.ogg',title:'苏联力量'},
+  {file:'motherrussia.ogg',title:'俄罗斯母亲'},
+  {file:'theredarmy.ogg',title:'红军'},
+  {file:'thegreatpatrioticwar.ogg',title:'伟大卫国战争'},
+  {file:'operationbarbarossa.ogg',title:'巴巴罗萨'},
+  {file:'cominterntheme.ogg',title:'共产国际主题'},
+  {file:'hoi4mainthemeallies.ogg',title:'盟军主主题'},
+  {file:'axistheme.ogg',title:'轴心国主题'},
+];
+let bgmAudio=null,bgmIdx=-1,bgmPlaying=false;
+const bgmVolStore=localStorage.getItem('bgmVol');
+const bgmAuto=localStorage.getItem('bgmAuto')==='1';
+
+function initBGM(){
+  const btn=$('#bgmBtn'),panel=$('#bgmPanel'),list=$('#bgmList'),playBtn=$('#bgmPlayBtn'),vol=$('#bgmVol'),volLbl=$('#bgmVolLbl');
+  // 渲染列表
+  list.innerHTML='';
+  BGM_TRACKS.forEach((t,i)=>{
+    const d=document.createElement('div');
+    d.className='bgm-item';
+    d.innerHTML=`<span class="it-icon">${i===bgmIdx?'▶':'♪'}</span><span>${t.title}</span>`;
+    d.onclick=()=>playBGM(i);
+    list.appendChild(d);
+  });
+  // 音量
+  vol.value=bgmVolStore||45;
+  volLbl.textContent=vol.value;
+  vol.oninput=()=>{
+    volLbl.textContent=vol.value;
+    if(bgmAudio)bgmAudio.volume=+vol.value/100;
+    localStorage.setItem('bgmVol',vol.value);
+  };
+  // 按钮打开面板
+  btn.onclick=(e)=>{e.stopPropagation();panel.classList.toggle('open');};
+  document.addEventListener('click',(e)=>{if(!panel.contains(e.target)&&e.target!==btn)panel.classList.remove('open');});
+  panel.querySelector('.bgm-close').onclick=()=>panel.classList.remove('open');
+  // 播放/暂停
+  playBtn.onclick=()=>{
+    if(bgmIdx<0){playBGM(0);return;}
+    if(bgmPlaying)pauseBGM();else resumeBGM();
+  };
+  // 自动播放（用户之前开过的话）
+  if(bgmAuto)playBGM(Math.floor(Math.random()*BGM_TRACKS.length));
+}
+function playBGM(idx){
+  if(bgmIdx===idx&&bgmAudio){bgmAudio.play().catch(()=>{});return;}
+  bgmIdx=idx;
+  const t=BGM_TRACKS[idx];
+  $('#bgmList').querySelectorAll('.bgm-item').forEach((el,i)=>{
+    el.classList.toggle('cur',i===idx);
+    el.querySelector('.it-icon').textContent=i===idx?'▶':'♪';
+  });
+  if(bgmAudio){bgmAudio.pause();bgmAudio=null;}
+  const a=new Audio('/music/'+t.file);
+  a.volume=+$('#bgmVol').value/100;
+  a.play().then(()=>{bgmPlaying=true;$('#bgmPlayBtn').textContent='⏸';$('#bgmBtn').classList.add('on');localStorage.setItem('bgmAuto','1');}).catch(()=>{bgmPlaying=false;$('#bgmPlayBtn').textContent='▶';});
+  a.onended=()=>{playBGM((idx+1)%BGM_TRACKS.length);};
+  a.onerror=()=>{toast('音乐文件加载失败');bgmPlaying=false;$('#bgmPlayBtn').textContent='▶';};
+  bgmAudio=a;
+}
+function pauseBGM(){if(bgmAudio){bgmAudio.pause();bgmPlaying=false;$('#bgmPlayBtn').textContent='▶';}}
+function resumeBGM(){if(bgmAudio){bgmAudio.play();bgmPlaying=true;$('#bgmPlayBtn').textContent='⏸';}}
+
+/* ========== 军事指令抽屉 JS ========== */
+let MIL_FORCES=[], MIL_BLOCK=null;
+
+async function openMilDrawer(){
+  $('#milDrawer').classList.add('on');
+  $('#milBtn').classList.add('on');
+  await loadMil();
+}
+function closeMilDrawer(){
+  $('#milDrawer').classList.remove('on');
+  $('#milBtn').classList.remove('on');
+}
+$('#milBtn').onclick=()=>{$('#milDrawer').classList.contains('on')?closeMilDrawer():openMilDrawer();};
+$('#milX').onclick=closeMilDrawer;
+
+async function loadMil(){
+  try{
+    const fb=await fetch('/api/forces/block').then(r=>r.json());
+    MIL_BLOCK=fb;
+    // 玩家集群
+    MIL_FORCES=await fetch('/api/forces/list').then(r=>r.json());
+    const pFid=(BOOT&&BOOT.faction)||'russia';
+    const myForces=MIL_FORCES.filter(f=>f.faction===pFid&&!f.destroyed);
+    // 渲染
+    $('#milDivs').textContent=myForces.reduce((s,f)=>s+f.divisions,0)+' 师';
+    const fl=$('#milForceList');fl.innerHTML='';
+    for(const f of myForces){
+      const d=document.createElement('div');d.className='mil-force';
+      d.innerHTML=`<div class="mf-name">🎖️ ${f.name}</div>
+        <div class="mf-stats">
+          <span class="mf-stat">📍 ${REGION_NAMES[f.region_id]||f.region_id}</span>
+          <span class="mf-stat">⚔️ ${f.divisions} 师</span>
+          <span class="mf-stat">🔧 ${Math.round(f.equipment*100)}%</span>
+          <span class="mf-stat">💪 ${Math.round(f.readiness*100)}%</span>
+          <span class="mf-stat">📦 供距 ${f.supply_distance}</span>
+        </div>`;
+      d.onclick=()=>pickMoveTarget(f);
+      fl.appendChild(d);
+    }
+    // 战场列表
+    const bl=$('#milBattleList');bl.innerHTML='';
+    if(fb.battles.length===0){
+      bl.innerHTML='<div style="font-size:12px;color:#6f7f96;text-align:center;padding:14px">当前无激战\n(调兵到边境，结束回合后 AI 会生成战场数据)</div>';
+    }
+    for(const b of fb.battles){
+      const hotness=b.force_ratio>=1.5?'hot':(b.force_ratio>=1.2?'warm':'');
+      const div=b.force_ratio>=1.5?'碾压':(b.force_ratio>=1.2?'有优势':'僵持');
+      const el=document.createElement('div');el.className='mil-battle '+hotness;
+      el.innerHTML=`<div class="mb-title">📍 ${REGION_NAMES[b.region]||b.region} <span class="mb-ratio">ratio ${b.force_ratio} ${div}</span><span class="mb-terrain">(${b.terrain})</span></div>
+        <div class="mb-line">攻: ${FAC_LABEL(b.attacker.faction)} ${b.attacker.divisions}师 · 火力 ${b.attacker.firepower} · 装${Math.round(b.attacker.equipment*100)}% · 供距${b.attacker.supply_distance}</div>
+        <div class="mb-line">守: ${FAC_LABEL(b.defender.faction)} ${b.defender.divisions}师 · 火力 ${b.defender.firepower} · 装${Math.round(b.defender.equipment*100)}% · 供距${b.defender.supply_distance}</div>
+        <div class="mb-line" style="color:#98a7c2;font-size:11px">${b.note||''}</div>`;
+      bl.appendChild(el);
+    }
+    // 资源
+    const totalDivs=MIL_FORCES.filter(f=>f.faction===pFid&&!f.destroyed).reduce((s,f)=>s+f.divisions,0);
+    const avgEquip=(MIL_FORCES.filter(f=>f.faction===pFid&&!f.destroyed).reduce((s,f)=>s+f.equipment,0)/Math.max(1,MIL_FORCES.filter(f=>f.faction===pFid&&!f.destroyed).length)*100).toFixed(0);
+    const avgRead=(MIL_FORCES.filter(f=>f.faction===pFid&&!f.destroyed).reduce((s,f)=>s+f.readiness,0)/Math.max(1,MIL_FORCES.filter(f=>f.faction===pFid&&!f.destroyed).length)*100).toFixed(0);
+    const stats=BOOT&&BOOT.stats?BOOT.stats:{};
+    $('#milStats').innerHTML=`<div>总兵力：<b>${totalDivs}</b> 师</div>
+      <div>平均装备率：<b>${avgEquip}%</b></div>
+      <div>平均准备度：<b>${avgRead}%</b></div>
+      <div>世界紧张：<b style="color:${(stats['世界紧张']||50)>70?'#e06060':'#d8b451'}">${stats['世界紧张']||50}</b>/100</div>
+      <div>国家稳定：<b style="color:${(stats['国家稳定']||50)<40?'#e06060':'#9fcf9f'}">${stats['国家稳定']||50}</b>/100</div>
+      <div>战争支持：<b>${stats['战争支持']||30}</b>/100</div>`;
+  }catch(e){console.error(e);}
+}
+
+// ===== 点击地图集群徽章 → 弹出详情面板 =====
+let FORCE_PANEL=null;
+function showForceMenu(m){
+  if(FORCE_PANEL) FORCE_PANEL.remove();
+  const FAC=VIEW.factions[m.o]||{};
+  const F=(VIEW.forces||[]).find(x=>x.id===m.id)||{};
+  const isMine=BOOT&&m.o===BOOT.faction;
+  // 屏幕坐标（marker 的 x/y 是 viewBox 坐标）
+  const vb=CAM;
+  const W=$('#map').clientWidth, H=$('#map').clientHeight;
+  const atX=Math.round((m.x-vb[0])/(vb[2]/W));
+  const atY=Math.round((m.y-vb[1])/(vb[3]/H));
+  const el=document.createElement('div');
+  el.style.cssText=`position:absolute;left:${atX+12}px;top:${atY+12}px;z-index:5;background:#0b1324ee;border:1px solid ${FAC.c||'#6f7f96'};border-radius:10px;padding:12px 14px;min-width:210px;max-width:280px;font-size:12px;color:#c9d6ea;box-shadow:0 8px 24px #000a;backdrop-filter:blur(8px)`;
+  const kindIcon=m.c==='navy'?'⚓':m.c==='air'?'✈️':'⚔️';
+  const kindName=m.c==='navy'?'海军':m.c==='air'?'空军':'陆军';
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+    <span style="font-size:20px">${kindIcon}</span>
+    <div style="flex:1">
+      <div style="font-weight:700;font-size:13.5px;color:${FAC.c||'#fff'}">${m.l}</div>
+      <div style="color:#98a7c2;font-size:11px">${FAC.label||m.o} · ${kindName}</div>
+    </div>
+    <button id="fmClose" style="background:none;border:none;color:#6f7f96;cursor:pointer;font-size:16px;line-height:1">×</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:11.5px;margin-bottom:8px">
+    <div>📍 <b>${REGION_NAMES[F?.region_id]||F?.region_id||'—'}</b></div>
+    <div>⚔️ <b>${m.d||F?.divisions||'?'} 师</b></div>
+    <div>🔧 装备 <b>${m.equip||F?.equipment*100||'?'}%</b></div>
+    <div>💪 准备 <b>${m.read||F?.readiness*100||'?'}%</b></div>
+    <div>📦 供距 <b>${F?.supply_distance ?? 0}</b></div>
+    <div style="color:#98a7c2">${F?.destroyed?'⚠️已消灭':'✅ 现役'}</div>
+  </div>
+  ${isMine
+    ? `<div style="display:flex;gap:6px">
+        <button id="fmMove" style="flex:1;background:linear-gradient(135deg,#2a3f5f,#1e2c44);border:1px solid #3a5a80;color:#cfe0f7;border-radius:6px;padding:6px;font-size:12px;cursor:pointer">🚀 调兵</button>
+        <button id="fmBattle" style="flex:1;background:linear-gradient(135deg,#3a2020,#241010);border:1px solid #6a3a3a;color:#f7cfcf;border-radius:6px;padding:6px;font-size:12px;cursor:pointer">⚔️ 攻击预览</button>
+      </div>`
+    : `<div style="color:#e8a0a0;font-size:11px;text-align:center">⚠️ 敌方集群 · 调兵后结束回合 AI 会自动交战</div>`}
+  <div style="font-size:10.5px;color:#6f7f96;margin-top:6px;text-align:right">点击地图其他处关闭</div>`;
+  document.body.appendChild(el);
+  FORCE_PANEL=el;
+  el.querySelector('#fmClose').onclick=()=>{el.remove();FORCE_PANEL=null;};
+  if(isMine){
+    el.querySelector('#fmMove').onclick=()=>{
+      el.remove();FORCE_PANEL=null;
+      pickMoveTarget(F);
+    };
+    const bb=el.querySelector('#fmBattle');
+    if(bb) bb.onclick=async()=>{
+      try{
+        const r=await fetch(`/api/forces/move-preview?from=${F.region||F.region_id}&to=warsaw&faction=${F.faction}`).then(x=>x.json());
+        console.log('preview',r);toast(r.battles?.length?`模拟战斗 ${r.battles.length} 场`:r.note||'边境平静');
+      }catch(e){toast('侦察失败');}
+    };
+  }
+  // 自动定位（右侧溢出则左翻）
+  requestAnimationFrame(()=>{
+    const r=el.getBoundingClientRect();
+    if(r.right>window.innerWidth-10) el.style.left=Math.max(8,atX-r.width-12)+'px';
+    if(r.bottom>window.innerHeight-10) el.style.top=Math.max(8,atY-r.height-12)+'px';
+  });
+  // 全局点击关闭
+  const closer=(ev)=>{
+    if(!el.contains(ev.target)){el.remove();FORCE_PANEL=null;document.removeEventListener('pointerdown',closer);}
+  };
+  setTimeout(()=>document.addEventListener('pointerdown',closer),50);
+}
+
+// 调兵对话框：选集群后在地图上点目标省
+let PENDING_MOVE_FORCE=null;
+async function pickMoveTarget(force){
+  PENDING_MOVE_FORCE=force;
+  toast(`选一个目标省来调兵（当前 ${force.name} 在 ${force.region_id}）`);
+  // 监听下一次省点击
+  const prevPick=window.onProvinceClick;
+  window.onProvinceClick=async (provId)=>{
+    window.onProvinceClick=prevPick;
+    if(!PENDING_MOVE_FORCE)return;
+    if(provId===PENDING_MOVE_FORCE.region_id){toast('已经在这个省了');return;}
+    let mv;
+    try{
+      mv=await (await fetch('/api/forces/move',{
+        method:'POST',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({forceId:PENDING_MOVE_FORCE.id,toRegion:provId})
+      })).json();
+    }catch(e){toast('❌ 网络错误');return;}
+    if(mv.ok){
+      toast(`✅ ${PENDING_MOVE_FORCE.name} 调兵到 ${REGION_NAMES[provId]||provId}（${mv.eta_turns} 回合到达）`);
+      await loadMil();
+    }else{toast('❌ 调兵失败: '+(mv.error||'未知原因'));}
+    PENDING_MOVE_FORCE=null;
+  };
+}
+
+// 点击省地块时弹出军事面板（已有 openRegionPanel 吗？让我看原代码）
+let REGION_NAMES={},FAC_NAMES={};
+function initRegionNames(){
+  if(BOOT&&BOOT.regions){
+    for(const[k,v]of Object.entries(BOOT.regions))REGION_NAMES[k]=v.l||k;
+  }
+  const provJson=VIEW&&VIEW.provinces?VIEW.provinces:null;
+}
+document.addEventListener('DOMContentLoaded',()=>setTimeout(initBGM,50));
+</script>
+</body>
+</html>

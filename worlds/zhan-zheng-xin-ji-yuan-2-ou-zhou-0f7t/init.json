@@ -1,0 +1,151 @@
+{
+  "initFields": [
+    {
+      "key": "nation",
+      "type": "text",
+      "label": "您执政的国家",
+      "required": true,
+      "placeholder": "",
+      "optionCharIds": [
+        "cuba_leader",
+        "haiti_leader",
+        "spain_leader",
+        "canada_leader",
+        "france_leader",
+        "greece_leader",
+        "norway_leader",
+        "persia_leader",
+        "russia_leader",
+        "sweden_leader",
+        "albania_leader",
+        "denmark_leader",
+        "liberia_leader",
+        "romania_leader",
+        "bulgaria_leader",
+        "colombia_leader",
+        "portugal_leader",
+        "venezuela_leader",
+        "luxembourg_leader",
+        "afghanistan_leader",
+        "netherlands_leader",
+        "switzerland_leader",
+        "united_states_leader",
+        "ottoman_empire_leader",
+        "united_kingdom_leader",
+        "dominican_republic_leader",
+        "austro_hungarian_empire_leader",
+        "honduras_leader",
+        "paraguay_leader",
+        "faction_58",
+        "nicaragua_leader",
+        "guatemala_leader",
+        "faction_55",
+        "costa_rica_leader",
+        "faction_54",
+        "argentina_leader",
+        "bolivia_leader",
+        "panama_leader",
+        "belgium_leader",
+        "uruguay_leader",
+        "brazil_leader",
+        "oman_leader",
+        "peru_leader",
+        "chile_leader",
+        "mexico_leader",
+        "ecuador_leader",
+        "faction_57",
+        "faction_56",
+        "faction_62",
+        "faction_63",
+        "faction_69",
+        "faction_68",
+        "faction_60",
+        "faction_67",
+        "faction_66",
+        "faction_61",
+        "el_salvador_leader",
+        "south_africa_leader",
+        "faction_64",
+        "faction_65",
+        "faction_59"
+      ],
+      "optionsFromCharacters": true
+    },
+    {
+      "key": "player_name",
+      "role": "name",
+      "label": "领袖姓名",
+      "options": [],
+      "placeholder": "例如：约瑟夫·斯大林",
+      "optionsFromCharacters": false
+    },
+    {
+      "key": "difficulty",
+      "label": "难度",
+      "options": [
+        "😌 简单——对手宽容",
+        "⚖️ 普通——真实概率",
+        "🔥 困难——对手激进",
+        "💀 残酷——冷酷无情"
+      ],
+      "required": true
+    }
+  ],
+  "advisorPresets": [],
+  "appOrder": [
+    "main-input",
+    "story",
+    "chats",
+    "map",
+    "time",
+    "world-stats",
+    "music"
+  ],
+  "windows": {
+    "map": {
+      "h": 534,
+      "w": 1248,
+      "x": 0,
+      "y": 0,
+      "z": 111,
+      "background": true
+    },
+    "time": {
+      "h": 55,
+      "w": 274,
+      "x": 495,
+      "y": 6,
+      "z": 90
+    },
+    "chats": {
+      "h": 479,
+      "w": 307,
+      "x": 957,
+      "y": 0,
+      "z": 108
+    },
+    "stats": {
+      "h": 120,
+      "w": 308,
+      "x": 450,
+      "y": 50,
+      "z": 119
+    },
+    "story": {
+      "h": 296,
+      "w": 307,
+      "x": 0,
+      "y": 0,
+      "z": 106
+    },
+    "mainInput": {
+      "h": 152,
+      "w": 307,
+      "x": 0,
+      "y": 322,
+      "z": 107
+    }
+  },
+  "cover": "",
+  "coverImage": "https://auth.worldos.cc/storage/v1/object/public/covers/61f0e1ee-2303-462f-af57-b7541c394ef3/1795365479337.mp4"
+}

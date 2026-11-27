@@ -1,0 +1,42 @@
+[
+  {
+    "key": "DND_WORLD_RULES",
+    "len": 2869
+  },
+  {
+    "key": "WAR_MAP_PROMPT",
+    "len": 688
+  },
+  {
+    "key": "DND_MAIN_INPUT_REMINDER",
+    "len": 437
+  },
+  {
+    "key": "WAR_WORLD_RULES",
+    "len": 6458
+  },
+  {
+    "key": "WAR_WORLD_DIFFICULTY",
+    "len": 3268
+  },
+  {
+    "key": "WAR_MAIN_INPUT_REMINDER",
+    "len": 3598
+  },
+  {
+    "key": "WAR_WORLD_RULES__PLAYER",
+    "len": 8353
+  },
+  {
+    "key": "DND_MAP_PROMPT",
+    "len": 2574
+  },
+  {
+    "key": "DND_MAIN_INPUT_REMINDER__PLAYER",
+    "len": 535
+  },
+  {
+    "key": "WAR_MAIN_INPUT_REMINDER__PLAYER",
+    "len": 4191
+  }
+]

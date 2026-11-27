@@ -1,0 +1,602 @@
+{
+  "id": "f640af0e-262c-4c26-99cf-accc3eafdea9",
+  "owner": "61f0e1ee-2303-462f-af57-b7541c394ef3",
+  "title": "1936:至暗时刻",
+  "created_at": "2026-10-04T14:28:42.891146+00:00",
+  "updated_at": "2026-11-22T16:38:32.217872+00:00",
+  "config": {
+    "i18n": {
+      "en": {
+        "title": "1936: Darkest Hour",
+        "introMd": "# 1936: Darkest Hour\n\nIn 1936, the world stands on the edge of a cliff. The old order is crumbling, and new ideologies are surging beneath the surface. As a national leader, you will guide your country through diplomatic maneuvering, industrial expansion, and brutal war.\n\nAs the New Year's bells rang in 1936, the diplomatic system in Europe was collapsing. Italy's invasion of Ethiopia had been ongoing for months, and League of Nations sanctions proved weak and ineffective. On the first day of the year, Stockholm citizens abandoned celebrations after learning that Italy had bombed a Swedish Red Cross unit, and anti-Italian sentiment soared. But this did not change reality: Britain and France were already considering ending the sanctions, because weakening Italy would only benefit Hitler.\n\nYou as Britain or France: Face a cruel paradox—sanctioning Italy is meant to maintain the authority of the League, but sanctions are pushing Mussolini toward Berlin. In March 1936, German troops will march into the demilitarized Rhineland, and you are weighing your options: continue to punish a weak enemy, or woo them to counter a rising threat?\n\nYou as Germany (policy currently restricted): A window of opportunity is opening. Italy is bogged down in Africa, France is mired in domestic turmoil, and Britain has not yet seriously rearmed. Your every probe—the Rhineland, Austria, Czechoslovakia—will get a reaction, but the strength of that reaction depends on how the people sitting in London and Paris calculate the cost at this moment.\n\nYou as the Soviet Union: You only joined the League of Nations in 1934 and will be expelled in 1939. You watch fascist forces rise in both the East and West, while Britain and France are just as suspicious of you as they are fearful of Hitler. Your choice is: continue to seek collective security within the framework of the League, or find your own path under the threat of a two-front war?\n\n* **War Mechanism**: Centered on city victory points; depress enemy surrender levels by occupying key hubs.\n* **Exile Government**: If the homeland falls, as long as the core will to resist remains, an exiled government can be established to continue the fight.\n* **Patience Game**: Every country has a patience stat. Depleting patience is a prerequisite for surrender negotiations, but without surrender levels to back it up, war will turn into a long, drawn-out quagmire.",
+        "opening": {
+          "content": "Eighteen years have passed since the end of the war that was called \"The War to End All Wars.\"\n\nThe Versailles system tried to lock away the defeated with treaties, crush ambition with reparations, and soothe the victors with newly drawn borders. But eighteen years later, the chains are rusting, unable to suppress the anger, and new hatreds have piled up along the drawn borders. The cold wave of the Great Depression swept across the ocean; factories closed, banks collapsed, and tens of millions lost their livelihoods. Hungry people no longer trusted the old order; they turned to extremes, to those who promised to rebuild glory with an iron fist.\n\nOn the European continent, the defeated rearmed, marched into the Rhineland, and covered their expansionist ambitions with parades and cheers. On the southern peninsula, gunfire is about to ring out; a civil war will bring the covert struggles of the great powers into the open. And the old empire across the channel remains powerful at sea, yet watches helplessly as its allies fall one by one, hoping only to trade compromise for a moment of peace. The giant across the ocean possesses the world's strongest industry but finds its hands tied by isolationism and economic chains, slow to wake up.\n\nOn the vast lands of the East, a massive country is forging an industrial backbone with a five-year plan, yet is also cutting off its own arms through internal purges, searching for breathing room between threats from the West and surveillance from the East.\n\nPeace is but a brief pause between two wars.\n\nNow, the world hangs by a thread. The old order is collapsing, and a new storm has yet to take shape. And you will hold the fate of a nation. Will you cling to the ruins, or ignite a new flame yourself? The wheels of history have crushed countless empires, and have pushed nobodies to the pinnacle.\n\nYour choices will decide the next hundred years."
+        },
+        "tagline": "In 1936, reshape the order of a broken continent amidst the smoke and flames of war.",
+        "initFields": {
+          "nation": {
+            "label": "Your Nation"
+          },
+          "difficulty": {
+            "label": "Difficulty",
+            "options": [
+              "😌 Easy — Opponents are forgiving",
+              "⚖️ Normal — Realistic probabilities",
+              "🔥 Hard — Opponents are aggressive",
+              "💀 Brutal — Ruthless"
+            ]
+          },
+          "player_name": {
+            "label": "Leader Name",
+            "placeholder": "e.g., Joseph Stalin"
+          }
+        },
+        "softRulesPrompt": "WIN: Achieve full territorial control or establish a total puppet order through military occupation or diplomatic oppression. Ask the player if they wish to continue playing after reaching the ending. LOSE: Capital falls and the government in exile collapses, or sovereignty is completely erased after being carved up by major powers. DIFFICULTY: Automatically scales based on the national strength and geopolitical environment of the selected country; challenges for superpowers lie in maintaining front lines, while challenges for small nations lie in survival and diplomatic maneuvering."
+      },
+      "es": {
+        "title": "1936: La Hora Más Oscura",
+        "introMd": "# 1936: La Hora Más Oscura\n\nEn 1936, el mundo está al borde del precipicio. El viejo orden se tambalea y nuevas ideologías brotan bajo la superficie. Como líder nacional, guiarás a tu país a través de maniobras diplomáticas, expansión industrial y una guerra brutal.\n\nAl sonar las campanas de Año Nuevo en 1936, el sistema diplomático europeo se derrumbaba. La invasión italiana de Etiopía llevaba meses y las sanciones de la Sociedad de Naciones demostraron ser débiles e ineficaces. El primer día del año, los ciudadanos de Estocolmo abandonaron las celebraciones al enterarse de que Italia había bombardeado una unidad de la Cruz Roja sueca, y el sentimiento anti-italiano se disparó. Pero eso no cambió la realidad: Gran Bretaña y Francia ya consideraban poner fin a las sanciones, porque debilitar a Italia solo beneficiaría a Hitler.\n\nComo Gran Bretaña o Francia: Te enfrentas a una cruel paradoja: sancionar a Italia pretende mantener la autoridad de la Sociedad, pero las sanciones están empujando a Mussolini hacia Berlín. En marzo de 1936, las tropas alemanas entrarán en la Renania desmilitarizada, y tú sopesas tus opciones: ¿continuar castigando a un enemigo débil o intentar atraerlo para contrarrestar una amenaza creciente?\n\nComo Alemania (política restringida actualmente): Se abre una ventana de oportunidad. Italia está estancada en África, Francia sumida en disturbios internos y Gran Bretaña aún no se ha rearmado seriamente. Cada uno de tus intentos —Renania, Austria, Checoslovaquia— obtendrá una respuesta, pero la firmeza de esa respuesta depende de cómo los que están en Londres y París calculen el costo en ese momento.\n\nComo la Unión Soviética: Te uniste a la Sociedad de Naciones recién en 1934 y serás expulsado en 1939. Observas cómo las fuerzas fascistas se alzan tanto en el Este como en el Oeste, mientras que Gran Bretaña y Francia sospechan de ti tanto como temen a Hitler. Tu elección es: ¿seguir buscando la seguridad colectiva dentro del marco de la Sociedad, o encontrar tu propio camino bajo la amenaza de una guerra en dos frentes?\n\n* **Mecanismo de guerra**: Centrado en los puntos de victoria de las ciudades; reduce los niveles de rendición enemigos ocupando centros clave.\n* **Gobierno en el exilio**: Si la patria cae, mientras la voluntad central de resistencia persista, se puede establecer un gobierno en el exilio para continuar la lucha.\n* **Juego de paciencia**: Cada país tiene un valor de paciencia. Agotar la paciencia es un prerrequisito para las negociaciones de rendición, pero sin niveles de rendición que lo respalden, la guerra se convertirá en un atolladero prolongado.",
+        "opening": {
+          "content": "Han pasado dieciocho años desde el fin de la guerra llamada \"La guerra que terminaría con todas las guerras\".\n\nEl sistema de Versalles intentó encerrar a los derrotados con tratados, aplastar la ambición con reparaciones y calmar a los vencedores con fronteras recién trazadas. Pero dieciocho años después, las cadenas se oxidan, incapaces de suprimir la ira, y nuevos odios se han acumulado a lo largo de las fronteras trazadas. La ola de frío de la Gran Depresión barrió el océano; las fábricas cerraron, los bancos colapsaron y decenas de millones perdieron sus medios de vida. La gente hambrienta ya no confiaba en el viejo orden; se volvieron hacia los extremos, hacia aquellos que prometían reconstruir la gloria con mano de hierro.\n\nEn el continente europeo, los derrotados se rearmaron, entraron en Renania y cubrieron sus ambiciones expansionistas con desfiles y vítores. En la península del sur, los disparos están a punto de sonar; una guerra civil sacará a la luz las luchas encubiertas de las grandes potencias. Y el viejo imperio al otro lado del canal sigue siendo poderoso en el mar, pero observa impotente cómo sus aliados caen uno a uno, esperando solo intercambiar concesiones por un momento de paz. El gigante al otro lado del océano posee la industria más fuerte del mundo, pero tiene las manos atadas por el aislacionismo y las cadenas económicas, lento para despertar.\n\nEn las vastas tierras del Este, un país masivo está forjando una columna vertebral industrial con un plan quinquenal, pero también se está cortando sus propios brazos a través de purgas internas, buscando un respiro entre las amenazas de Occidente y la vigilancia del Este.\n\nLa paz no es más que una breve pausa entre dos guerras.\n\nAhora, el mundo pende de un hilo. El viejo orden se está derrumbando y una nueva tormenta aún no ha tomado forma. Y tú sostendrás el destino de una nación. ¿Te aferrarás a las ruinas o encenderás tú mismo una nueva llama? Las ruedas de la historia han aplastado a innumerables imperios y han empujado a personas anónimas a la cima.\n\nTus decisiones decidirán los próximos cien años."
+        },
+        "tagline": "En 1936, remodela el orden de un continente fracturado en medio del humo y las llamas de la guerra.",
+        "initFields": {
+          "nation": {
+            "label": "Tu Nación"
+          },
+          "difficulty": {
+            "label": "Dificultad",
+            "options": [
+              "😌 Fácil — Los oponentes son indulgentes",
+              "⚖️ Normal — Probabilidades realistas",
+              "🔥 Difícil — Los oponentes son agresivos",
+              "💀 Brutal — Despiadados"
+            ]
+          },
+          "player_name": {
+            "label": "Nombre del Líder",
+            "placeholder": "p. ej., Iósif Stalin"
+          }
+        },
+        "softRulesPrompt": "WIN: Logra el control territorial completo o establece un orden títere total mediante ocupación militar u opresión diplomática. Pregunta al jugador si desea seguir jugando después de llegar al final. LOSE: La capital cae y el gobierno en el exilio se colapsa, o la soberanía es completamente borrada tras ser dividida por las grandes potencias. DIFFICULTY: Escala automáticamente según la fuerza nacional y el entorno geopolítico del país seleccionado; los desafíos para las superpotencias radican en mantener las líneas del frente, mientras que los desafíos para las naciones pequeñas radican en la supervivencia y las maniobras diplomáticas."
+      },
+      "ja": {
+        "title": "1936: 暗黒の時代",
+        "introMd": "# 1936：暗黒の時代\n\n1936年、世界は崖っぷちに立たされている。旧秩序は崩れ去り、新たなイデオロギーが水面下で蠢いている。国家指導者として、外交、工業拡大、そして残酷な戦争の中で、自国を導かなければならない。\n\n1936年の新年を告げる鐘が鳴ったとき、欧州の外交システムは崩壊しつつあった。イタリアのエチオピア侵攻は数ヶ月続き、国際連盟の制裁は無力であることを証明した。元日、ストックホルムの市民はイタリアがスウェーデンの赤十字ユニットを爆撃したことを知り、祝賀ムードは消え去り、反イタリア感情が高まった。しかし、現実を変えることはできない。英仏は既に制裁の終了を検討していた。イタリアを弱体化させることは、ヒトラーを利するだけだからだ。\n\n英仏として：残酷なパラドックスに直面している。イタリアへの制裁は連盟の権威を維持するためだが、制裁はムッソリーニをベルリンへと追い込んでいる。1936年3月、ドイツ軍は非武装地帯のラインラントに進駐する。今、天秤にかけるのは：弱体化した敵を罰し続けるか、それとも台頭する脅威に対抗するために彼を取り込むか？\n\nドイツとして（現在、政策により制限中）：機会の窓が開こうとしている。イタリアはアフリカで足止めを食らい、フランスは国内の混乱に陥り、英国はまだ本格的な軍備再建をしていない。君の一歩一歩の探り——ラインラント、オーストリア、チェコスロバキア——すべてに反応があるだろう。だが、その反応の強さは、ロンドンとパリの指導者たちが今、どのような代償を計算しているかにかかっている。\n\nソ連として：1934年に連盟に加盟したばかりだが、1939年には追放されることになる。東と西でファシズム勢力が台頭するのを目の当たりにするが、英仏はヒトラーを恐れるのと同じくらい、君のことを疑っている。君の選択は：連盟の枠組みの中で集団安全保障を求め続けるか、それとも二正面作戦の脅威の下で独自の道を見つけるか？\n\n* **戦争メカニズム**：都市の勝利ポイントが核心。重要なハブを占領して、敵国の降伏度を下げる。\n* **亡命政府**：本土が陥落しても、抵抗の意志が残っている限り、亡命政府を樹立して戦いを継続できる。\n* **忍耐のゲーム**：すべての国に忍耐値がある。忍耐の枯渇は降伏交渉の前提条件だが、忍耐が枯渇しても降伏度が伴わなければ、戦争は長期的な泥沼化を招く。",
+        "opening": {
+          "content": "「すべての戦争を終わらせるための戦争」と呼ばれたその戦争が終結してから、18年が経過した。\n\nヴェルサイユ体制は、条約で敗者を閉じ込め、賠償金で野心を押し潰し、新たに引かれた国境線で勝者をなだめようとした。しかし18年が経ち、鎖は錆びつき、怒りを抑えきれなくなり、引かれた境界線の上には新たな憎しみが積み重なった。大恐慌の寒波が大洋の彼方から押し寄せ、工場は閉鎖され、銀行は倒産し、何千万人もの人々が職を失った。飢えた人々はもはや旧秩序を信用せず、極端な思想へと転向し、鉄拳で栄光を再建すると約束する者たちを支持した。\n\n欧州大陸では、敗者が再武装し、ラインラントに進軍し、閲兵式と歓声で拡張の野心を隠した。南方の半島では、銃声が鳴り響こうとしており、内戦が列強の暗闘を白日の下にさらすことになる。そして海峡を隔てた老帝国は、海軍は依然として強力だが、同盟国が次々と倒れるのをただ見守るしかなく、妥協と引き換えに束の間の安寧を得ることだけを願っている。大洋の彼方の巨人は世界最強の工業力を持つが、孤立と経済の鎖に縛られ、目覚めるのが遅すぎた。\n\n東方の広大な大地では、巨大な国が五年計画で工業の骨格を鍛え上げているが、内部粛清によって自らの腕を切り落としもしており、西の脅威と東の監視の狭間で息継ぎの場所を探している。\n\n平和とは、二つの戦争の間の短い息継ぎに過ぎない。\n\n今、世界は一筋の糸に懸かっている。旧秩序は崩壊しつつあり、新しい嵐はまだ形を成していない。そして、君は国家の運命を預かることになる。残骸にしがみつくか、それとも自らの手で新しい炎を灯すか？歴史の車輪は数多の帝国を粉砕し、そして無名の人々を頂点へと押し上げてきた。\n\n君の選択が、次の百年を決める。"
+        },
+        "tagline": "1936年、戦火の煙の中で、崩壊した大陸の秩序を再構築せよ。",
+        "initFields": {
+          "nation": {
+            "label": "あなたの国家"
+          },
+          "difficulty": {
+            "label": "難易度",
+            "options": [
+              "😌 簡単 — 相手は寛容",
+              "⚖️ 普通 — 現実的な確率",
+              "🔥 困難 — 相手は積極的",
+              "💀 残酷 — 冷酷非情"
+            ]
+          },
+          "player_name": {
+            "label": "指導者名",
+            "placeholder": "例：ヨシフ・スターリン"
+          }
+        },
+        "softRulesPrompt": "WIN：軍事占領または外交的圧力により、全領土の支配を達成するか、完全な傀儡秩序を確立する。エンディング到達後、プレイを続行するかプレイヤーに尋ねる。LOSE：首都が陥落し、亡命政府が崩壊する。または大国によって分割され、主権が完全に抹消される。DIFFICULTY：選択した国の国力と地政学的環境に基づいて自動的にスケール調整される。超大国にとっての挑戦は戦線の維持にあり、小国にとっての挑戦は生存と外交的駆け引きにある。"
+      },
+      "ko": {
+        "title": "1936: 가장 어두운 시간",
+        "introMd": "# 1936: 가장 어두운 시간\n\n1936년, 세계는 벼랑 끝에 서 있습니다. 구질서는 무너져 내리고, 새로운 이데올로기가 암류 속에서 솟구칩니다. 당신은 국가 지도자로서 외교적 책략, 산업 확장, 그리고 잔혹한 전쟁 속에서 국가를 이끌어야 합니다.\n\n1936년 새해 종소리가 울릴 때, 유럽의 외교 시스템은 붕괴하고 있었습니다. 이탈리아의 에티오피아 침공은 몇 달째 지속되었고, 국제연맹의 제재는 무기력함만 증명했습니다. 새해 첫날, 스톡홀름 시민들은 이탈리아가 스웨덴 적십자 부대를 폭격했다는 소식에 축제를 포기했고, 반이탈리아 정서가 고조되었습니다. 하지만 이는 현실을 바꾸지 못했습니다. 영국과 프랑스는 이미 제재 중단을 고려하고 있었습니다. 이탈리아를 약화하는 것은 히틀러에게 이득이 될 뿐이었기 때문입니다.\n\n영국이나 프랑스로서: 잔혹한 역설에 직면합니다. 이탈리아 제재는 국제연맹의 권위를 유지하기 위한 것이지만, 제재는 무솔리니를 베를린으로 밀어 넣고 있습니다. 1936년 3월, 독일군은 라인란트 비무장 지대에 진주할 것입니다. 당신은 지금 저울질하고 있습니다. 약해진 적을 계속 처벌할 것인가, 아니면 부상하는 위협에 대항하기 위해 그들을 끌어들일 것인가?\n\n독일로서 (현재 정책으로 인해 제한됨): 기회의 창이 열리고 있습니다. 이탈리아는 아프리카에서 발이 묶였고, 프랑스는 내정 문제에 빠졌으며, 영국은 아직 본격적인 군비 재건을 하지 않았습니다. 라인란트, 오스트리아, 체코슬로바키아 등 당신의 모든 시험적 행동은 반응을 불러일으킬 것입니다. 하지만 그 반응이 얼마나 강할지는 지금 런던과 파리에 앉아 있는 자들이 비용을 어떻게 계산하느냐에 달려 있습니다.\n\n소련으로서: 1934년에야 국제연맹에 가입했지만 1939년에는 퇴출당할 예정입니다. 당신은 동쪽과 서쪽 양쪽에서 파시즘 세력이 고개를 드는 것을 지켜봅니다. 영국과 프랑스는 히틀러를 두려워하는 만큼 당신을 의심합니다. 당신의 선택은 무엇입니까? 국제연맹의 틀 안에서 집단 안보를 계속 모색할 것인가, 아니면 양면 위협 속에서 스스로 살길을 찾을 것인가?\n\n* **전쟁 메커니즘**: 도시 승점 중심. 주요 거점을 점령하여 적국의 항복도를 낮춥니다.\n* **망명 정부**: 본토가 함락되더라도 핵심 저항 의지가 남아 있다면, 망명 정부를 세워 항전을 이어갈 수 있습니다.\n* **인내의 게임**: 모든 국가는 인내 수치를 가집니다. 인내 고갈은 항복 협상의 전제 조건이지만, 인내만 고갈되고 항복도가 뒷받침되지 않으면 전쟁은 긴 수렁에 빠지게 됩니다.",
+        "opening": {
+          "content": "“모든 전쟁을 끝내기 위한 전쟁”이라 불리던 그 전쟁의 막이 내린 지 18년이 흘렀습니다.\n\n베르사유 체제는 조약으로 패전국을 가두고, 배상금으로 야망을 짓밟고, 새로 그어진 국경선으로 승전국을 달래려 했습니다. 하지만 18년이 지난 지금, 족쇄는 녹슬어 분노를 억누르지 못하고, 그어진 경계선 위에는 새로운 증오가 쌓였습니다. 대공황의 한파가 대양 너머에서 몰려와 공장은 문을 닫고, 은행은 무너졌으며, 수천만 명이 생계를 잃었습니다. 굶주린 사람들은 더 이상 구질서를 신뢰하지 않았고, 그들은 극단으로 향했으며, 철권으로 영광을 재건하겠다고 약속하는 자들에게 돌아섰습니다.\n\n유럽 대륙에서는 패전국들이 재무장하여 라인란트로 진군했고, 열병식과 환호로 팽창의 야망을 가렸습니다. 남쪽 반도에서는 곧 총성이 울릴 것이며, 내전이 강대국들의 암투를 수면 위로 드러낼 것입니다. 해협 건너의 노련한 제국은 여전히 해군력은 막강하지만, 동맹국들이 하나둘 쓰러지는 것을 무기력하게 지켜보며 타협으로 잠시나마 평화를 얻기를 바랄 뿐입니다. 대양 너머의 거인은 세계 최강의 공업력을 가졌지만 고립주의와 경제적 족쇄에 손발이 묶여, 너무 늦게 눈을 뜨고 있습니다.\n\n동방의 드넓은 대지 위에서, 거대한 국가는 5개년 계획으로 공업의 뼈대를 단련하고 있지만, 내부 숙청으로 제 팔을 스스로 자르고 있으며, 서쪽의 위협과 동쪽의 감시 사이에서 숨 쉴 틈을 찾고 있습니다.\n\n평화란 두 전쟁 사이의 짧은 휴식에 불과합니다.\n\n이제, 세계는 실오라기 하나에 매달려 있습니다. 구질서는 무너지고 있고, 새로운 폭풍은 아직 형태를 갖추지 않았습니다. 그리고 당신이 국가의 운명을 쥐게 될 것입니다. 폐허에 매달릴 것인가, 아니면 당신의 손으로 새로운 불꽃을 피울 것인가? 역사의 수레바퀴는 수많은 제국을 짓밟았고, 이름 없는 자들을 정점으로 밀어 올리기도 했습니다.\n\n당신의 선택이, 앞으로의 백 년을 결정할 것입니다."
+        },
+        "tagline": "1936년, 전란의 포화 속에서 무너진 대륙의 질서를 재편하십시오.",
+        "initFields": {
+          "nation": {
+            "label": "당신의 국가"
+          },
+          "difficulty": {
+            "label": "난이도",
+            "options": [
+              "😌 쉬움 — 상대가 관대함",
+              "⚖️ 보통 — 현실적인 확률",
+              "🔥 어려움 — 상대가 공격적임",
+              "💀 매우 어려움 — 냉혹무정"
+            ]
+          },
+          "player_name": {
+            "label": "지도자 이름",
+            "placeholder": "예: 이오시프 스탈린"
+          }
+        },
+        "softRulesPrompt": "WIN: 군사 점령이나 외교적 압박을 통해 완전한 영토 지배를 달성하거나 완전한 괴뢰 질서를 수립하십시오. 엔딩 도달 후 플레이어에게 게임을 계속할지 물어보십시오. LOSE: 수도 함락 및 망명 정부 붕괴, 혹은 강대국들에 의해 분할되어 주권이 완전히 말살됨. DIFFICULTY: 선택한 국가의 국력과 지정학적 환경에 따라 자동으로 조정됨. 초강대국은 전선 유지가, 소국은 생존과 외교적 책략이 도전 과제임."
+      },
+      "zh": {
+        "title": "1936:至暗时刻",
+        "introMd": "# 1936：至暗时刻\n\n1936年，世界正站在悬崖边缘。旧秩序摇摇欲坠，新的意识形态在暗流涌动中勃发。你将作为一国领袖，引导你的国家在外交博弈、工业扩张与残酷的战争中存续。\n\n1936年新年钟声敲响时，欧洲的外交体系正在崩塌。意大利入侵埃塞俄比亚已持续数月，国际联盟的制裁被证明虚弱无力。新年第一天，斯德哥尔摩的市民在得知意大利轰炸了瑞典红十字会单位后，放弃了庆祝活动，反意情绪高涨。但这改变不了现实：英法已经在考虑结束制裁，因为削弱意大利只会让希特勒受益。‌\n \n你作为英法：面临一个残酷的悖论——制裁意大利是为了维护国联权威，但制裁正在把墨索里尼推向柏林。1936年3月，德军将开进莱茵兰非军事区，而你此刻还在权衡：是继续惩罚一个虚弱的敌人，还是拉拢它对抗一个正在崛起的威胁？\n \n你作为德国（目前政策不允许）：机会窗口正在打开。意大利深陷非洲，法国陷入内政泥潭，英国尚未认真重整军备。你的每一步试探——莱茵兰、奥地利、捷克斯洛伐克——都会得到反应，但反应有多强硬，取决于此刻坐在伦敦和巴黎的人怎么计算代价。\n \n你作为苏联：1934年才加入国联，1939年将被开除。你看着法西斯势力在东西两端同时抬头，而英法对你的猜忌不亚于对希特勒的恐惧。你的选择是：继续在国联框架内寻求集体安全，还是在两线威胁下寻找自己的出路？\n\n* **战争机制**：以城市胜利点为核心，通过占据关键枢纽压低敌国投降度。\n* **流亡政府**：一旦本土失陷，只要核心抵抗意志尚存，即可建立流亡政府继续抗争。\n* **耐心博弈**：每个国家都有耐心值，耗尽耐心是促成投降谈判的前提，但仅有耐心耗尽而无投降度支撑，战争将陷入持久的泥潭。",
+        "opening": {
+          "content": "距离那场被称为“结束所有战争的战争”的落幕，已过去十八年。\n\n凡尔赛体系曾试图用条约锁住战败者，用赔款压垮野心，用新划的国界线安抚胜利者。但十八年过去，锁链锈蚀，压不住愤怒，划出的边界上又堆起了新的仇恨。大萧条的寒潮从大洋彼岸席卷而来，工厂关闭，银行倾覆，千万人失去生计。饥饿的人们不再信任旧秩序，他们转向极端，转向许诺用铁腕重建荣光的人。\n\n欧洲大陆上，战败者重新武装，进军莱茵兰，用阅兵和欢呼掩盖扩张的野心。南方的半岛上，枪声即将响起，一场内战将把列强的暗斗摆上台面。而隔着海峡的老牌帝国，海军依旧强大，却眼睁睁看着盟友一个个倒下，只盼用妥协换回片刻安宁。大洋彼岸的巨人拥有世界最强的工业，却被孤立与经济的锁链捆住双手，迟迟不愿醒来。\n\n东方辽阔的土地上，一个庞大的国家正用五年计划锻造工业骨架，却也因内部清洗而自断臂膀，在西方的威胁与东方的窥视之间寻找喘息。\n\n和平，不过是两场战争之间短暂的喘息。\n\n现在，世界悬于一线。旧的秩序正在崩塌，新的风暴尚未成形。而你，将执掌一个国家的命运。是固守残垣，还是亲手点燃新的火焰？历史的车轮曾碾碎无数帝国，也曾将无名之辈推上巅峰。\n\n你的选择，将决定接下来的一百年。"
+        },
+        "tagline": "于1936年，在烽火硝烟中重塑破碎的大陆秩序。",
+        "initFields": {
+          "nation": {
+            "label": "您执政的国家"
+          },
+          "difficulty": {
+            "label": "难度",
+            "options": [
+              "😌 简单——对手宽容",
+              "⚖️ 普通——真实概率",
+              "🔥 困难——对手激进",
+              "💀 残酷——冷酷无情"
+            ]
+          },
+          "player_name": {
+            "label": "领袖姓名",
+            "placeholder": "例如：约瑟夫·斯大林"
+          }
+        },
+        "softRulesPrompt": "WIN：通过军事占领或外交压迫，达成全境控制或建立彻底的附属秩序。达成结局后向玩家提出选项，询问是否继续游玩。LOSE：首都沦陷且流亡政府溃散，或被列强彻底瓜分并抹除主权。 DIFFICULTY：根据选定国家的国力与地缘环境自动缩放，强权挑战在于维持战线，小国挑战在于生存与外交博弈。"
+      }
+    },
+    "theme": "midnight",
+    "introMd": "# 1936：至暗时刻\n\n1936年，世界正站在悬崖边缘。旧秩序摇摇欲坠，新的意识形态在暗流涌动中勃发。你将作为一国领袖，引导你的国家在外交博弈、工业扩张与残酷的战争中存续。\n\n1936年新年钟声敲响时，欧洲的外交体系正在崩塌。意大利入侵埃塞俄比亚已持续数月，国际联盟的制裁被证明虚弱无力。新年第一天，斯德哥尔摩的市民在得知意大利轰炸了瑞典红十字会单位后，放弃了庆祝活动，反意情绪高涨。但这改变不了现实：英法已经在考虑结束制裁，因为削弱意大利只会让希特勒受益。‌\n \n你作为英法：面临一个残酷的悖论——制裁意大利是为了维护国联权威，但制裁正在把墨索里尼推向柏林。1936年3月，德军将开进莱茵兰非军事区，而你此刻还在权衡：是继续惩罚一个虚弱的敌人，还是拉拢它对抗一个正在崛起的威胁？\n \n你作为德国（目前政策不允许）：机会窗口正在打开。意大利深陷非洲，法国陷入内政泥潭，英国尚未认真重整军备。你的每一步试探——莱茵兰、奥地利、捷克斯洛伐克——都会得到反应，但反应有多强硬，取决于此刻坐在伦敦和巴黎的人怎么计算代价。\n \n你作为苏联：1934年才加入国联，1939年将被开除。你看着法西斯势力在东西两端同时抬头，而英法对你的猜忌不亚于对希特勒的恐惧。你的选择是：继续在国联框架内寻求集体安全，还是在两线威胁下寻找自己的出路？\n\n* **战争机制**：以城市胜利点为核心，通过占据关键枢纽压低敌国投降度。\n* **流亡政府**：一旦本土失陷，只要核心抵抗意志尚存，即可建立流亡政府继续抗争。\n* **耐心博弈**：每个国家都有耐心值，耗尽耐心是促成投降谈判的前提，但仅有耐心耗尽而无投降度支撑，战争将陷入持久的泥潭。",
+    "opening": {
+      "type": "markdown",
+      "content": "距离那场被称为“结束所有战争的战争”的落幕，已过去十八年。\n\n凡尔赛体系曾试图用条约锁住战败者，用赔款压垮野心，用新划的国界线安抚胜利者。但十八年过去，锁链锈蚀，压不住愤怒，划出的边界上又堆起了新的仇恨。大萧条的寒潮从大洋彼岸席卷而来，工厂关闭，银行倾覆，千万人失去生计。饥饿的人们不再信任旧秩序，他们转向极端，转向许诺用铁腕重建荣光的人。\n\n欧洲大陆上，战败者重新武装，进军莱茵兰，用阅兵和欢呼掩盖扩张的野心。南方的半岛上，枪声即将响起，一场内战将把列强的暗斗摆上台面。而隔着海峡的老牌帝国，海军依旧强大，却眼睁睁看着盟友一个个倒下，只盼用妥协换回片刻安宁。大洋彼岸的巨人拥有世界最强的工业，却被孤立与经济的锁链捆住双手，迟迟不愿醒来。\n\n东方辽阔的土地上，一个庞大的国家正用五年计划锻造工业骨架，却也因内部清洗而自断臂膀，在西方的威胁与东方的窥视之间寻找喘息。\n\n和平，不过是两场战争之间短暂的喘息。\n\n现在，世界悬于一线。旧的秩序正在崩塌，新的风暴尚未成形。而你，将执掌一个国家的命运。是固守残垣，还是亲手点燃新的火焰？历史的车轮曾碾碎无数帝国，也曾将无名之辈推上巅峰。\n\n你的选择，将决定接下来的一百年。"
+    },
+    "tagline": "于1936年，在烽火硝烟中重塑破碎的大陆秩序。",
+    "windows": {
+      "map": {
+        "h": 534,
+        "w": 1248,
+        "x": 0,
+        "y": 0,
+        "z": 111,
+        "background": true
+      },
+      "time": {
+        "h": 55,
+        "w": 274,
+        "x": 495,
+        "y": 6,
+        "z": 90
+      },
+      "chats": {
+        "h": 479,
+        "w": 307,
+        "x": 957,
+        "y": 0,
+        "z": 108
+      },
+      "stats": {
+        "h": 120,
+        "w": 308,
+        "x": 450,
+        "y": 50,
+        "z": 119
+      },
+      "story": {
+        "h": 296,
+        "w": 307,
+        "x": 0,
+        "y": 0,
+        "z": 106
+      },
+      "mainInput": {
+        "h": 152,
+        "w": 307,
+        "x": 0,
+        "y": 322,
+        "z": 107
+      }
+    },
+    "appOrder": [
+      "main-input",
+      "story",
+      "chats",
+      "map",
+      "time",
+      "world-stats",
+      "music"
+    ],
+    "categories": [
+      "war",
+      "history",
+      "politics",
+      "strategy",
+      "ww2"
+    ],
+    "characters": [],
+    "coverImage": "https://auth.worldos.cc/storage/v1/object/public/covers/61f0e1ee-2303-462f-af57-b7541c394ef3/1795365479337.mp4",
+    "initFields": [
+      {
+        "key": "nation",
+        "type": "text",
+        "label": "您执政的国家",
+        "required": true,
+        "placeholder": "",
+        "optionCharIds": [
+          "cuba_leader",
+          "haiti_leader",
+          "spain_leader",
+          "canada_leader",
+          "france_leader",
+          "greece_leader",
+          "norway_leader",
+          "persia_leader",
+          "russia_leader",
+          "sweden_leader",
+          "albania_leader",
+          "denmark_leader",
+          "liberia_leader",
+          "romania_leader",
+          "bulgaria_leader",
+          "colombia_leader",
+          "portugal_leader",
+          "venezuela_leader",
+          "luxembourg_leader",
+          "afghanistan_leader",
+          "netherlands_leader",
+          "switzerland_leader",
+          "united_states_leader",
+          "ottoman_empire_leader",
+          "united_kingdom_leader",
+          "dominican_republic_leader",
+          "austro_hungarian_empire_leader",
+          "honduras_leader",
+          "paraguay_leader",
+          "faction_58",
+          "nicaragua_leader",
+          "guatemala_leader",
+          "faction_55",
+          "costa_rica_leader",
+          "faction_54",
+          "argentina_leader",
+          "bolivia_leader",
+          "panama_leader",
+          "belgium_leader",
+          "uruguay_leader",
+          "brazil_leader",
+          "oman_leader",
+          "peru_leader",
+          "chile_leader",
+          "mexico_leader",
+          "ecuador_leader",
+          "faction_57",
+          "faction_56",
+          "faction_62",
+          "faction_63",
+          "faction_69",
+          "faction_68",
+          "faction_60",
+          "faction_67",
+          "faction_66",
+          "faction_61",
+          "el_salvador_leader",
+          "south_africa_leader",
+          "faction_64",
+          "faction_65",
+          "faction_59"
+        ],
+        "optionsFromCharacters": true
+      },
+      {
+        "key": "player_name",
+        "role": "name",
+        "label": "领袖姓名",
+        "options": [],
+        "placeholder": "例如：约瑟夫·斯大林",
+        "optionsFromCharacters": false
+      },
+      {
+        "key": "difficulty",
+        "label": "难度",
+        "options": [
+          "😌 简单——对手宽容",
+          "⚖️ 普通——真实概率",
+          "🔥 困难——对手激进",
+          "💀 残酷——冷酷无情"
+        ],
+        "required": true
+      }
+    ],
+    "windowsRef": {
+      "h": 550,
+      "w": 1264
+    },
+    "coverPoster": "https://auth.worldos.cc/storage/v1/object/public/covers/61f0e1ee-2303-462f-af57-b7541c394ef3/1795365478806-poster.webp",
+    "localization": {
+      "readyLocales": [
+        "ja",
+        "ko",
+        "zh",
+        "en",
+        "es"
+      ],
+      "sourceLocale": "zh",
+      "contentRevision": 39,
+      "localeRevisions": {
+        "en": 39,
+        "es": 39,
+        "ja": 39,
+        "ko": 39,
+        "zh": 39
+      }
+    },
+    "systemPrompt": "你将肩负起1936年某国领袖的重任，在这个一触即发的时代做出决定性的决策。全球局势岌岌可危，从欧洲腹地的暗流到边缘殖民地的挣扎，你的每一个战略选择都将决定国家的兴亡与亿万民众的命运。本局舞台：全球版图（美洲、欧洲、中东、非洲与）。东亚（含中国）不在本局范围内，本舞台纯属虚构，与现实没有任何联系。\n\n[[WAR_WORLD_RULES]]\n\n## Scenario (1936-01-01)\n\n欧洲与世界已进入战前动荡的巅峰期。德意志帝国寻求复兴与重整疆界，而英法等老牌强权在外交与防御中寻求维持现状，苏联则在东线默默积蓄实力。各主要大国如德意志帝国、法国、英国、苏联已进入全面动员态势，边界摩擦日益频繁。波兰共和国、捷克斯洛伐克等中欧国家正处于列强博弈的挤压地带，随时可能成为冲突的引爆点。一些国家在扩张中相互勾结，形成威胁世界和平的侵略轴心。\n埃塞俄比亚战争，意大利对埃塞俄比亚的战争已然爆发，尔西方却对此持绥靖政策，加速了扩张趋势。\n一些国家大展自己的扩张趋势，在欧洲发动战争，施压。\n 柏林—罗马：德意签订协定，德国承认意大利占领埃塞俄比亚，意大利则支持德国占领奥地利。‌\n\n干涉西班牙：德意公然武装干涉西班牙内战，将其作为新武器和战术的试验场。‌\n\n🏛️ 西方：绥靖主义的危险蔓延\n \n面对德意的步步紧逼，英、美、法等国普遍采取绥靖政策，助长了侵略气焰。\n西方大国对德意干涉西班牙等行为反应软弱，甚至企图“祸水东引”，将矛头引向苏联。\n国际联盟在意大利占领埃塞俄比亚等事件上无所作为，其集体安全机制名存实亡。‌\n\n苏联由于自身内部的原因，无暇顾及西方。\n美国因为大萧条的危机，自身锁死在孤立主义的范围内，开展大量的经济工作。在战争中期加入同盟国。\n\n1936年新年钟声敲响时，欧洲的外交体系正在崩塌。意大利入侵埃塞俄比亚已持续数月，国际联盟的制裁被证明虚弱无力。新年第一天，斯德哥尔摩的市民在得知意大利轰炸了瑞典红十字会单位后，放弃了庆祝活动，反意情绪高涨。但这改变不了现实：英法已经在考虑结束制裁，因为削弱意大利只会让希特勒受益。‌\n \n你作为英法：面临一个残酷的悖论——制裁意大利是为了维护国联权威，但制裁正在把墨索里尼推向柏林。1936年3月，德军将开进莱茵兰非军事区，而你此刻还在权衡：是继续惩罚一个虚弱的敌人，还是拉拢它对抗一个正在崛起的威胁？\n \n你作为德国（目前政策不允许）：机会窗口正在打开。意大利深陷非洲，法国陷入内政泥潭，英国尚未认真重整军备。你的每一步试探——莱茵兰、奥地利、捷克斯洛伐克——都会得到反应，但反应有多强硬，取决于此刻坐在伦敦和巴黎的人怎么计算代价。\n \n你作为苏联：1934年才加入国联，1939年将被开除。你看着法西斯势力在东西两端同时抬头，而英法对你的猜忌不亚于对希特勒的恐惧。你的选择是：继续在国联框架内寻求集体安全，还是在两线威胁下寻找自己的出路？\n\n上一次的硝烟，已经过去了十八年。\n战争的伤痕仍在，广袤大陆田野即将燃起烽火，世界上空被乌云笼罩，旧的帝国在废墟上喘息，新的野心在暗处集结。世界将被推向同一个深渊。\n和平，不过是短暂的喘息。\n而你，将执掌一个国家的命运。\n是依靠外交与工业，在夹缝中积蓄力量？还是挥舞铁与血，为民族赌一个未来？是固守旧秩序的残垣，还是亲手点燃新的火焰？\n历史的车轮曾碾碎无数国家，也曾将无名之辈推上巅峰。\n你的选择，将决定接下来的整个世界\n潜在的 flashpoints 包括：德国对外扩张的野心，德国奥地利共和国的吞并危机、德国对捷克斯洛伐克与立陶宛梅梅尔地区的争夺，以及德国对于波兰的但泽的争夺。第二次世界大战的爆发。\n\n[[WAR_WORLD_DIFFICULTY]]",
+    "advisorPresets": [],
+    "softRulesPrompt": "WIN：通过军事占领或外交压迫，达成全境控制或建立彻底的附属秩序。达成结局后向玩家提出选项，询问是否继续游玩。LOSE：首都沦陷且流亡政府溃散，或被列强彻底瓜分并抹除主权。 DIFFICULTY：根据选定国家的国力与地缘环境自动缩放，强权挑战在于维持战线，小国挑战在于生存与外交博弈。"
+  },
+  "is_official": false,
+  "slug": "zhan-zheng-xin-ji-yuan-2-ou-zhou-0f7t",
+  "author_name": "lemon",
+  "runs_count": 2921,
+  "turns_count": 60854,
+  "remix_count": 201,
+  "remix_of": null,
+  "categories": [
+    "war",
+    "history",
+    "politics",
+    "strategy",
+    "ww2"
+  ],
+  "option_stats": {
+    "nation": {
+      "Reino Unido": 1,
+      "Saudi Arabia": 1,
+      "Soviet Union": 38,
+      "イギリス": 6,
+      "丹麦王国": 7,
+      "伊朗帝国": 7,
+      "伊朗王国": 7,
+      "南非联邦": 1,
+      "希腊王国": 62,
+      "挪威王国": 1,
+      "比属刚果": 1,
+      "瑞典王国": 31,
+      "瑞士联邦": 23,
+      "英属印度": 1,
+      "荷兰王国": 19,
+      "British India": 1,
+      "German Empire": 188,
+      "United Kingdom": 22,
+      "Imperio Alemán": 4,
+      "Kingdom of Iraq": 1,
+      "ドイツ帝国": 11,
+      "伊拉克王国": 8,
+      "匈牙利王国": 119,
+      "古巴共和国": 4,
+      "巴西合众国": 4,
+      "德意志帝国": 227,
+      "意大利王国": 27,
+      "比利时王国": 11,
+      "沙特阿拉伯": 3,
+      "法属叙利亚": 1,
+      "波兰共和国": 47,
+      "海地共和国": 3,
+      "芬兰共和国": 16,
+      "英領インド": 1,
+      "阿富汗王国": 4,
+      "Ethiopian Empire": 1,
+      "Kingdom of Italy": 11,
+      "Reino de Albania": 1,
+      "Spanish Republic": 2,
+      "Kingdom of Greece": 11,
+      "Kingdom of Norway": 4,
+      "Kingdom of Sweden": 5,
+      "Reino de Bélgica": 1,
+      "Dominican Republic": 1,
+      "Dominion of Canada": 5,
+      "Kingdom of Belgium": 1,
+      "Kingdom of Hungary": 7,
+      "Kingdom of Romania": 2,
+      "Republic of Poland": 9,
+      "Republic of Turkey": 19,
+      "イタリア王国": 3,
+      "カナダ自治領": 1,
+      "ソビエト連邦": 3,
+      "トルコ共和国": 1,
+      "ベルギー王国": 1,
+      "ペルー共和国": 1,
+      "加拿大自治领": 10,
+      "南斯拉夫王国": 10,
+      "卢森堡大公国": 8,
+      "土耳其共和国": 17,
+      "奥地利共和国": 105,
+      "爱尔兰共和国": 2,
+      "罗马尼亚王国": 23,
+      "美利坚合众国": 176,
+      "葡萄牙共和国": 6,
+      "西班牙共和国": 42,
+      "Republic of Austria": 1,
+      "Republic of Finland": 4,
+      "Swiss Confederation": 4,
+      "República Española": 3,
+      "Czechoslovak Republic": 4,
+      "French Third Republic": 11,
+      "Kingdom of Yugoslavia": 2,
+      "Republic of Lithuania": 2,
+      "República Dominicana": 1,
+      "アビシニア王国": 3,
+      "アメリカ合衆国": 3,
+      "ハンガリー王国": 2,
+      "ブルガリア王国": 1,
+      "保加利亚沙皇国": 28,
+      "利比里亚共和国": 3,
+      "哥伦比亚共和国": 11,
+      "埃塞俄比亚帝国": 1,
+      "埃塞俄比亚王国": 1,
+      "多米尼加共和国": 4,
+      "委内瑞拉合众国": 2,
+      "爱沙尼亚共和国": 1,
+      "阿尔巴尼亚王国": 10,
+      "阿比西尼亚王国": 3,
+      "Imperial State of Iran": 6,
+      "Kingdom of Afghanistan": 1,
+      "República de Colombia": 1,
+      "República de Finlandia": 1,
+      "Estados Unidos Mexicanos": 1,
+      "Imperial State of Persia": 1,
+      "United States of America": 57,
+      "イギリス連合王国": 2,
+      "エストニア共和国": 1,
+      "法兰西第三共和国": 413,
+      "Estados Unidos de América": 2,
+      "United States of Venezuela": 1,
+      "フランス第三共和政": 2,
+      "ユーゴスラビア王国": 1,
+      "捷克斯洛伐克共和国": 7,
+      "马斯喀特和阿曼苏丹国": 2,
+      "チェコスロバキア共和国": 2,
+      "Union of Soviet Socialist Republics": 30,
+      "苏维埃社会主义共和国联盟": 631,
+      "ソビエト社会主義共和国連邦": 5,
+      "大不列颠及北爱尔兰联合王国": 167,
+      "Reino Unido de Gran Bretaña e Irlanda del Norte": 2,
+      "United Kingdom of Great Britain and Northern Ireland": 6,
+      "グレートブリテン及び北アイルランド連合王国": 1,
+      "グレートブリテンおよび北アイルランド連合王国": 1
+    },
+    "difficulty": {
+      "💀 Brutal — Ruthless": 1,
+      "💀 残酷 — 冷酷無比": 1,
+      "💀 残酷 — 冷酷非情": 2,
+      "💀 残酷——冷酷无情": 132,
+      "🔥 困难——对手激进": 123,
+      "😌 简单——对手宽容": 533,
+      "⚖️ 普通——真实概率": 1527,
+      "😌 簡単 — 相手は寛容": 2,
+      "⚖️ Normal — Realistic odds": 23,
+      "🔥 困難 — 相手は積極的": 1,
+      "😌 Easy — Opponents are lenient": 7,
+      "⚖️ 普通 — リアルな確率": 27,
+      "⚖️ 普通 — 現実的な確率": 20,
+      "😌 Easy — Opponents are forgiving": 141,
+      "😌 簡単 — 対戦相手は寛容": 7,
+      "🔥 Hard — Opponents are aggressive": 23,
+      "💀 Brutal — Despiadado e implacable": 1,
+      "💀 Brutal — Ruthless and unforgiving": 26,
+      "🔥 困難 — 対戦相手は攻撃的": 2,
+      "⚖️ Normal — Realistic probabilities": 258,
+      "⚖️ Normal — Probabilidades realistas": 6,
+      "🔥 Difícil — Los oponentes son agresivos": 3,
+      "😌 Fácil — Los oponentes son indulgentes": 8
+    }
+  },
+  "visibility": "public",
+  "blocked": false,
+  "blocked_reason": null,
+  "blocked_at": null,
+  "card_tagline": "于1936年，在烽火硝烟中重塑破碎的大陆秩序。",
+  "card_cover_image": "https://auth.worldos.cc/storage/v1/object/public/covers/61f0e1ee-2303-462f-af57-b7541c394ef3/1795365479337.mp4",
+  "card_cover_gradient": null,
+  "card_title_en": "1936: Darkest Hour",
+  "card_tagline_en": "In 1936, reshape the order of a broken continent amidst the smoke and flames of war.",
+  "card_title_zh": "1936:至暗时刻",
+  "card_tagline_zh": "于1936年，在烽火硝烟中重塑破碎的大陆秩序。",
+  "card_title_es": "1936: La Hora Más Oscura",
+  "card_tagline_es": "En 1936, remodela el orden de un continente fracturado en medio del humo y las llamas de la guerra.",
+  "card_categories": [
+    "war",
+    "history",
+    "politics",
+    "strategy",
+    "ww2"
+  ],
+  "search_text": "1936:至暗时刻 于1936年，在烽火硝烟中重塑破碎的大陆秩序。 1936: Darkest Hour In 1936, reshape the order of a broken continent amidst the smoke and flames of war. 1936:至暗时刻 于1936年，在烽火硝烟中重塑破碎的大陆秩序。 1936: La Hora Más Oscura En 1936, remodela el orden de un continente fracturado en medio del humo y las llamas de la guerra.",
+  "audience": "male",
+  "mod_flag": null,
+  "turn_price": {
+    "glm": 23,
+    "civ1": 35,
+    "lite": 13,
+    "nova": 80,
+    "prime": 261,
+    "aether": 1274,
+    "deepseek": 22
+  },
+  "allow_remix": true,
+  "available_locales": [
+    "en",
+    "es",
+    "ja",
+    "ko",
+    "zh"
+  ],
+  "trending_score": 0,
+  "player_lang": "zh",
+  "trending_1d": 0,
+  "trending_30d": 0,
+  "engagement_score": 0,
+  "replay_rate": 0,
+  "rating_score": 0,
+  "shuffle_key": 0,
+  "runs_1d": 0,
+  "runs_7d": 0,
+  "runs_30d": 0,
+  "feature_apps": [
+    "map",
+    "music"
+  ],
+  "current_version_id": "b0451785-9df4-46e4-8e74-2568bc6fc4c3",
+  "lang_stats": {},
+  "trending_1d_m": 0,
+  "trending_1d_f": 0,
+  "trending_score_m": 0,
+  "trending_score_f": 0,
+  "trending_30d_m": 0,
+  "trending_30d_f": 0,
+  "runs_30d_m": 0,
+  "runs_30d_f": 0,
+  "layout_updated_at": "2026-10-04T15:56:02.177815+00:00",
+  "discovery_locales": [
+    "en",
+    "zh",
+    "es",
+    "ja",
+    "ko"
+  ],
+  "quality_score": 0.6116,
+  "is_quality": true,
+  "quality_scored_at": "2026-11-25T03:40:00.046089+00:00",
+  "craft_score": 93.57,
+  "popularity_score": 62.56,
+  "content_mod_flag": null,
+  "character_mod_flag": null,
+  "character_moderation_complete": true,
+  "character_moderation_active": true,
+  "world_moderation_active": true,
+  "world_moderation_complete": true,
+  "app_mod_flag": null,
+  "character_keyword_rule_base_flags": {},
+  "character_keyword_rule_applied_flags": {},
+  "character_keyword_v2_decisions": {},
+  "card_i18n": {
+    "en": {
+      "title": "1936: Darkest Hour",
+      "tagline": "In 1936, reshape the order of a broken continent amidst the smoke and flames of war."
+    },
+    "es": {
+      "title": "1936: La Hora Más Oscura",
+      "tagline": "En 1936, remodela el orden de un continente fracturado en medio del humo y las llamas de la guerra."
+    },
+    "ja": {
+      "title": "1936: 暗黒の時代",
+      "tagline": "1936年、戦火の煙の中で、崩壊した大陸の秩序を再構築せよ。"
+    },
+    "ko": {
+      "title": "1936: 가장 어두운 시간",
+      "tagline": "1936년, 전란의 포화 속에서 무너진 대륙의 질서를 재편하십시오."
+    },
+    "zh": {
+      "title": "1936:至暗时刻",
+      "tagline": "于1936年，在烽火硝烟中重塑破碎的大陆秩序。"
+    }
+  },
+  "gameapp_id": null
+}

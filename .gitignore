@@ -1,0 +1,37 @@
+# === 二进制/数据库 ===
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# === 日志 ===
+*.log
+*.pid
+*.bak
+
+# === 运行时 ===
+node_modules/
+.env
+
+# === 世界存档/对话/调试产物 ===
+worlds/*/saves/
+worlds/*/dialogs/
+worlds/*/briefs.json
+worlds/*/messages.json
+worlds/*/state.db*
+worlds/*/state.json.bak*
+worlds/*/state.prev.json
+worlds/*/ui-log.json
+worlds/*/chats.json
+worlds/*/system.md
+
+# === 地图产物 ===
+public/icons/
+public/basemap.webp
+
+# === 临时 ===
+_audit*.mjs
+_v*.mjs
+
+# === 桌面打包临时产物 ===
+desktop/*.log
