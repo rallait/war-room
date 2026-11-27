@@ -674,8 +674,8 @@ export function createHandler() {
 
     // ===== 点地块弹信息 =====
     if (req.method === 'GET' && p === '/api/region') {
-      const id = q.get('id');
-      if (!id) { json(res, 400, {}); return; }
+      const id = q.get('id') || q.get('region');
+      if (!id) { json(res, 400, { error: 'need id or region' }); return; }
       const prov = state.getProv();
       const pdata = prov[id];
       if (!pdata) { json(res, 404, {}); return; }
@@ -736,7 +736,11 @@ export function createHandler() {
       const allMsgs = db.getKV('messages') || [];
       const incoming = allMsgs.filter(m => m.from === name).map(m => ({ role: 'incoming', text: m.text, at: m.at || Date.now() }));
       const merged = [...hist, ...incoming].sort((a, b) => (a.at || 0) - (b.at || 0));
-      json(res, 200, { history: merged.slice(-40), incomingCount: incoming.length });
+      // 查 cabinet 里这个成员对象
+      const cab = db.getKV('cabinet') || {};
+      const allMembers = [...(cab.members||[]), ...(cab.politburo||[]), ...(cab.snk||[])];
+      const member = allMembers.find(m => m.name === name) || null;
+      json(res, 200, { history: merged.slice(-40), incomingCount: incoming.length, member, cabinet: cab });
       return;
     }
 
