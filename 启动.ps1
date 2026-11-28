@@ -1,7 +1,12 @@
 # 战参 War Room Launcher — silent start + auto-open browser
 # 桌面快捷方式直接指向 powershell.exe -WindowStyle Hidden -File 本脚本
 # 不再需要 VBS 中转（VBS + 中文路径在 Windows 上不稳定）
-$here   = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+# 获取脚本目录（多种兜底，防止 PowerShell -File 执行时 $MyInvocation 为 null）
+$here = $PSScriptRoot
+if (-not $here) { $here = Split-Path -Parent $MyInvocation.MyCommand.Path }
+if (-not $here) { $here = (Get-Item -Path '.').FullName }  # 最后兜底：当前目录
+Write-Host "启动目录: $here"
 $url    = 'http://127.0.0.1:8848'
 
 # 1. already running? open browser
