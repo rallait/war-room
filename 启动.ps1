@@ -1,47 +1,41 @@
-# 战参 War Room Launcher — silent start + auto-open browser
-# 桌面快捷方式直接指向 powershell.exe -WindowStyle Hidden -File 本脚本
-# 不再需要 VBS 中转（VBS + 中文路径在 Windows 上不稳定）
+# 战参 War Room Launcher — silent start
+# 关键：拉起 node 后必须立即 exit，否则 node 会被 PowerShell 的 Job Object 回收
 
-# 获取脚本目录（多种兜底，防止 PowerShell -File 执行时 $MyInvocation 为 null）
 $here = $PSScriptRoot
 if (-not $here) { $here = Split-Path -Parent $MyInvocation.MyCommand.Path }
-if (-not $here) { $here = (Get-Item -Path '.').FullName }  # 最后兜底：当前目录
-Write-Host "启动目录: $here"
-$url    = 'http://127.0.0.1:8848'
+if (-not $here) { $here = (Get-Item -Path '.').FullName }
+$url  = 'http://127.0.0.1:8848'
 
-# 1. already running? open browser
-$running = $false
+# 1. already running? open browser and exit
 try {
-    $r = Invoke-WebRequest -Uri "$url/api/bootstrap" -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
-    $running = ($r.StatusCode -eq 200)
-} catch { [void]$_ }
-
-if ($running) {
+    $null = Invoke-WebRequest -Uri "$url/api/bootstrap" -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
     Start-Process $url
     exit 0
-}
+} catch { [void]$_ }
 
-# 2. kill old server.mjs processes
+# 2. kill 旧的 server.mjs
 Get-CimInstance Win32_Process -Filter "name='node.exe'" |
     Where-Object { $_.CommandLine -match 'server\.mjs' } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-Start-Sleep -Seconds 2
 
-# 3. start server (hidden window)
-$null = Start-Process -FilePath 'C:\Program Files\nodejs\node.exe' `
-    -ArgumentList 'server.mjs "worlds\zhan-zheng-xin-ji-yuan-2-ou-zhou-0f7t"' `
-    -WorkingDirectory $here `
-    -WindowStyle Hidden
+# 3. 拉起 node
+$nodeExe = 'C:\Program Files\nodejs\node.exe'
+Start-Process -FilePath $nodeExe -ArgumentList 'server.mjs' -WorkingDirectory $here -WindowStyle Hidden
 
-# 4. wait up to 25 seconds
-for ($i = 0; $i -lt 25; $i++) {
-    Start-Sleep -Seconds 1
-    try {
-        $r = Invoke-WebRequest -Uri "$url/api/bootstrap" -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
-        if ($r.StatusCode -eq 200) {
-            Start-Process $url
-            exit 0
-        }
-    } catch { [void]$_ }
-}
-Start-Process $url
+# 4. 另起一个独立 PowerShell 负责等 server 起来 + 开浏览器
+$waitDir = $here
+$waitUrl = $url
+$openPs1 = Join-Path $here 'open-browser.ps1'
+Set-Content -Path $openPs1 -Value @"
+Start-Sleep -Seconds 12
+try {
+    `$null = Invoke-WebRequest -Uri '$waitUrl/api/bootstrap' -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
+    Start-Process '$waitUrl'
+} catch { }
+"@ -Encoding ASCII
+
+$openPs1Full = $openPs1
+Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',$openPs1Full -WindowStyle Hidden
+
+# 5. 立即退出！让 node 成为独立进程
+exit 0
