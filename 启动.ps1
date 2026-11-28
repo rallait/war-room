@@ -1,4 +1,6 @@
 # 战参 War Room Launcher — silent start + auto-open browser
+# 桌面快捷方式直接指向 powershell.exe -WindowStyle Hidden -File 本脚本
+# 不再需要 VBS 中转（VBS + 中文路径在 Windows 上不稳定）
 $here   = Split-Path -Parent $MyInvocation.MyCommand.Path
 $url    = 'http://127.0.0.1:8848'
 
