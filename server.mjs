@@ -43,6 +43,15 @@ async function start() {
   };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
+
+  // 全局异常捕获——防止静默崩溃
+  process.on('uncaughtException', (err) => {
+    console.error('[FATAL] uncaughtException:', err);
+    console.error(err.stack);
+  });
+  process.on('unhandledRejection', (reason) => {
+    console.error('[FATAL] unhandledRejection:', reason);
+  });
 }
 
 start().catch((e) => {
