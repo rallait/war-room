@@ -14,6 +14,7 @@
 <style>
 :root{--bg:#0d1017;--panel:#151922;--line:#232a36;--tx:#d4d9e0;--dim:#6a7585;--gold:#c89a3f;--iron:#3d7a9e;--danger:#a03a30;--ok:#3d8a50}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{zoom:1.18}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.6 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Segoe UI",sans-serif;font-feature-settings:"tnum" on;overscroll-behavior:none}
 #app{display:flex;flex-direction:column;height:100dvh;max-width:1180px;margin:0 auto;position:relative;overflow:hidden}
 header{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:2px solid var(--gold);background:#10141c;z-index:5;position:relative}
@@ -60,6 +61,31 @@ body.nomap #side{flex:1 1 100%}
 .ent.ev{border-left:2px solid var(--gold);padding:1px 0 1px 10px;color:#8c95a3;font-size:12px;background:#12151b}
 .ent.ev em{color:var(--gold);font-style:normal;font-variant-numeric:tabular-nums;font-size:11px;margin-right:6px;letter-spacing:.5px;font-weight:700}
 .ent.mail{background:#12161e;border:1px solid var(--line);border-radius:0;padding:9px 12px;border-left:3px solid var(--gold)}
+/* === 观战面板 === */
+.spec-ent{background:#12161e;border:1px solid var(--line);border-left:3px solid #3d7a9e;padding:10px 12px;margin-bottom:10px}
+.spec-head{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:11px;color:var(--dim)}
+.spec-turn{color:var(--gold);font-weight:700;font-size:12px}
+.spec-clock{background:#1a2028;padding:2px 6px;color:#b8c0cc}
+.spec-time{margin-left:auto}
+.spec-thought{color:#9fb3c8;font-size:13px;margin:6px 0 4px;font-style:italic}
+.spec-action{color:var(--gold);font-size:13px;margin:4px 0}
+.spec-result{color:#c0c8d2;font-size:13px;margin:4px 0;white-space:pre-wrap}
+.spec-ai{margin-top:8px;background:#0d1117;padding:6px 10px;font-size:12px;color:#8c95a3;border:1px solid var(--line)}
+.spec-ai summary{cursor:pointer;color:#3d7a9e;font-weight:600}
+.spec-ai div{margin:2px 0}
+/* === 故事tab顶部的 AI 指挥横幅 === */
+.spec-banner{background:linear-gradient(180deg,#1a2536,#121a28);border:1px solid #3d7a9e;border-left:3px solid #c89a3f;padding:10px 12px;margin-bottom:14px;border-radius:0;animation:bannerIn .4s ease}
+@keyframes bannerIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.spec-banner-head{display:flex;align-items:center;gap:8px;font-size:11px;color:#8c95a3;margin-bottom:6px;flex-wrap:wrap}
+.spec-banner-live{color:#ff6b6b;font-weight:700;animation:blink 1.2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.spec-banner-title{color:#c89a3f;font-weight:700;font-size:12px;letter-spacing:.5px}
+.spec-banner-turn{background:#0d131c;padding:1px 6px;color:#b8c0cc}
+.spec-banner-time{margin-left:auto;color:#6a7482}
+.spec-banner-thought{color:#9fb3c8;font-size:12.5px;margin:4px 0 2px;font-style:italic;line-height:1.5}
+.spec-banner-action{color:#c89a3f;font-size:12.5px;margin:2px 0;font-weight:600}
+.spec-banner-result{color:#c0c8d2;font-size:12.5px;margin:3px 0;white-space:pre-wrap;line-height:1.5}
+.spec-banner-ai{background:#0d131c;padding:6px 8px;font-size:11px;color:#6a7482;margin-top:6px;border:1px dashed #2a3446;line-height:1.7}
 .ent.mail b{color:var(--gold);font-size:11px;letter-spacing:1px;text-transform:uppercase}
 .ent.mail div{margin-top:4px;color:#b0b8c4;font-size:12px;font-style:italic}
 .ent.sys{font-size:11px;color:var(--dim);text-align:center;letter-spacing:.5px;text-transform:uppercase}
@@ -308,7 +334,7 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
       <div id="stats"></div>
     </div>
     <div id="side">
-      <div id="tabs"><div class="on" data-t="story">故事</div><div data-t="diplo">外交</div><div data-t="time">时间</div><div data-t="land">版图</div><div data-t="cabinet" class="hidden" id="cabTab">⚙ 内阁</div><div id="mapToggle" title="收起/展开地图">▤</div></div>
+      <div id="tabs"><div class="on" data-t="story">故事</div><div data-t="spectate">观战🤖</div><div data-t="diplo">外交</div><div data-t="time">时间</div><div data-t="land">版图</div><div data-t="cabinet" class="hidden" id="cabTab">⚙ 内阁</div><div id="mapToggle" title="收起/展开地图">▤</div></div>
       <div id="story"></div>
       <div id="queue"></div>
       <div id="adv"></div>
@@ -437,6 +463,8 @@ async function boot(){
            return {t:'mail',fromId:m.from,from:FAC_LABEL(m.from),text:m.text};
          })];
   }
+  // 暴露给全局 log 轮询用（避免重复渲染 boot 已有的 events）
+  window.__bootEvents = logObj.events || [];
   log.forEach(renderEntry);
   if(!log.length) showOpening();
   if(Array.isArray(BOOT.lastOptions)&&BOOT.lastOptions.length) setOpts(BOOT.lastOptions);
@@ -923,7 +951,143 @@ $('#tabs').onclick=e=>{
       d.innerHTML=`<i style="display:inline-block;width:9px;height:9px;border-radius:99px;background:${f.color};margin-right:8px"></i>${esc(f.label)} <span style="color:var(--dim);font-size:12px">${f.regions} 地</span>`;
       $('#story').appendChild(d);});}
   else if(TAB==='cabinet'){renderCabinet();}
+  else if(TAB==='spectate'){renderSpectate();}
 };
+
+// ===== 观战面板（全局后台轮询 + 故事tab自动注入横幅）=====
+let spectateTimer=null;
+let spectateLastCount=0;
+async function renderSpectate(){
+  const s=$('#story');s.innerHTML='';
+  const header=document.createElement('div');
+  header.innerHTML=`<h3 style="color:var(--gold);margin:0 0 6px">🤖 Trae 正在代你指挥</h3>
+    <div style="color:var(--dim);font-size:11px;margin-bottom:12px">每 1.5 秒刷新 · 实时显示 AI 思考、决策和推演结果</div>
+    <div id="specLog"></div>`;
+  s.appendChild(header);
+  spectateLastCount=0;
+}
+// 全局后台轮询（不管在哪个 tab，一直跑！）
+spectateTimer=setInterval(pollSpectate,1500);
+// 页面加载时立刻跑一次
+setTimeout(pollSpectate,500);
+async function pollSpectate(){
+  try{
+    const r=await fetch('/api/spectate');const j=await r.json();
+    const log=j.log||[];
+    if(log.length<=spectateLastCount)return;
+    const newOnes=log.slice(spectateLastCount);
+    spectateLastCount=log.length;
+    
+    // 1) 如果在观战 tab → 追加到 specLog
+    if(TAB==='spectate'){
+      const specLog=$('#specLog');
+      if(specLog){
+        for(const e of newOnes)specLog.appendChild(renderSpecEntry(e));
+        specLog.scrollTop=specLog.scrollHeight;
+      }
+    }
+    
+    // 2) 无论在哪个 tab → 故事面板顶部浮层也更新最新的
+    const latest=newOnes[newOnes.length-1];
+    showSpecBanner(latest, log.length);
+  }catch{}
+}
+// 故事面板顶部的 AI 指挥横幅（自动注入，不用切 tab）
+let specBanner=null;
+function showSpecBanner(e, totalCount){
+  // 找到故事面板（不管在哪个 tab，都在）
+  const s=$('#story');if(!s)return;
+  // 如果在 spectate tab 就跳过（那里已经有完整面板了）
+  if(TAB==='spectate')return;
+  
+  if(!specBanner){
+    specBanner=document.createElement('div');
+    specBanner.id='specBanner';
+    s.prepend(specBanner);
+  }
+  const t=new Date(e.at);
+  const time=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+  specBanner.innerHTML=`<div class="spec-banner">
+    <div class="spec-banner-head">
+      <span class="spec-banner-live">● LIVE</span>
+      <span class="spec-banner-title">Trae 正在代你指挥</span>
+      <span class="spec-banner-turn">第 ${e.turn||'?'} 回合 · ${e.clock||''}</span>
+      <span class="spec-banner-time">${time}</span>
+      <span class="spec-banner-count">（共 ${totalCount} 条）</span>
+    </div>
+    ${e.thought?`<div class="spec-banner-thought">💭 ${esc(e.thought)}</div>`:''}
+    ${e.action?`<div class="spec-banner-action">🎯 ${esc(e.action)}</div>`:''}
+    ${e.result?`<div class="spec-banner-result">${esc(e.result)}</div>`:''}
+    ${e.ai_options&&e.ai_options.length?`<div class="spec-banner-ai">AI给的选项：${e.ai_options.map((o,i)=>String.fromCharCode(65+i)+'. '+esc(o)).join('  |  ')}</div>`:''}
+  </div>`;
+}
+function renderSpecEntry(e){
+  const d=document.createElement('div');
+  d.className='ent spec-ent';
+  const t=new Date(e.at);
+  const time=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
+  d.innerHTML=`<div class="spec-head"><span class="spec-turn">第 ${e.turn||'?'} 回合</span><span class="spec-clock">${e.clock||''}</span><span class="spec-time">${time}</span></div>
+    ${e.thought?`<div class="spec-thought">💭 ${esc(e.thought)}</div>`:''}
+    ${e.action?`<div class="spec-action">🎯 ${esc(e.action)}</div>`:''}
+    ${e.result?`<div class="spec-result">${esc(e.result)}</div>`:''}
+    ${e.ai_options&&e.ai_options.length?`<details class="spec-ai"><summary>AI 裁判给的 4 个选项</summary>${e.ai_options.map((o,i)=>`<div>${String.fromCharCode(65+i)}. ${esc(o)}</div>`).join('')}</details>`:''}`;
+  return d;
+}
+
+// ===== 后端 events 自动同步轮询 =====
+let logSeenKeys=new Set();   // 已渲染过的 event key
+let logPollTimer=null;
+setTimeout(()=>{
+  // 先记录 boot() 里已有 events 的 key，避免重复渲染
+  (window.__bootEvents||[]).forEach(e=>logSeenKeys.add((e.turn||'')+'|'+(e.date||'')+'|'+(e.text||'').substring(0,40)));
+  logPollTimer=setInterval(pollLog,2000);
+  pollLog();
+},1500);
+async function pollLog(){
+  try{
+    const r=await fetch('/api/log?ts='+Date.now()); // 绕过缓存
+    const j=await r.json();
+    const events=j.events||[];
+    const messages=j.messages||[];
+    
+    // 处理新 events
+    for(const e of events){
+      const key=(e.turn||'')+'|'+(e.date||'')+'|'+(e.text||'').substring(0,40);
+      if(logSeenKeys.has(key))continue;
+      logSeenKeys.add(key);
+      // 注入 LOG 数组 + 渲染
+      LOG.push({t:'ev',date:e.date,text:e.text});
+      const node=renderEntry({t:'ev',date:e.date,text:e.text});
+      appendToStory(node);
+    }
+    // 处理新 messages
+    for(const m of messages){
+      const key='msg|'+(m.at||m.text?.substring(0,30));
+      if(logSeenKeys.has(key))continue;
+      logSeenKeys.add(key);
+      const label=FAC_LABEL(m.fromId||m.from);
+      const node=renderEntry({t:'mail',fromId:m.fromId||m.from,from:label,text:m.text});
+      LOG.push({t:'mail',fromId:m.fromId||m.from,from:label,text:m.text});
+      appendToStory(node);
+    }
+  }catch{}
+}
+// 把节点追加到故事面板（不管当前 tab 是什么）
+function appendToStory(node){
+  if(!node)return;
+  // 如果当前在 story tab → 直接追加到故事面板末尾（specBanner 下面）
+  if(TAB==='story'){
+    const banner=$('#specBanner');
+    const s=$('#story');
+    if(banner&&banner.nextSibling) s.insertBefore(node,banner.nextSibling);
+    else s.appendChild(node);
+    s.scrollTop=s.scrollHeight;
+  } else {
+    // 不在 story tab → 把节点存在一个隐藏队列里，下次切过来时再渲染
+    if(!window.__pendingStoryNodes)window.__pendingStoryNodes=[];
+    window.__pendingStoryNodes.push(node);
+  }
+}
 
 let OPTS=[];
 let optsOpen=(sessionStorage.getItem('ws-opts')||'1')==='1';

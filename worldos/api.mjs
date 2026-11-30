@@ -395,6 +395,14 @@ export function createHandler() {
         options: result.options,
       });
 
+      // 把 prose（回合叙事总结）也写入 events 表 —— 让前端 pollLog 能拿到
+      try {
+        const prose = result.summary || '';
+        if (prose && prose.trim()) {
+          db.insertEvent(nextTurn, nextClock, '📖 回合叙事：' + prose.trim());
+        }
+      } catch {}
+
       // 清空命令队列（已经执行完了）
       db.setKV('orders', '[]');
 
@@ -474,6 +482,12 @@ export function createHandler() {
       // 最多保留 10 条命令
       if (orders.length > 10) orders = orders.slice(-10);
       db.setKV('orders', JSON.stringify(orders));
+      // 写进故事流 —— 让玩家下达的命令在故事 tab 可见
+      try {
+        const curTurn = parseInt(db.getKV('turn') || '0', 10);
+        const curClock = state.getFullState().clock || '';
+        db.insertEvent(curTurn, curClock, '🎖️ 最高统帅部命令：' + text);
+      } catch {}
       json(res, 200, { ok: true, orders });
       return;
     }
@@ -506,11 +520,13 @@ export function createHandler() {
     if (req.method === 'POST' && (p === '/api/reset' || p === '/api/start')) {
       const body = await readBody(req);
       const fid = body.faction || 'russia';
-      // 干掉旧 state.json，避免下次启动 migrateFromJson 又迁旧档
+      // 干掉旧 state.json
       try {
         const sj = path.join(state.getWorldDir(), 'state.json');
         if (fs.existsSync(sj)) { fs.renameSync(sj, sj + '.old-' + Date.now()); }
       } catch {}
+      // 清观战日志（freshStart 在 state.mjs 里已经清 dialogs 了）
+      try { db.setKV('spectate_log', '[]'); } catch {}
       state.freshStart('1939年9月1日', fid);
       json(res, 200, { ok: true, faction: fid });
       return;
@@ -886,14 +902,55 @@ export function createHandler() {
         db.setKV('relations', fullRel);
       }
 
+      // 写进故事流 —— 让外交对话在故事 tab 可见
+      try {
+        const curTurn = parseInt(db.getKV('turn') || '0', 10);
+        const curClock = state.getFullState().clock || '';
+        const facLabel = state.getFac()[to]?.label || to;
+        db.insertEvent(curTurn, curClock, '🟥 苏联致 ' + facLabel + '：' + text);
+        if (cleanReply) db.insertEvent(curTurn, curClock, '🟨 ' + facLabel + ' 回复：' + cleanReply);
+      } catch {}
+
       json(res, 200, {
         reply: cleanReply,
         relations: relUpdate,
         relation: fullRel[to] || null,
-        history: hist.slice(-40),   // ← 返回完整历史，前端直接替换
+        history: hist.slice(-40),
         incomingCount: 0,
       });
       return;
+    }
+
+    // ===== 观战面板：Trae 写日志 / 前端读日志 =====
+    if (p === '/api/spectate') {
+      if (req.method === 'POST') {
+        const body = await readBody(req);
+        const entry = body.entry || body;
+        let log = [];
+        try { log = JSON.parse(db.getKV('spectate_log') || '[]'); } catch { log = []; }
+        const item = {
+          at: Date.now(),
+          turn: body.turn || null,
+          clock: body.clock || null,
+          thought: body.thought || '',
+          action: body.action || '',
+          result: body.result || '',
+          event: body.event || '',
+          ai_options: body.ai_options || null,
+        };
+        log.push(item);
+        if (log.length > 200) log = log.slice(-200);
+        db.setKV('spectate_log', JSON.stringify(log));
+        json(res, 200, { ok: true, count: log.length, latest: item });
+        return;
+      }
+      if (req.method === 'GET') {
+        let log = [];
+        try { log = JSON.parse(db.getKV('spectate_log') || '[]'); } catch { log = []; }
+        if (q.get('clear')) { db.setKV('spectate_log', '[]'); log = []; }
+        json(res, 200, { log });
+        return;
+      }
     }
 
     // ===== 404 =====

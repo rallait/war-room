@@ -214,6 +214,15 @@ const INITIAL_FORCES = [
 ];
 
 export function freshStart(clock, playerFaction, initialDefense = null) {
+  // 先清 dialogs 文件夹（不在 transaction 里，transaction 只包 SQLite）
+  try {
+    const dialogDir = path.join(WORLD_DIR, 'dialogs');
+    if (fs.existsSync(dialogDir)) {
+      const files = fs.readdirSync(dialogDir);
+      for (const f of files) if (f.endsWith('.json')) fs.unlinkSync(path.join(dialogDir, f));
+    }
+  } catch {}
+
   db.transaction(() => {
     db.rawExec('DELETE FROM forces');
     db.rawExec('DELETE FROM owners');
