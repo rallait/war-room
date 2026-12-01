@@ -128,6 +128,10 @@ body.nomap #side{flex:1 1 100%}
 #composer textarea:focus{border-color:var(--gold)}
 #send{width:50px;border:none;border-radius:0;background:var(--gold);color:#1a1408;font-weight:800;font-size:12px;letter-spacing:1px}
 #send:disabled{opacity:.45}
+#composer .mic{width:38px;border:1px solid var(--line);background:#12161e;color:#b8c0cc;cursor:pointer;border-radius:0;font-size:16px;display:flex;align-items:center;justify-content:center;height:40px;flex-shrink:0;transition:all .15s}
+#composer .mic:hover{border-color:var(--gold);color:var(--gold)}
+#composer .mic.active{background:#d63535;border-color:#ff6b6b;color:#fff;animation:micpulse 1s infinite}
+@keyframes micpulse{0%,100%{box-shadow:0 0 0 0 #ff6b6b80}50%{box-shadow:0 0 0 6px #ff6b6b00}}
 .overlay{position:fixed;inset:0;background:#060b16;background-image:radial-gradient(120% 80% at 50% 0%,#181510 0%,#0a0d12 60%);display:flex;align-items:center;justify-content:center;padding:16px;z-index:40;overflow:auto}
 .card{background:#151922;border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:0;padding:16px;width:100%;max-width:540px;box-shadow:0 20px 60px #000a}
 .card h2{margin:0 0 4px;font-size:14px;color:var(--gold);letter-spacing:2px;text-transform:uppercase;font-weight:700}
@@ -266,6 +270,10 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
 #diploDrawer .dd-input textarea:focus, #memberDrawer .dd-input textarea:focus{border-color:var(--gold)}
 #diploDrawer .dd-input button, #memberDrawer .dd-input button{background:var(--gold);color:#1a1408;border:none;border-radius:0;padding:0 16px;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:1px;text-transform:uppercase;height:48px}
 #diploDrawer .dd-input button:disabled, #memberDrawer .dd-input button:disabled{opacity:.4}
+/* drawer 里的麦克风按钮 */
+#diploDrawer .dd-input .mic, #memberDrawer .dd-input .mic{background:#0d1017;border:1px solid var(--line);color:#b8c0cc;border-radius:0;padding:0 12px;cursor:pointer;font-size:15px;height:48px;flex-shrink:0;transition:all .15s}
+#diploDrawer .dd-input .mic:hover, #memberDrawer .dd-input .mic:hover{border-color:var(--gold);color:var(--gold)}
+#diploDrawer .dd-input .mic.active, #memberDrawer .dd-input .mic.active{background:#d63535;border-color:#ff6b6b;color:#fff;animation:micpulse 1s infinite}
 #diploDrawer .dd-hint, #memberDrawer .dd-hint{text-align:center;color:var(--dim);font-size:10.5px;padding:10px 0;letter-spacing:.5px;text-transform:uppercase}
 
 /* memberDrawer 专属 */
@@ -341,6 +349,7 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
       <div id="opts"></div>
       <div id="composer">
         <textarea id="in" placeholder="添加一项行动…"></textarea>
+        <button class="mic" data-for="in" title="语音输入 (点击说话)"><span class="mic-ico">🎤</span></button>
         <button id="send">下达</button>
       </div>
     </div>
@@ -359,14 +368,14 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
 <div id="diploDrawer">
   <div class="dd-head"><i class="dot" id="ddDot"></i><b class="nm" id="ddNm">—</b><span class="st" id="ddSt">中立</span><span class="x" id="ddX">×</span></div>
   <div class="dd-body" id="ddBody"><div class="dd-hint">点击外交 tab 里的派系开始对话</div></div>
-  <div class="dd-input"><textarea id="ddIn" placeholder="给对方外交代表写封信…（Enter 发送）"></textarea><button id="ddSend">发送</button></div>
+  <div class="dd-input"><textarea id="ddIn" placeholder="给对方外交代表写封信…（Enter 发送）"></textarea><button class="mic" data-for="ddIn" title="语音输入">🎤</button><button id="ddSend">发送</button></div>
 </div>
 
 <!-- 内阁成员对话抽屉（复用 diploDrawer 的 CSS） -->
 <div id="memberDrawer" style="top:0;right:0">
   <div class="dd-head"><i class="dot" id="mdDot" style="background:#d08dff"></i><b class="nm" id="mdNm">—</b><span class="st" id="mdSt">—</span><span class="x" id="mdX" style="color:#6f7f96;font-size:22px;cursor:pointer;margin-left:auto;background:none;border:none;line-height:1">×</span></div>
   <div class="dd-body" id="mdBody"><div class="dd-hint">加载对话…</div></div>
-  <div class="dd-input"><textarea id="mdIn" placeholder="和人民委员私下聊聊…（Enter 发送）"></textarea><button id="mdSend">发送</button></div>
+  <div class="dd-input"><textarea id="mdIn" placeholder="和人民委员私下聊聊…（Enter 发送）"></textarea><button class="mic" data-for="mdIn" title="语音输入">🎤</button><button id="mdSend">发送</button></div>
 </div>
 
 <!-- ===== 军事指令抽屉 ===== -->
@@ -411,6 +420,94 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
 
 <script>
 const $ = (s) => document.querySelector(s);
+
+/* ========= 语音识别模块 =========
+   用浏览器 Web Speech API，Chrome/Edge 原生支持，零依赖
+   每个 .mic 按钮绑定 data-for 属性指向对应 textarea ========= */
+(function(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { console.warn('语音识别不支持，请用 Chrome/Edge'); return; }
+
+  const active = new Map(); // micEl -> recognition instance
+
+  document.querySelectorAll('.mic').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.for;
+      const ta = document.getElementById(targetId);
+      if (!ta) return;
+
+      // 已经在录音 → 停
+      if (btn.classList.contains('active')) {
+        const rec = active.get(btn);
+        if (rec) rec.stop();
+        btn.classList.remove('active');
+        return;
+      }
+
+      // 开始新识别
+      const rec = new SR();
+      rec.lang = 'zh-CN';
+      rec.interimResults = true; // 实时显示中间结果
+      rec.continuous = true;     // 持续监听直到手动停
+
+      let finalText = ta.value; // 保留原来的文本
+
+      rec.onresult = (e) => {
+        let interim = '';
+        let finals = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const t = e.results[i][0].transcript;
+          if (e.results[i].isFinal) finals += t;
+          else interim += t;
+        }
+        ta.value = finalText + finals + interim;
+        ta.scrollTop = ta.scrollHeight;
+      };
+
+      rec.onerror = (e) => {
+        console.warn('语音识别错误:', e.error);
+        btn.classList.remove('active');
+        active.delete(btn);
+        // 静默/无权限错误不打扰用户
+        if (e.error !== 'not-allowed' && e.error !== 'service-not-allowed') {
+          // 自动重启（浏览器有时候会自己断）
+          setTimeout(() => {
+            if (btn.classList.contains('active')) {
+              try { rec.start(); } catch {}
+            }
+          }, 500);
+        }
+      };
+
+      rec.onend = () => {
+        btn.classList.remove('active');
+        active.delete(btn);
+      };
+
+      try {
+        rec.start();
+        btn.classList.add('active');
+        active.set(btn, rec);
+        ta.focus();
+      } catch (e) {
+        console.warn('启动语音识别失败:', e.message);
+      }
+    });
+  });
+
+  // 按 Esc 停所有录音
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.mic.active').forEach(b => {
+        const rec = active.get(b);
+        if (rec) rec.stop();
+        b.classList.remove('active');
+      });
+    }
+  });
+})();
+/* ========= 语音识别模块 END ========= */
+
 let BOOT=null, VIEW=null, OWNERS={}, CAM=null, busy=false, TAB='story', gMark=null, CAB=null;
 const LOG=[];
 const esc=(s)=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
