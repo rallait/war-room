@@ -110,7 +110,7 @@ export const BORDER_PAIRS = [
   ['kovno', 'vilna_lithuanian'],
   ['kovno', 'mariampol'],
   ['kovno', 'grodno'],
-  ['dansk', 'kovno'],
+  ['danzig', 'kovno'],
   ['livonia', 'southern_livonia'],
   ['southern_livonia', 'riga'],
   ['riga', 'courland_mitau'],
