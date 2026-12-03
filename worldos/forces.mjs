@@ -5,7 +5,7 @@ import { shortestPath, getTerrain, ADJACENT } from './adj.mjs';
 // ========== 师级单位参数（简化）==========
 // 每个师的基础火力（按派系）
 const DIVISION_FIREPOWER = {
-  germany_empire: 85,      // 装甲师强
+  german_empire: 85,      // 装甲师强
   russia: 68,              // 步兵为主但数量多
   france: 72,
   united_kingdom: 75,
@@ -20,7 +20,7 @@ const DIVISION_FIREPOWER = {
 
 // 机动速度（每回合能跨几个省）
 const DIVISION_SPEED = {
-  germany_empire: 2.5,  // 装甲师快
+  german_empire: 2.5,  // 装甲师快
   russia: 1.5,
   france: 1.8,
   united_kingdom: 2.0,
@@ -67,7 +67,7 @@ export function computeMove(fromRegion, toRegion, faction) {
 // ========== 计算补给距离 ==========
 // 核心省：派系领土中省会/最大城市所在省
 const CORE_REGIONS = {
-  germany_empire: 'berlin',
+  german_empire: 'berlin',
   russia: 'moscow',
   france: 'ile_de_france',
   united_kingdom: 'london',
