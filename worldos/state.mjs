@@ -321,14 +321,48 @@ export function freshStart(clock, playerFaction, initialDefense = null) {
       CAB.stability = 85;   // 新内阁凝聚力强
       CAB.efficiency = 80;  // 强化加成
     } else if (playerFaction === 'german_empire') {
-      CAB.members = [
-        { name: '希特勒',   post: 'chairman', postKey: 'chairman', lean: '铁腕', perf: 92 },
-        { name: '里宾特洛甫', post: 'foreign',  postKey: 'foreign',  lean: '务实', perf: 68 },
-        { name: '凯特尔',   post: 'military', postKey: 'military', lean: '强硬', perf: 75 },
-        { name: '戈林',     post: 'finance',  postKey: 'finance',  lean: '经济', perf: 58 },
-        { name: '希姆莱',   post: 'nkvd',     postKey: 'nkvd',     lean: '铁腕', perf: 70 },
+      // ========== 德国 1939 完整内阁（双层） ==========
+      const NATIONAL = [
+        { name:'希特勒',   role:'元首兼帝国总理', perf:95, lean:'铁腕', tier:'national',
+          buff:'独裁者，一切最终决策者。生存空间理论总设计师，闪电战战略拍板人。对军事/外交/经济有一票否决权。' },
+        { name:'戈林',     role:'帝国元帅/空军总司令/四年计划全权负责人', perf:88, lean:'务实', tier:'national',
+          buff:'纳粹二号人物。一手抓空军建设（斯图卡/梅塞施米特产能拉满），一手抓战时经济调度（取代沙赫特接管经济决策权）。装甲/空军协同效率+25%。' },
+        { name:'戈培尔',   role:'国民教育与宣传部长', perf:82, lean:'铁腕', tier:'national',
+          buff:'精神动员+舆论战。闪击战前伪造"波兰袭击德国边境"事件；战时通过广播+报纸维持国内士气稳定。外交谎言可信度+30%。' },
+        { name:'希姆莱',   role:'党卫军全国领袖/德国警察总监', perf:78, lean:'铁腕', tier:'national',
+          buff:'内务+恐怖+间谍。盖世太保/党卫队监控党政军，反间谍/反颠覆效率极高；但过度清洗可能伤害军队战斗力（需玩家制衡）。' },
+        { name:'里宾特洛甫', role:'外交部长', perf:68, lean:'强硬', tier:'national',
+          buff:'1938 年接替牛赖特上任。意识形态化外交，与英法谈判时态度比前任更强硬，但实际国际情报网不如李维诺夫。' },
+        { name:'凯特尔',   role:'国防军最高统帅部参谋长(OKW)', perf:72, lean:'强硬', tier:'national',
+          buff:'国防军统一指挥架构设计者。把陆海空三军整合进 OKW 统一指挥，后勤/情报/作战预案效率+20%。' },
+        { name:'勃劳希契', role:'陆军总司令', perf:76, lean:'强硬', tier:'national',
+          buff:'陆军重建核心人物。1935-1939 年把 7 个师扩编成 50 个师，装甲兵/炮兵/步兵比例现代化。地面部队训练水平+25%。' },
+        { name:'哈尔德',   role:'陆军总参谋长', perf:80, lean:'务实', tier:'national',
+          buff:'闪击战理论在总参谋部的主要推动者。曼施坦因/古德里安/克莱斯特等将领的幕后支持者。作战预案质量+30%。' },
       ];
-      CAB.stability = 78; CAB.efficiency = 65;
+      const MINISTERS = [
+        { name:'雷德尔',   role:'海军总司令', perf:70, lean:'温和', tier:'ministers',
+          buff:'1939 年德国海军仍处于重建中（Z 计划尚未完成）。潜艇部队+水面舰协同弱，但潜艇破交战有潜力。' },
+        { name:'施佩尔',   role:'帝国建筑总监(后来的军备部长)', perf:75, lean:'务实', tier:'ministers',
+          buff:'1939 年刚崭露头角。负责柏林重建+公路网+军用设施建设。未来可能接替戈林的军备角色。' },
+        { name:'沙赫特',   role:'国家银行行长', perf:85, lean:'温和', tier:'ministers',
+          buff:'经济奇才。1930-1938 年用"梅林-沙赫特"组合让德国从大萧条恢复。但 1939 年与戈林/希特勒在经济优先级上有分歧——可能被边缘化。' },
+        { name:'牛赖特',   role:'波希米亚-摩拉维亚保护国总督(前外交部长)', perf:62, lean:'温和', tier:'ministers',
+          buff:'1938 年被里宾特洛甫挤掉外长职位，闲置在布拉格。对纳粹激进路线有疑虑，但表面顺从。' },
+        { name:'弗里克',   role:'内务部长', perf:65, lean:'务实', tier:'ministers',
+          buff:'负责行政/法律/户籍。配合希姆莱的警察体系，但自身权力在纳粹体制内被边缘化。' },
+        { name:'托特',     role:'劳工阵线领袖/帝国公路总监', perf:68, lean:'务实', tier:'ministers',
+          buff:'公路+铁路+军用工程。军用公路网覆盖西部筑垒地带，战时工业东迁运力充足。' },
+        { name:'罗森贝格', role:'纳粹党外交政策局局长', perf:55, lean:'强硬', tier:'ministers',
+          buff:'意识形态理论家。鼓吹"东方总计划"——但实际外交事务由里宾特洛甫主导，权力有限。' },
+        { name:'穆勒',     role:'盖世太保首脑(希姆莱副手)', perf:72, lean:'铁腕', tier:'ministers',
+          buff:'秘密警察实际负责人。监控党政军高层，反间谍/反颠覆。但过度清洗可能自毁长城。' },
+      ];
+      CAB.national = NATIONAL;
+      CAB.ministers = MINISTERS;
+      CAB.members = [...NATIONAL, ...MINISTERS];
+      CAB.stability = 72;   // 纳粹体制内派系矛盾：戈林-沙赫特-希姆莱三角
+      CAB.efficiency = 75;  // 四年计划+闪电战加成
     } else if (playerFaction === 'united_kingdom') {
       CAB.members = [
         { name: '张伯伦',   post: 'chairman', postKey: 'chairman', lean: '温和', perf: 60 },

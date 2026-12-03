@@ -1307,11 +1307,20 @@ function renderCabinet(){
     });
   };
 
-  // 按 tier 分组渲染
-  renderTier('▲ 政治局（最高决策层）', CAB.politburo, 'tier-pb');
-  renderTier('◆ 人民委员会（执行层）', CAB.snk, 'tier-snk');
-  // 兼容旧格式（德/英/法扁平 members 无 tier）
-  if(!CAB.politburo?.length && !CAB.snk?.length){
+  // 按 tier 分组渲染（动态检测所有可能的 tier 键）
+  const topTiers = [
+    { key:'politburo', title:'▲ 政治局（最高决策层）' },
+    { key:'national',  title:'▲ 纳粹核心（最高决策层）' },
+  ];
+  const botTiers = [
+    { key:'snk',       title:'◆ 人民委员会（执行层）' },
+    { key:'ministers', title:'◆ 帝国部长（执行层）' },
+  ];
+  let hasAnyTier = false;
+  for (const t of topTiers) if (CAB[t.key]?.length) { renderTier(t.title, CAB[t.key], 'tier-pb'); hasAnyTier = true; }
+  for (const t of botTiers) if (CAB[t.key]?.length) { renderTier(t.title, CAB[t.key], 'tier-snk'); hasAnyTier = true; }
+  // 兜底：扁平 members
+  if (!hasAnyTier && CAB.members?.length) {
     renderTier('【内阁成员】', CAB.members, 'tier-flat');
   }
 

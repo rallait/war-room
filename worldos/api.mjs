@@ -768,7 +768,22 @@ export function createHandler() {
       const cfg = getCfg();
       if (!cfg.apiKey) { json(res, 400, { error: 'no key' }); return; }
 
-      // 调 LLM（成员风格 prompt）
+      // 动态 system prompt（根据派系）
+      const facNames = {
+        russia: '苏联', german_empire: '德国', united_kingdom: '英国', france: '法国',
+        italy: '意大利', faction_58: '芬兰', faction_59: '波兰',
+      };
+      const facRoles = {
+        russia: '内阁（政治局/人民委员会）',
+        german_empire: '纳粹高层（全国领袖/帝国部长）',
+        united_kingdom: '战时内阁',
+        france: '第三共和国内阁',
+      };
+      const fac = db.getKV('faction') || 'russia';
+      const facZh = facNames[fac] || fac;
+      const facRole = facRoles[fac] || '内阁';
+      const sysPrompt = `你是${facZh}${facRole}成员 ${name}。用你的身份风格和玩家对话。回复要像真人，可以带点情绪。可以在回复里写上 PERF_DELTA: N 表示绩效变动（+/-5）。`;
+
       let reply = '';
       try {
         const resp = await fetch(`${cfg.baseURL.replace(/\/$/, '')}/chat/completions`, {
@@ -779,7 +794,7 @@ export function createHandler() {
             temperature: 0.75,
             max_tokens: 400,
             messages: [
-              { role: 'system', content: `你是苏联内阁成员 ${name}。用你的身份风格和玩家对话。回复要像真人。可以在回复里写上 PERF_DELTA: N 表示绩效变动（+/-5）。` },
+              { role: 'system', content: sysPrompt },
               { role: 'user', content: text },
             ],
           }),
