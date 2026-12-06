@@ -3,2310 +3,2695 @@
     "label": "伦敦",
     "zh": "伦敦",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "London"
   },
   "southern_england": {
     "label": "英格兰南部 (朴茨茅斯)",
     "zh": "英格兰南部（朴次茅斯）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Southern England (Portsmouth)"
   },
   "midlands_wales": {
     "label": "中部地区与威尔士 (伯明翰)",
     "zh": "米德兰与威尔士（伯明翰）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Midlands & Wales (Birmingham)"
   },
   "northern_england": {
     "label": "英格兰北部 (曼彻斯特)",
     "zh": "英格兰北部（曼彻斯特）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Northern England (Newcastle)"
   },
   "scotland": {
     "label": "苏格兰 (爱丁堡)",
     "zh": "苏格兰（爱丁堡）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Scotland (Edinburgh)"
   },
   "orkney_shetland": {
     "label": "奥克尼与设得兰群岛 (斯卡帕湾)",
     "zh": "奥克尼与设得兰（斯卡帕湾）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Orkney & Shetland Islands"
   },
   "ireland": {
     "label": "爱尔兰 (都柏林)",
     "zh": "爱尔兰（都柏林）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Ireland (Dublin)"
   },
   "ulster": {
     "label": "阿尔斯特（贝尔法斯特）",
     "zh": "阿尔斯特（贝尔法斯特）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Ulster (Belfast)"
   },
   "malta": {
     "label": "马耳他",
     "zh": "马耳他",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Malta"
   },
   "gibraltar": {
     "label": "直布罗陀",
     "zh": "直布罗陀",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Gibraltar"
   },
   "nord": {
     "label": "北部省 (里尔)",
     "zh": "北部省（里尔）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Nord (Lille)"
   },
   "pas_de_calais": {
     "label": "加来海峡省 (阿拉斯)",
     "zh": "加来海峡省（阿拉斯）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": ""
   },
   "somme": {
     "label": "索姆省 (亚眠)",
     "zh": "索姆省（亚眠）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": ""
   },
   "aisne": {
     "label": "埃纳省 (拉昂)",
     "zh": "埃纳省（拉昂）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": ""
   },
   "oise": {
     "label": "瓦兹省 (博韦)",
     "zh": "瓦兹省（博韦）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": ""
   },
   "champagne": {
     "label": "香槟地区 (兰斯)",
     "zh": "香槟（兰斯）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Champagne (Reims)"
   },
   "ardennes": {
     "label": "阿登省 (梅济耶尔)",
     "zh": "阿登省（梅济耶尔）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": ""
   },
   "meuse": {
     "label": "默兹省 (凡尔登)",
     "zh": "默兹省（凡尔登）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Meuse (Verdun)"
   },
   "meurthe_et_moselle": {
     "label": "默尔特-摩泽尔省 (南锡)",
     "zh": "默尔特-摩泽尔省（南锡）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Meurthe-et-Moselle (Nancy)"
   },
   "vosges": {
     "label": "孚日省 (埃皮纳勒)",
     "zh": "孚日省（埃皮纳勒）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Vosges (Epinal)"
   },
   "belfort": {
     "label": "贝尔福地区",
     "zh": "贝尔福地区",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Belfort"
   },
   "ile_de_france": {
     "label": "法兰西岛 (巴黎)",
     "zh": "法兰西岛（巴黎）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Ile-de-France (Paris)"
   },
   "normandy": {
     "label": "诺曼底 (鲁昂)",
     "zh": "诺曼底（鲁昂）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Normandy (Rouen)"
   },
   "brittany_loire": {
     "label": "布列塔尼与卢瓦尔地区 (南特)",
     "zh": "布列塔尼与卢瓦尔河流域（南特）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": ""
   },
   "aquitaine_poitou": {
     "label": "阿基坦与普瓦图地区 (波尔多)",
     "zh": "阿基坦与普瓦图（波尔多）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": ""
   },
   "languedoc_provence": {
     "label": "朗格多克与普罗旺斯 (马赛)",
     "zh": "朗格多克与普罗旺斯（马赛）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": ""
   },
   "nice": {
     "label": "尼斯伯爵领（尼斯）",
     "zh": "尼斯伯爵领（尼斯）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Nice"
   },
   "lyonnais_dauphine": {
     "label": "里昂与多菲内地区 (里昂)",
     "zh": "里昂地区与多菲内（里昂）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": ""
   },
   "savoy": {
     "label": "萨伏依（尚贝里）",
     "zh": "萨伏依（尚贝里）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Savoy (Chambery)"
   },
   "burgundy_franche_comte": {
     "label": "勃艮第与弗朗什-孔泰 (第戎)",
     "zh": "勃艮第与弗朗什-孔泰（第戎）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "-"
   },
   "corsica": {
     "label": "科西嘉 (阿雅克肖)",
     "zh": "科西嘉（阿雅克肖）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": ""
   },
   "antwerp_limburg": {
     "label": "安特卫普与林堡",
     "zh": "安特卫普与林堡",
     "country": "Belgium",
-    "owner": "belgium"
+    "owner": "belgium",
+    "en": "Antwerp & Limburg"
   },
   "brabant": {
     "label": "布拉班特 (布鲁塞尔)",
     "zh": "布拉班特（布鲁塞尔）",
     "country": "Belgium",
-    "owner": "belgium"
+    "owner": "belgium",
+    "en": ""
   },
   "east_flanders": {
     "label": "东弗兰德 (根特)",
     "zh": "东佛兰德（根特）",
     "country": "Belgium",
-    "owner": "belgium"
+    "owner": "belgium",
+    "en": ""
   },
   "west_flanders": {
     "label": "西弗兰德 (伊普尔)",
     "zh": "西佛兰德（伊普尔）",
     "country": "Belgium",
-    "owner": "belgium"
+    "owner": "belgium",
+    "en": ""
   },
   "hainaut_namur": {
     "label": "埃诺与那慕尔（沙勒罗瓦）",
     "zh": "埃诺与那慕尔（沙勒罗瓦）",
     "country": "Belgium",
-    "owner": "belgium"
+    "owner": "belgium",
+    "en": "Hainaut & Namur"
   },
   "liege": {
     "label": "列日",
     "zh": "列日",
     "country": "Belgium",
-    "owner": "belgium"
+    "owner": "belgium",
+    "en": "Liege"
   },
   "rhineland_westphalia": {
     "label": "莱茵兰-威斯特法伦（科隆）",
     "zh": "莱茵兰-威斯特法伦（科隆）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Rhineland-Westphalia (Cologne)"
   },
   "belgian_luxembourg": {
     "label": "比利时卢森堡（阿尔隆）",
     "zh": "比属卢森堡（阿尔隆）",
     "country": "Belgium",
-    "owner": "belgium"
+    "owner": "belgium",
+    "en": "Belgian Luxembourg (Ardennes)"
   },
   "luxembourg": {
     "label": "卢森堡",
     "zh": "卢森堡",
     "country": "Luxembourg",
-    "owner": "luxembourg"
+    "owner": "luxembourg",
+    "en": "Luxembourg"
   },
   "holland_zeeland": {
     "label": "荷兰、泽兰与弗里斯兰（阿姆斯特丹）",
     "zh": "荷兰省、泽兰与弗里斯兰（阿姆斯特丹）",
     "country": "Netherlands",
-    "owner": "netherlands"
+    "owner": "netherlands",
+    "en": "Holland & Zeeland"
   },
   "gelderland_brabant": {
     "label": "海尔德兰、布拉班特与林堡（阿纳姆）",
     "zh": "海尔德兰、布拉班特与林堡（阿纳姆）",
     "country": "Netherlands",
-    "owner": "netherlands"
+    "owner": "netherlands",
+    "en": "Gelderland & Brabant"
   },
   "lower_alsace": {
     "label": "下阿尔萨斯（斯特拉斯堡）",
     "zh": "下阿尔萨斯（斯特拉斯堡）",
     "country": "German Empire",
-    "owner": "france"
+    "owner": "france",
+    "en": "lower_alsace"
   },
   "upper_alsace": {
     "label": "上阿尔萨斯（米卢斯）",
     "zh": "上阿尔萨斯（米卢斯）",
     "country": "German Empire",
-    "owner": "france"
+    "owner": "france",
+    "en": "upper_alsace"
   },
   "german_lorraine": {
     "label": "洛林（梅斯）",
     "zh": "洛林（梅斯）",
     "country": "German Empire",
-    "owner": "france"
+    "owner": "france",
+    "en": "German Lorraine"
   },
   "hanover_holstein": {
     "label": "汉诺威与石勒苏益格-荷尔斯泰因（汉堡）",
     "zh": "汉诺威与石勒苏益格-荷尔斯泰因（汉堡）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Hanover & Schleswig-Holstein (Hamburg)"
   },
   "north_schleswig": {
     "label": "北石勒苏益格（哈德斯莱乌）",
     "zh": "北石勒苏益格（哈德斯莱乌）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "North Schleswig (Hadersleb)"
   },
   "jutland_isles": {
     "label": "日德兰与丹麦群岛（哥本哈根）",
     "zh": "日德兰与丹麦诸岛（哥本哈根）",
     "country": "Denmark",
-    "owner": "denmark"
+    "owner": "denmark",
+    "en": "Jutland & Islands"
   },
   "mecklenburg_pomerania": {
     "label": "梅克伦堡与波美拉尼亚（斯德丁）",
     "zh": "梅克伦堡与波美拉尼亚（什切青）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Mecklenburg & Pomerania (Stettin)"
   },
   "berlin": {
     "label": "柏林",
     "zh": "柏林",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Berlin"
   },
   "brandenburg": {
     "label": "勃兰登堡（波茨坦）",
     "zh": "勃兰登堡（波茨坦）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Brandenburg (Potsdam)"
   },
   "saxony_thuringia": {
     "label": "萨克森与图林根（德累斯顿）",
     "zh": "萨克森与图林根（德累斯顿）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Saxony & Thuringia (Dresden)"
   },
   "wuerttemberg_baden_hesse": {
     "label": "符腾堡、巴登与黑森（斯图加特）",
     "zh": "符腾堡、巴登与黑森（斯图加特）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Wurttemberg, Baden & Hesse (Stuttgart)"
   },
   "southern_rhineland_saar": {
     "label": "南莱茵兰与萨尔（科布伦茨）",
     "zh": "南莱茵兰与萨尔（科布伦茨）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Southern Rhineland & Saar (Koblenz)"
   },
   "bavaria": {
     "label": "巴伐利亚（慕尼黑）",
     "zh": "巴伐利亚（慕尼黑）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Bavaria (Munich)"
   },
   "east_prussia": {
     "label": "东普鲁士（柯尼斯堡）",
     "zh": "东普鲁士（柯尼斯堡）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "East Prussia (Konigsberg)"
   },
   "west_prussia": {
     "label": "西普鲁士（托伦）",
     "zh": "西普鲁士（托伦）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "West Prussia (Thorn)"
   },
   "danzig": {
     "label": "但泽",
     "zh": "但泽",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Free City of Danzig"
   },
   "marienwerder_marienburg": {
     "label": "马林韦尔德与马林堡",
     "zh": "马林韦尔德与马林堡",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Marienwerder & Marienburg"
   },
   "dobrzyn_wloclawek": {
     "label": "多布任地区（弗沃茨瓦韦克）",
     "zh": "多布任地区（弗沃茨瓦韦克）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Dobrzyn Land (Wloclawek)"
   },
   "posen": {
     "label": "波森",
     "zh": "波森",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Posen"
   },
   "kalisz": {
     "label": "卡利什",
     "zh": "卡利什",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Kalisz"
   },
   "silesia_breslau": {
     "label": "西里西亚（布雷斯劳）",
     "zh": "西里西亚（布雷斯劳）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Silesia (Breslau)"
   },
   "upper_silesia": {
     "label": "上西里西亚（奥佩伦）",
     "zh": "上西里西亚（奥波莱）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Upper Silesia (Oppeln)"
   },
   "east_upper_silesia": {
     "label": "东上西里西亚（卡托维兹）",
     "zh": "东上西里西亚（卡托维兹）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "East Upper Silesia (Katowice)"
   },
   "piotrkow": {
     "label": "彼得库夫（罗兹）",
     "zh": "彼得库夫（罗兹）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Piotrkow (Lodz)"
   },
   "west_galicia": {
     "label": "西加利西亚（克拉科夫）",
     "zh": "西加利西亚（克拉科夫）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "West Galicia (Krakow)"
   },
   "bohemian_crown_lands": {
     "label": "波希米亚王冠领地（布拉格）",
     "zh": "波希米亚王冠领地（布拉格）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Bohemian Crown Lands (Prague)"
   },
   "warsaw": {
     "label": "华沙",
     "zh": "华沙",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Warsaw"
   },
   "lomza_bialystok": {
     "label": "沃姆扎（比亚韦斯托克）",
     "zh": "沃姆扎（比亚韦斯托克）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Lomza (Bialystok)"
   },
   "kielce": {
     "label": "凯尔采",
     "zh": "凯尔采",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Kielce"
   },
   "lublin": {
     "label": "卢布林（海乌姆）",
     "zh": "卢布林（海乌姆）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Lublin (Chelm)"
   },
   "galicia_przemysl": {
     "label": "加利西亚（普热梅希尔）",
     "zh": "加利西亚（普热梅希尔）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Galicia (Przemysl)"
   },
   "trentino": {
     "label": "特伦蒂诺（特伦托）",
     "zh": "特伦蒂诺（特伦托）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Trentino"
   },
   "eastern_lombardy": {
     "label": "东伦巴第（布雷西亚）",
     "zh": "东伦巴第（布雷西亚）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "Eastern Lombardy"
   },
   "south_tyrol": {
     "label": "南蒂罗尔（博尔扎诺）",
     "zh": "南蒂罗尔（博尔扎诺）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "South Tyrol"
   },
   "cadore": {
     "label": "卡多雷（贝卢诺）",
     "zh": "卡多雷（贝卢诺）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "Cadore"
   },
   "austrian_littoral": {
     "label": "奥地利滨海区（的里雅斯特）",
     "zh": "奥地利滨海区（的里雅斯特）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Austrian Littoral (Trieste)"
   },
   "friuli": {
     "label": "弗留利（乌迪内）",
     "zh": "弗留利（乌迪内）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "Friuli (Udine)"
   },
   "carinthia": {
     "label": "克恩顿（克拉根福）",
     "zh": "克恩滕（克拉根福）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Carinthia (Klagenfurt)"
   },
   "piedmont_lombardy": {
     "label": "皮埃蒙特、伦巴第和利古里亚（米兰）",
     "zh": "皮埃蒙特、伦巴第与利古里亚（米兰）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "Piedmont & Lombardy (Milan)"
   },
   "western_venetia": {
     "label": "西威尼托（维罗纳）",
     "zh": "西威尼托（维罗纳）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "western_venetia"
   },
   "venetia": {
     "label": "威尼托（威尼斯）",
     "zh": "威尼托（威尼斯）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "Venetia (Venice)"
   },
   "emilia_tuscany": {
     "label": "艾米利亚、托斯卡纳和马尔凯（佛罗伦萨）",
     "zh": "艾米利亚、托斯卡纳与马尔凯（佛罗伦萨）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "Emilia & Tuscany"
   },
   "latium_abruzzi": {
     "label": "拉齐奥和阿布鲁佐（罗马）",
     "zh": "拉齐奥与阿布鲁齐（罗马）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "Latium & Abruzzi (Rome)"
   },
   "southern_italy": {
     "label": "意大利南部（那不勒斯）",
     "zh": "意大利南部（那不勒斯）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "Southern Italy (Taranto)"
   },
   "sicily": {
     "label": "西西里（巴勒莫）",
     "zh": "西西里（巴勒莫）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "Sicily (Palermo)"
   },
   "sardinia": {
     "label": "撒丁岛（卡利亚里）",
     "zh": "撒丁（卡利亚里）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "Sardinia (Cagliari)"
   },
   "bern_west_switzerland": {
     "label": "瑞士西部（伯尔尼）",
     "zh": "瑞士西部（伯尔尼）",
     "country": "Switzerland",
-    "owner": "switzerland"
+    "owner": "switzerland",
+    "en": "Bern & Western Switzerland"
   },
   "eastern_switzerland": {
     "label": "瑞士中部和东部（苏黎世）",
     "zh": "瑞士中部与东部（苏黎世）",
     "country": "Switzerland",
-    "owner": "switzerland"
+    "owner": "switzerland",
+    "en": "Eastern Switzerland"
   },
   "southern_norway": {
     "label": "挪威南部（克里斯蒂亚尼亚）",
     "zh": "挪威南部（克里斯蒂安尼亚）",
     "country": "Norway",
-    "owner": "norway"
+    "owner": "norway",
+    "en": "Southern Norway (Oslo)"
   },
   "trondelag_north_norway": {
     "label": "特伦德拉格和挪威北部（特隆赫姆）",
     "zh": "特伦德拉格与挪威北部（特隆赫姆）",
     "country": "Norway",
-    "owner": "norway"
+    "owner": "norway",
+    "en": "Trondelag & Northern Norway"
   },
   "svealand_gotaland": {
     "label": "斯韦阿兰和约塔兰（斯德哥尔摩）",
     "zh": "斯韦阿兰与约塔兰（斯德哥尔摩）",
     "country": "Sweden",
-    "owner": "sweden"
+    "owner": "sweden",
+    "en": "Svealand & Gotaland"
   },
   "norrland": {
     "label": "诺尔兰（松兹瓦尔）",
     "zh": "诺尔兰（松兹瓦尔）",
     "country": "Sweden",
-    "owner": "sweden"
+    "owner": "sweden",
+    "en": "Norrland"
   },
   "catalonia_aragon": {
     "label": "加泰罗尼亚、阿拉贡和瓦伦西亚（巴塞罗那）",
     "zh": "加泰罗尼亚、阿拉贡与巴伦西亚（巴塞罗那）",
     "country": "Spain",
-    "owner": "spain"
+    "owner": "spain",
+    "en": "Catalonia & Aragon"
   },
   "old_castile_leon": {
     "label": "旧卡斯蒂利亚和莱昂（布尔戈斯）",
     "zh": "旧卡斯蒂利亚与莱昂（布尔戈斯）",
     "country": "Spain",
-    "owner": "spain"
+    "owner": "spain",
+    "en": "Old Castile & Leon"
   },
   "new_castile_extremadura": {
     "label": "新卡斯蒂利亚和埃斯特雷马杜拉（马德里）",
     "zh": "新卡斯蒂利亚与埃斯特雷马杜拉（马德里）",
     "country": "Spain",
-    "owner": "spain"
+    "owner": "spain",
+    "en": "New Castile & Extremadura (Madrid)"
   },
   "andalusia_murcia": {
     "label": "安达卢西亚和穆尔西亚（塞维利亚）",
     "zh": "安达卢西亚与穆尔西亚（塞维利亚）",
     "country": "Spain",
-    "owner": "spain"
+    "owner": "spain",
+    "en": "Andalusia & Murcia"
   },
   "canary_islands": {
     "label": "加那利群岛",
     "zh": "加那利群岛",
     "country": "Spain",
-    "owner": "spain"
+    "owner": "spain",
+    "en": "Canary Islands"
   },
   "spanish_morocco": {
     "label": "里夫（得土安）",
     "zh": "里夫（得土安）",
     "country": "Spain",
-    "owner": "spain"
+    "owner": "spain",
+    "en": "Spanish Morocco (Ceuta)"
   },
   "northern_portugal": {
     "label": "米尼奥、特拉蒙特斯和贝拉（波尔图）",
     "zh": "米尼奥、后山与贝拉（波尔图）",
     "country": "Portugal",
-    "owner": "portugal"
+    "owner": "portugal",
+    "en": "Northern Portugal (Porto)"
   },
   "southern_portugal": {
     "label": "埃斯特雷马杜拉、阿连特茹和阿尔加维（里斯本）",
     "zh": "埃斯特雷马杜拉、阿连特茹与阿尔加维（里斯本）",
     "country": "Portugal",
-    "owner": "portugal"
+    "owner": "portugal",
+    "en": "Southern Portugal (Lisbon)"
   },
   "azores_madeira": {
     "label": "亚速尔群岛和马德拉群岛",
     "zh": "亚速尔与马德拉",
     "country": "Portugal",
-    "owner": "portugal"
+    "owner": "portugal",
+    "en": "Azores & Madeira"
   },
   "austria_styria_carniola": {
     "label": "奥地利与施蒂利亚（维也纳）",
     "zh": "奥地利与施蒂利亚（维也纳）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Austria & Styria (Vienna)"
   },
   "carniola_lower_styria": {
     "label": "卡尼奥拉与下施蒂利亚（卢布尔雅那）",
     "zh": "卡尼奥拉与下施蒂利亚（卢布尔雅那）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Carniola & Lower Styria"
   },
   "tyrol_vorarlberg": {
     "label": "蒂罗尔-福拉尔贝格 (因斯布鲁克)",
     "zh": "蒂罗尔-福拉尔贝格（因斯布鲁克）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Tyrol-Vorarlberg (Innsbruck)"
   },
   "dalmatia": {
     "label": "达尔马提亚 (扎拉)",
     "zh": "达尔马提亚（扎拉）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "croatia_slavonia": {
     "label": "克罗地亚-斯拉沃尼亚 (阿格拉姆)",
     "zh": "克罗地亚-斯拉沃尼亚（阿格拉姆）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "-"
   },
   "east_galicia": {
     "label": "东加利西亚 (伦贝格)",
     "zh": "东加利西亚（伦贝格）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "East Galicia (Lwow)"
   },
   "tarnopol": {
     "label": "塔尔诺波尔",
     "zh": "塔尔诺波尔",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Tarnopol"
   },
   "volhynia": {
     "label": "沃里尼亚",
     "zh": "沃里尼亚",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Volhynia"
   },
   "stanislau": {
     "label": "斯坦尼斯拉乌 (科洛梅亚)",
     "zh": "斯坦尼斯劳（科洛梅亚）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Stanislau (Kolomyia)"
   },
   "bukovina": {
     "label": "布科维纳 (切尔诺维茨)",
     "zh": "布科维纳（切尔诺维茨）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "bessarabia_north": {
     "label": "北比萨拉比亚 (贝尔齐)",
     "zh": "北比萨拉比亚（伯尔齐）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Northern Bessarabia (Beltzi)"
   },
   "moldavia": {
     "label": "摩尔达维亚 (雅西)",
     "zh": "摩尔达维亚（雅西）",
     "country": "Romania",
-    "owner": "romania"
+    "owner": "romania",
+    "en": ""
   },
   "bocche_di_cattaro": {
     "label": "科托尔湾 (卡塔罗)",
     "zh": "科托尔湾",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "cetinje": {
     "label": "采蒂涅 (波德戈里察)",
     "zh": "采蒂涅（波德戈里察）",
     "country": "Montenegro",
-    "owner": "montenegro"
+    "owner": "montenegro",
+    "en": ""
   },
   "transdanubia": {
     "label": "外多瑙河地区 (佩奇)",
     "zh": "外多瑙（佩奇）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "burgenland": {
     "label": "布尔根兰（艾森施塔特）",
     "zh": "布尔根兰（艾森施塔特）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Burgenland (Eisenstadt)"
   },
   "great_hungarian_plain": {
     "label": "匈牙利大平原 (布达佩斯)",
     "zh": "匈牙利大平原（布达佩斯）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "partium": {
     "label": "帕尔蒂乌姆（大瓦拉丁）",
     "zh": "帕尔蒂乌姆（大瓦拉丁）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Partium (Northern Great Plain)"
   },
   "upper_hungary": {
     "label": "上匈牙利 (普雷斯堡)",
     "zh": "上匈牙利（普雷斯堡）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "northern_hungary": {
     "label": "北匈牙利（米什科尔茨）",
     "zh": "北匈牙利（米什科尔茨）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Northern Hungary (Sopron)"
   },
   "kassa": {
     "label": "卡绍 (埃佩尔耶什)",
     "zh": "考绍（埃佩尔耶什）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "carpathian_ruthenia": {
     "label": "喀尔巴阡鲁塞尼亚 (乌日霍罗德)",
     "zh": "喀尔巴阡鲁塞尼亚（乌日哥罗德）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "szatmar_maramaros": {
     "label": "萨特马尔与马拉穆列什",
     "zh": "萨特马尔和马拉马罗什",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Szatmar & Maramaros"
   },
   "banat_bacska": {
     "label": "巴奇卡与西巴纳特（诺维萨德）",
     "zh": "巴奇卡与西巴纳特（诺维萨德）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Banat & Backa"
   },
   "banat_temesvar": {
     "label": "巴纳特（蒂米什瓦拉）",
     "zh": "巴纳特（蒂米什瓦拉）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Banat & Temesvar"
   },
   "krasso_szoreny": {
     "label": "克拉索-瑟雷尼 (卢戈日)",
     "zh": "克拉索-瑟雷尼（卢戈日）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "-"
   },
   "oltenia": {
     "label": "奥尔特尼亚 (克拉约瓦)",
     "zh": "奥尔特尼亚（克拉约瓦）",
     "country": "Romania",
-    "owner": "romania"
+    "owner": "romania",
+    "en": ""
   },
   "north_transylvania": {
     "label": "北特兰西瓦尼亚 (克卢日-纳波卡)",
     "zh": "北特兰西瓦尼亚（克卢日）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "-"
   },
   "szekely_land": {
     "label": "塞凯伊地 (特尔古穆列什)",
     "zh": "塞克勒地区（马罗什瓦萨尔海伊）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "burzenland": {
     "label": "布岑兰 (布拉索夫)",
     "zh": "布尔岑兰（克龙施塔特）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "wallachia": {
     "label": "瓦拉几亚 (布加勒斯特)",
     "zh": "瓦拉几亚（布加勒斯特）",
     "country": "Romania",
-    "owner": "romania"
+    "owner": "romania",
+    "en": ""
   },
   "hermannstadt_hunyad": {
     "label": "赫尔曼施塔特与胡尼亚德 (阿尔巴尤利亚)",
     "zh": "赫尔曼施塔特和胡尼奥德（卡尔斯堡）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "syrmia": {
     "label": "斯雷姆 (武科瓦尔)",
     "zh": "斯雷姆（武科瓦尔）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "belgrade": {
     "label": "贝尔格莱德",
     "zh": "贝尔格莱德",
     "country": "Serbia",
-    "owner": "serbia"
+    "owner": "serbia",
+    "en": "Belgrade"
   },
   "macva_valjevo": {
     "label": "马奇瓦与瓦列沃 (沙巴茨)",
     "zh": "马奇瓦和瓦列沃（沙巴茨）",
     "country": "Serbia",
-    "owner": "serbia"
+    "owner": "serbia",
+    "en": ""
   },
   "western_bosnia": {
     "label": "西波斯尼亚 (巴尼亚卢卡)",
     "zh": "西波斯尼亚（巴尼亚卢卡）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Western Bosnia"
   },
   "tuzla": {
     "label": "图兹拉 (兹沃尔尼克)",
     "zh": "图兹拉（兹沃尔尼克）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": ""
   },
   "sarajevo": {
     "label": "萨拉热窝",
     "zh": "萨拉热窝",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Sarajevo"
   },
   "herzegovina": {
     "label": "黑塞哥维那（莫斯塔尔）",
     "zh": "黑塞哥维那（莫斯塔尔）",
     "country": "Austria-Hungary",
-    "owner": "austro_hungarian_empire"
+    "owner": "austro_hungarian_empire",
+    "en": "Herzegovina"
   },
   "sumadija": {
     "label": "舒马迪亚（克拉古耶瓦茨）",
     "zh": "舒马迪亚（克拉古耶瓦茨）",
     "country": "Serbia",
-    "owner": "serbia"
+    "owner": "serbia",
+    "en": "Sumadija"
   },
   "pozarevac_timok": {
     "label": "波扎雷瓦茨与蒂莫克（扎耶查尔）",
     "zh": "波扎雷瓦茨和蒂莫克（扎耶查尔）",
     "country": "Serbia",
-    "owner": "serbia"
+    "owner": "serbia",
+    "en": "pozarevac_timok"
   },
   "danubian_bulgaria": {
     "label": "多瑙河保加利亚（鲁塞）",
     "zh": "多瑙河保加利亚（鲁塞）",
     "country": "Bulgaria",
-    "owner": "bulgaria"
+    "owner": "bulgaria",
+    "en": "Danubian Bulgaria"
   },
   "nis_vranje": {
     "label": "尼什与弗拉涅（莱斯科瓦茨）",
     "zh": "尼什和弗拉涅（莱斯科瓦茨）",
     "country": "Serbia",
-    "owner": "serbia"
+    "owner": "serbia",
+    "en": "Nis & Vranje"
   },
   "sofia": {
     "label": "索非亚",
     "zh": "索非亚",
     "country": "Bulgaria",
-    "owner": "bulgaria"
+    "owner": "bulgaria",
+    "en": "Sofia"
   },
   "uzice_raska": {
     "label": "乌日策与拉什卡（查查克）",
     "zh": "乌日采和拉什卡（恰恰克）",
     "country": "Serbia",
-    "owner": "serbia"
+    "owner": "serbia",
+    "en": "Uzice & Raska"
   },
   "kosovo": {
     "label": "科索沃（普里什蒂纳）",
     "zh": "科索沃（普里什蒂纳）",
     "country": "Serbia",
-    "owner": "serbia"
+    "owner": "serbia",
+    "en": "Kosovo"
   },
   "pljevlja_metohija": {
     "label": "普列夫利亚与梅托希亚（佩奇）",
     "zh": "普列夫利亚和梅托希亚（佩奇）",
     "country": "Montenegro",
-    "owner": "montenegro"
+    "owner": "montenegro",
+    "en": "Pljevlja & Metohija"
   },
   "uskub": {
     "label": "于斯屈普（斯科普里）",
     "zh": "斯科普里",
     "country": "Serbia",
-    "owner": "serbia"
+    "owner": "serbia",
+    "en": "Uskub (Skopje)"
   },
   "monastir": {
     "label": "莫纳斯蒂尔（比托拉）",
     "zh": "莫纳斯提尔（比托拉）",
     "country": "Serbia",
-    "owner": "serbia"
+    "owner": "serbia",
+    "en": "Monastir (Bitola)"
   },
   "stip": {
     "label": "什蒂普（韦莱斯）",
     "zh": "什蒂普（韦莱斯）",
     "country": "Serbia",
-    "owner": "serbia"
+    "owner": "serbia",
+    "en": "Stip"
   },
   "gevgelija": {
     "label": "盖夫盖利亚（卡瓦达尔齐）",
     "zh": "盖夫盖利亚（卡瓦达尔齐）",
     "country": "Serbia",
-    "owner": "serbia"
+    "owner": "serbia",
+    "en": "Gevgelija"
   },
   "strumica": {
     "label": "斯特鲁米察",
     "zh": "斯特鲁米察",
     "country": "Bulgaria",
-    "owner": "bulgaria"
+    "owner": "bulgaria",
+    "en": "Strumica"
   },
   "eastern_rumelia_thrace": {
     "label": "东鲁米利亚（普罗夫迪夫）",
     "zh": "东鲁米利亚（普罗夫迪夫）",
     "country": "Bulgaria",
-    "owner": "bulgaria"
+    "owner": "bulgaria",
+    "en": "Eastern Rumelia & Thrace"
   },
   "western_thrace": {
     "label": "西色雷斯（德德阿加奇）",
     "zh": "西色雷斯（德德阿加奇）",
     "country": "Bulgaria",
-    "owner": "bulgaria"
+    "owner": "bulgaria",
+    "en": "Western Thrace"
   },
   "vilayet_adrianople": {
     "label": "阿德里安堡（埃迪尔内）",
     "zh": "阿德里安堡（埃迪尔内）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Adrianople (Edirne)"
   },
   "kavala": {
     "label": "卡瓦拉（兹拉马）",
     "zh": "卡瓦拉（德拉马）",
     "country": "Greece",
-    "owner": "greece"
+    "owner": "greece",
+    "en": "Kavala"
   },
   "scutari": {
     "label": "斯库台",
     "zh": "斯库台",
     "country": "Albania",
-    "owner": "albania"
+    "owner": "albania",
+    "en": "Scutari (Shkodra)"
   },
   "durazzo_valona": {
     "label": "都拉斯与发罗拉（地拉那）",
     "zh": "都拉斯和发罗拉（地拉那）",
     "country": "Albania",
-    "owner": "albania"
+    "owner": "albania",
+    "en": "Durazzo & Valona"
   },
   "northern_epirus": {
     "label": "北伊庇鲁斯（吉诺卡斯特）",
     "zh": "北伊庇鲁斯（吉罗卡斯特）",
     "country": "Northern Epirus",
-    "owner": "northern_epirus"
+    "owner": "northern_epirus",
+    "en": "Northern Epirus"
   },
   "thessaly_epirus": {
     "label": "色萨利与伊庇鲁斯（拉里萨）",
     "zh": "色萨利和伊庇鲁斯（拉里萨）",
     "country": "Greece",
-    "owner": "greece"
+    "owner": "greece",
+    "en": "Thessaly & Epirus"
   },
   "western_macedonia": {
     "label": "西马其顿（弗洛里纳）",
     "zh": "西马其顿（弗洛里纳）",
     "country": "Greece",
-    "owner": "greece"
+    "owner": "greece",
+    "en": "Western Macedonia"
   },
   "salonika": {
     "label": "萨洛尼卡",
     "zh": "萨洛尼卡",
     "country": "Greece",
-    "owner": "greece"
+    "owner": "greece",
+    "en": "Salonika"
   },
   "central_greece_peloponnese": {
     "label": "希腊中部与伯罗奔尼撒（雅典）",
     "zh": "希腊中部和伯罗奔尼撒（雅典）",
     "country": "Greece",
-    "owner": "greece"
+    "owner": "greece",
+    "en": "Central Greece & Peloponnese"
   },
   "ionian_islands": {
     "label": "伊奥尼亚群岛（科孚）",
     "zh": "伊奥尼亚群岛（科孚）",
     "country": "Greece",
-    "owner": "greece"
+    "owner": "greece",
+    "en": "Ionian Islands"
   },
   "crete_aegean_islands": {
     "label": "克里特与爱琴海诸岛",
     "zh": "克里特和爱琴海群岛",
     "country": "Greece",
-    "owner": "greece"
+    "owner": "greece",
+    "en": "Crete & Aegean Islands"
   },
   "dodecanese": {
     "label": "十二群岛（罗得岛）",
     "zh": "多德卡尼斯（罗得岛）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "Dodecanese (Rhodes)"
   },
   "dobruja": {
     "label": "多布罗加（康斯坦察）",
     "zh": "多布罗加（康斯坦察）",
     "country": "Romania",
-    "owner": "romania"
+    "owner": "romania",
+    "en": "Dobruja"
   },
   "south_dobruja": {
     "label": "南多布罗加（锡利斯特拉）",
     "zh": "南多布罗加（锡利斯特拉）",
     "country": "Romania",
-    "owner": "romania"
+    "owner": "romania",
+    "en": "South Dobruja"
   },
   "southern_finland": {
     "label": "芬兰南部（赫尔辛福斯）",
     "zh": "南芬兰（赫尔辛福斯）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Southern Finland (Helsinki)"
   },
   "st_petersburg": {
     "label": "圣彼得堡",
     "zh": "圣彼得堡",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Leningrad"
   },
   "russian_north": {
     "label": "俄罗斯北方（阿尔汉格尔斯克）",
     "zh": "俄罗斯北部（阿尔汉格尔斯克）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Russian North (Archangel)"
   },
   "northern_finland": {
     "label": "芬兰北部（奥卢）",
     "zh": "北芬兰（奥卢）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Northern Finland (Oulu)"
   },
   "estland": {
     "label": "爱沙尼亚（塔林）",
     "zh": "爱斯特兰（雷瓦尔）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Estonia (Tallinn)"
   },
   "osel": {
     "label": "萨雷马岛",
     "zh": "厄塞尔岛",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Saaremaa Island"
   },
   "livonia": {
     "label": "利沃尼亚（塔尔图）",
     "zh": "利沃尼亚（多尔帕特）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Livonia (Tartu)"
   },
   "southern_livonia": {
     "label": "南利沃尼亚（文登）",
     "zh": "南利沃尼亚（文登）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Southern Livonia (Windau)"
   },
   "riga": {
     "label": "里加",
     "zh": "里加",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Riga"
   },
   "dvinsk": {
     "label": "陶格夫匹尔斯（拉特加尔）",
     "zh": "德文斯克（拉特加尔）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Dvinsk (Latgale)"
   },
   "courland_mitau": {
     "label": "库尔兰（叶尔加瓦）",
     "zh": "库尔兰（米陶）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Courland (Mitau)"
   },
   "memel": {
     "label": "梅梅尔",
     "zh": "梅梅尔",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Memel"
   },
   "kovno": {
     "label": "考纳斯（希奥利艾）",
     "zh": "科夫诺（沙夫利）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Kovno (Siauliai)"
   },
   "vilna": {
     "label": "维尔纽斯",
     "zh": "维尔纳",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Vilnius"
   },
   "vilna_lithuanian": {
     "label": "维尔科米尔（乌克梅尔盖）",
     "zh": "维尔科米尔（乌克梅尔盖）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Vilkmerge (Ukmerge)"
   },
   "mariampol": {
     "label": "马里扬泊列",
     "zh": "马里扬波尔",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Mariampol"
   },
   "grodno": {
     "label": "格罗德诺",
     "zh": "格罗德诺",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Grodno"
   },
   "brest_litovsk": {
     "label": "布列斯特-立托夫斯克",
     "zh": "布列斯特-立托夫斯克",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Brest-Litovsk"
   },
   "minsk": {
     "label": "明斯克",
     "zh": "明斯克",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Minsk"
   },
   "nesvizh_stolbtsy": {
     "label": "涅斯维日与斯托尔布齐",
     "zh": "涅斯维日与斯托尔布齐",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Nesvizh & Stolbtsy"
   },
   "vitebsk": {
     "label": "维捷布斯克",
     "zh": "维捷布斯克",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Vitebsk"
   },
   "disna_braslaw": {
     "label": "布拉斯拉夫与格卢博科耶",
     "zh": "布拉斯拉夫与格卢博科耶",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Braslaw & Glubokoye"
   },
   "mogilev": {
     "label": "莫吉廖夫（戈梅利）",
     "zh": "莫吉廖夫（戈梅利）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Mogilev (Gomel)"
   },
   "kiev": {
     "label": "基辅（日托米尔）",
     "zh": "基辅（日托米尔）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Kiev (Zhytomyr)"
   },
   "podolia": {
     "label": "波多利亚（卡缅涅茨-波多利斯基）",
     "zh": "波多利亚（卡缅涅茨-波多利斯基）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Podolia (Kamenets-Podolsky)"
   },
   "little_russia": {
     "label": "小俄罗斯（哈尔科夫）",
     "zh": "小俄罗斯（哈尔科夫）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Little Russia (Kharkov)"
   },
   "yekaterinoslav": {
     "label": "叶卡捷琳诺斯拉夫（顿涅茨盆地）",
     "zh": "叶卡捷琳诺斯拉夫（顿涅茨盆地）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Yekaterinoslav (Donbas)"
   },
   "kherson": {
     "label": "赫尔松（敖德萨）",
     "zh": "赫尔松（敖德萨）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Kherson (Odessa)"
   },
   "bessarabia_central": {
     "label": "比萨拉比亚（基希讷乌）",
     "zh": "比萨拉比亚（基希讷乌）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Bessarabia (Kishinev)"
   },
   "taurida": {
     "label": "塔夫里达（克里米亚）",
     "zh": "塔夫利达（克里米亚）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Taurida (Crimea)"
   },
   "pskov": {
     "label": "普斯科夫",
     "zh": "普斯科夫",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Pskov"
   },
   "smolensk_orel": {
     "label": "斯摩棱斯克与奥廖尔（布良斯克）",
     "zh": "斯摩棱斯克与奥廖尔（布良斯克）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Smolensk & Orel (Bryansk)"
   },
   "kursk_voronezh": {
     "label": "库尔斯克与沃罗涅日",
     "zh": "库尔斯克与沃罗涅日",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Kursk & Voronezh"
   },
   "moscow": {
     "label": "莫斯科",
     "zh": "莫斯科",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Moscow"
   },
   "upper_volga": {
     "label": "伏尔加河上游（下诺夫哥罗德）",
     "zh": "伏尔加河上游（下诺夫哥罗德）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Upper Volga (Gorky)"
   },
   "middle_volga": {
     "label": "伏尔加河中游（喀山）",
     "zh": "伏尔加河中游（喀山）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Middle Volga (Kazan)"
   },
   "lower_volga": {
     "label": "伏尔加河下游（察里津）",
     "zh": "伏尔加河下游（察里津）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Lower Volga (Stalingrad)"
   },
   "urals": {
     "label": "乌拉尔（彼尔姆–奥伦堡）",
     "zh": "乌拉尔（彼尔姆—奥伦堡）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Urals (Perm-Orenburg)"
   },
   "don_host": {
     "label": "顿河领地 (新切尔卡斯克)",
     "zh": "顿河州（新切尔卡斯克）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Don Host (Novocherkassk)"
   },
   "kuban": {
     "label": "库班与斯塔夫罗波尔 (叶卡捷琳诺达尔)",
     "zh": "库班与斯塔夫罗波尔（叶卡捷琳诺达尔）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Kuban & Stavropol (Yekaterinodar)"
   },
   "terek": {
     "label": "捷列克 (弗拉季高加索)",
     "zh": "捷列克（弗拉季高加索）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Terek (Vladikavkaz)"
   },
   "dagestan": {
     "label": "达吉斯坦 (彼得罗夫斯克)",
     "zh": "达吉斯坦（彼得罗夫斯克）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Dagestan (Petrovsk)"
   },
   "kutais": {
     "label": "库塔伊西 (苏呼米)",
     "zh": "库塔伊西（苏呼姆）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Kutaisi (Sukhumi)"
   },
   "batum": {
     "label": "巴统 (阿尔特温)",
     "zh": "巴统（阿尔特温）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Batum (Artvin)"
   },
   "vilayet_trebizond": {
     "label": "特拉比松",
     "zh": "特拉布宗",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Trebizond (Trabzon)"
   },
   "tiflis": {
     "label": "第比利斯 (阿哈尔齐赫)",
     "zh": "梯弗利斯（阿哈尔齐赫）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Tiflis (Akhaltsikhe)"
   },
   "kars_oblast": {
     "label": "卡尔斯",
     "zh": "卡尔斯",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Kars Oblast"
   },
   "erivan": {
     "label": "埃里温与纳希切万 (亚历山德罗波尔)",
     "zh": "埃里温与纳希切万（亚历山德罗波尔）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Erivan & Nakhichevan (Alexandropol)"
   },
   "elisabethpol": {
     "label": "伊丽莎白波尔与卡拉巴赫 (占贾)",
     "zh": "伊丽莎白波尔与卡拉巴赫（甘贾）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Elisabethpol & Karabakh (Ganja)"
   },
   "baku": {
     "label": "巴库 (沙马基-连科兰)",
     "zh": "巴库（舍马哈—连科兰）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Baku (Shamakhi-Lenkoran)"
   },
   "turkestan": {
     "label": "突厥斯坦 (塔什干)",
     "zh": "突厥斯坦（塔什干）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Turkestan (Tashkent)"
   },
   "transcaspia": {
     "label": "外里海 (阿什哈巴德)",
     "zh": "外里海（阿什哈巴德）",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Transcaspia (Ashkhabad)"
   },
   "khiva": {
     "label": "希瓦",
     "zh": "希瓦",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Khiva"
   },
   "bukhara": {
     "label": "布哈拉",
     "zh": "布哈拉",
     "country": "Russian Empire",
-    "owner": "russia"
+    "owner": "russia",
+    "en": "Bukhara"
   },
   "persian_azerbaijan": {
     "label": "阿塞拜疆 (大不里士-乌尔米耶)",
     "zh": "阿塞拜疆（大不里士—乌尔米耶）",
     "country": "Persia",
-    "owner": "persia"
+    "owner": "persia",
+    "en": "-"
   },
   "gilan": {
     "label": "吉兰与马赞德兰 (拉什特)",
     "zh": "吉兰与马赞德兰（拉什特）",
     "country": "Persia",
-    "owner": "persia"
+    "owner": "persia",
+    "en": ""
   },
   "tehran": {
     "label": "德黑兰 (加兹温)",
     "zh": "德黑兰（加兹温）",
     "country": "Persia",
-    "owner": "persia"
+    "owner": "persia",
+    "en": ""
   },
   "hamadan": {
     "label": "哈马丹与克尔曼沙赫",
     "zh": "哈马丹与克尔曼沙阿",
     "country": "Persia",
-    "owner": "persia"
+    "owner": "persia",
+    "en": "Hamadan"
   },
   "arabistan": {
     "label": "阿拉伯斯坦 (穆罕默拉)",
     "zh": "阿拉伯斯坦（穆罕默拉）",
     "country": "Persia",
-    "owner": "persia"
+    "owner": "persia",
+    "en": ""
   },
   "isfahan": {
     "label": "伊斯法罕与法尔斯 (设拉子)",
     "zh": "伊斯法罕与法尔斯（设拉子）",
     "country": "Persia",
-    "owner": "persia"
+    "owner": "persia",
+    "en": ""
   },
   "khorasan": {
     "label": "呼罗珊与克尔曼 (马什哈德)",
     "zh": "呼罗珊与克尔曼（马什哈德）",
     "country": "Persia",
-    "owner": "persia"
+    "owner": "persia",
+    "en": ""
   },
   "kabul": {
     "label": "喀布尔与阿富汗突厥斯坦",
     "zh": "喀布尔与阿富汗突厥斯坦",
     "country": "Afghanistan",
-    "owner": "afghanistan"
+    "owner": "afghanistan",
+    "en": "Kabul"
   },
   "herat": {
     "label": "赫拉特与坎大哈",
     "zh": "赫拉特与坎大哈",
     "country": "Afghanistan",
-    "owner": "afghanistan"
+    "owner": "afghanistan",
+    "en": "Herat"
   },
   "constantinople": {
     "label": "君士坦丁堡",
     "zh": "君士坦丁堡",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Constantinople (Istanbul)"
   },
   "gallipoli": {
     "label": "加里波利",
     "zh": "加里波利",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Gallipoli"
   },
   "sanjak_biga": {
     "label": "比加 (达达尼尔)",
     "zh": "比加（达达尼尔）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "imbros_tenedos": {
     "label": "因布罗斯岛与特内多斯岛",
     "zh": "因布罗斯与特内多斯",
     "country": "Greece",
-    "owner": "greece"
+    "owner": "greece",
+    "en": "imbros_tenedos"
   },
   "hudavendigar_aydin": {
     "label": "许达文迪加尔与艾登 (士麦那)",
     "zh": "胡达文迪加尔与艾登（士麦那）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "central_anatolia": {
     "label": "安纳托利亚中部 (安卡拉)",
     "zh": "中安纳托利亚（安卡拉）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "erzurum_bayazid": {
     "label": "埃尔祖鲁姆 (巴亚泽特)",
     "zh": "埃尔祖鲁姆（巴耶济德）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "vilayet_van": {
     "label": "凡",
     "zh": "凡城",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Van Vilayet"
   },
   "vilayet_bitlis": {
     "label": "比特利斯 (穆什)",
     "zh": "比特利斯（穆什）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "diyarbekir_harput": {
     "label": "迪亚巴克尔与哈尔普特",
     "zh": "迪亚巴克尔与哈尔普特",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Diyarbekir & Harput"
   },
   "vilayet_adana": {
     "label": "阿达纳",
     "zh": "阿达纳",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Adana Vilayet"
   },
   "aleppo_zor": {
     "label": "阿勒颇与代尔祖尔（阿勒颇）",
     "zh": "阿勒颇与代尔祖尔（阿勒颇）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Aleppo & Zor"
   },
   "urfa_aintab": {
     "label": "乌尔法与安泰普（马拉什）",
     "zh": "乌尔法与安泰普（马拉什）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Urfa & Aintab"
   },
   "vilayet_damascus": {
     "label": "大马士革",
     "zh": "大马士革",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Damascus Vilayet"
   },
   "hauran_kerak": {
     "label": "豪兰与卡拉克 (马安)",
     "zh": "豪兰与卡拉克（马安）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "beirut_mount_lebanon": {
     "label": "贝鲁特 (黎巴嫩山)",
     "zh": "贝鲁特（黎巴嫩山）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "latakia": {
     "label": "拉塔基亚（塔尔图斯）",
     "zh": "拉塔基亚（塔尔图斯）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Latakia"
   },
   "sanjak_acre": {
     "label": "阿卡 (加利利)",
     "zh": "阿卡（加利利）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "sanjak_nablus": {
     "label": "纳布卢斯",
     "zh": "纳布卢斯",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Nablus Sanjak"
   },
   "mutasarrifate_jerusalem": {
     "label": "耶路撒冷 (雅法)",
     "zh": "耶路撒冷（雅法）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "gaza_beersheba": {
     "label": "加沙 (贝尔谢巴)",
     "zh": "加沙（贝尔谢巴）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "mosul_kirkuk": {
     "label": "摩苏尔 (基尔库克)",
     "zh": "摩苏尔（基尔库克）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "vilayet_baghdad": {
     "label": "巴格达",
     "zh": "巴格达",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Baghdad Vilayet"
   },
   "dulaim_hillah": {
     "label": "杜莱姆与希拉 (卡尔巴拉)",
     "zh": "杜莱姆与希拉（卡尔巴拉）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "kut_al_amara": {
     "label": "库特阿马拉",
     "zh": "库特",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Kut-al-Amara"
   },
   "basra_amara": {
     "label": "巴士拉 (阿马拉)",
     "zh": "巴士拉（阿马拉）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "sanjak_muntafiq": {
     "label": "蒙塔菲克 (纳西里耶)",
     "zh": "蒙塔菲克（纳西里耶）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "hejaz": {
     "label": "汉志 (麦加与麦地那)",
     "zh": "汉志（麦加、麦地那）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "yemen_asir": {
     "label": "也门与阿西尔 (萨那)",
     "zh": "也门与阿西尔（萨那）",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": ""
   },
   "idrisid_asir": {
     "label": "萨比亚 (吉赞)",
     "zh": "萨比亚（吉赞）",
     "country": "Idrisid Emirate of Asir",
-    "owner": "idrisid_asir"
+    "owner": "idrisid_asir",
+    "en": ""
   },
   "jabal_shammar": {
     "label": "杰贝勒沙马尔 (哈伊勒)",
     "zh": "沙马尔山（哈伊勒）",
     "country": "Emirate of Jabal Shammar",
-    "owner": "jabal_shammar"
+    "owner": "jabal_shammar",
+    "en": ""
   },
   "nejd_hasa": {
     "label": "内志与哈萨 (利雅得)",
     "zh": "内志与哈萨（利雅得）",
     "country": "Emirate of Nejd and Hasa",
-    "owner": "arabia_nejd"
+    "owner": "arabia_nejd",
+    "en": ""
   },
   "kuwait": {
     "label": "科威特",
     "zh": "科威特",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Kuwait"
   },
   "bahrain": {
     "label": "巴林",
     "zh": "巴林",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Bahrain"
   },
   "qatar": {
     "label": "卡塔尔",
     "zh": "卡塔尔",
     "country": "Ottoman Empire",
-    "owner": "ottoman_empire"
+    "owner": "ottoman_empire",
+    "en": "Qatar"
   },
   "trucial_coast": {
     "label": "休战海岸",
     "zh": "特鲁西尔海岸",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Trucial Coast"
   },
   "muscat": {
     "label": "马斯喀特 (佐法尔)",
     "zh": "马斯喀特（佐法尔）",
     "country": "Muscat and Oman",
-    "owner": "oman"
+    "owner": "oman",
+    "en": ""
   },
   "inner_oman": {
     "label": "绿山 (尼兹瓦)",
     "zh": "绿山（尼兹瓦）",
     "country": "Imamate of Oman",
-    "owner": "oman_imamate"
+    "owner": "oman_imamate",
+    "en": ""
   },
   "aden_hadhramaut": {
     "label": "亚丁与哈德拉毛",
     "zh": "亚丁与哈德拉毛",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Aden & Hadhramaut"
   },
   "egypt": {
     "label": "埃及 (开罗)",
     "zh": "埃及（开罗）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": ""
   },
   "suez_canal": {
     "label": "苏伊士运河 (伊斯梅利亚)",
     "zh": "苏伊士运河（伊斯梅利亚）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": ""
   },
   "sinai": {
     "label": "西奈",
     "zh": "西奈",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Sinai"
   },
   "anglo_egyptian_sudan": {
     "label": "英埃苏丹（喀土穆）",
     "zh": "英埃苏丹（喀土穆）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "anglo_egyptian_sudan"
   },
   "darfur": {
     "label": "达尔富尔（法希尔）",
     "zh": "达尔富尔（法希尔）",
     "country": "Sultanate of Darfur",
-    "owner": "darfur"
+    "owner": "darfur",
+    "en": "darfur"
   },
   "cyrenaican_interior": {
     "label": "昔兰尼加内陆（库夫拉、贾卢）",
     "zh": "昔兰尼加内陆（库夫拉、贾卢）",
     "country": "Senussi Order",
-    "owner": "senussi"
+    "owner": "senussi",
+    "en": "cyrenaican_interior"
   },
   "tripolitania_cyrenaica": {
     "label": "的黎波里塔尼亚和昔兰尼加（的黎波里）",
     "zh": "的黎波里塔尼亚与昔兰尼加（的黎波里）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "Tripolitania & Cyrenaica"
   },
   "tunisia": {
     "label": "突尼斯",
     "zh": "突尼斯",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Tunisia (Tunis)"
   },
   "algeria": {
     "label": "阿尔及利亚（阿尔及尔）",
     "zh": "阿尔及利亚（阿尔及尔）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Algeria (Algiers)"
   },
   "morocco": {
     "label": "摩洛哥（拉巴特）",
     "zh": "摩洛哥（拉巴特）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Morocco (Casablanca)"
   },
   "rio_de_oro_ifni": {
     "label": "西属撒哈拉和伊夫尼",
     "zh": "里奥德奥罗与伊夫尼",
     "country": "Spain",
-    "owner": "spain"
+    "owner": "spain",
+    "en": "rio_de_oro_ifni"
   },
   "cyprus": {
     "label": "塞浦路斯",
     "zh": "塞浦路斯",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Cyprus"
   },
   "french_west_africa_coast": {
     "label": "法属西非沿海地区（达喀尔）",
     "zh": "法属西非沿海（达喀尔）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "french_west_africa_coast"
   },
   "gambia_colony": {
     "label": "冈比亚（巴瑟斯特）",
     "zh": "冈比亚（巴瑟斯特）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "gambia_colony"
   },
   "portuguese_guinea_cape_verde": {
     "label": "葡属几内亚和佛得角（博拉马）",
     "zh": "葡属几内亚和佛得角（博拉马）",
     "country": "Portugal",
-    "owner": "portugal"
+    "owner": "portugal",
+    "en": "portuguese_guinea_cape_verde"
   },
   "sierra_leone": {
     "label": "塞拉利昂（弗里敦）",
     "zh": "塞拉利昂（弗里敦）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "sierra_leone"
   },
   "liberia_republic": {
     "label": "利比里亚（蒙罗维亚）",
     "zh": "利比里亚（蒙罗维亚）",
     "country": "Liberia",
-    "owner": "liberia"
+    "owner": "liberia",
+    "en": "liberia_republic"
   },
   "gold_coast": {
     "label": "黄金海岸（阿克拉）",
     "zh": "黄金海岸（阿克拉）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "gold_coast"
   },
   "togoland": {
     "label": "多哥兰（洛美）",
     "zh": "多哥兰（洛美）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "togoland"
   },
   "western_togoland": {
     "label": "西多哥兰（霍城）",
     "zh": "西多哥兰（霍城）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "western_togoland"
   },
   "dahomey": {
     "label": "达荷美（波多诺伏）",
     "zh": "达荷美（波多诺伏）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "dahomey"
   },
   "upper_senegal_niger": {
     "label": "上塞内加尔和尼日尔（巴马科）",
     "zh": "上塞内加尔和尼日尔（巴马科）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "upper_senegal_niger"
   },
   "southern_nigeria": {
     "label": "尼日利亚南部行省（拉各斯）",
     "zh": "尼日利亚南方省（拉各斯）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "southern_nigeria"
   },
   "northern_nigeria": {
     "label": "尼日利亚北部行省（卡诺）",
     "zh": "尼日利亚北方省（卡诺）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "northern_nigeria"
   },
   "neukamerun": {
     "label": "新喀麦隆（诺拉）",
     "zh": "新喀麦隆（诺拉）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Neukamerun"
   },
   "kamerun": {
     "label": "喀麦隆（杜阿拉）",
     "zh": "喀麦隆（杜阿拉）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Kamerun"
   },
   "western_kamerun": {
     "label": "西喀麦隆（布埃亚）",
     "zh": "西喀麦隆（布埃亚）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "western_kamerun"
   },
   "ubangi_shari_chad": {
     "label": "乌班吉-沙里-乍得（班吉）",
     "zh": "乌班吉沙里-乍得（班吉）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "- -"
   },
   "eritrea_colony": {
     "label": "厄立特里亚（阿斯马拉）",
     "zh": "厄立特里亚（阿斯马拉）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": "eritrea_colony"
   },
   "somali_coast_djibouti": {
     "label": "法属索马里（吉布提）",
     "zh": "法属索马里（吉布提）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "somali_coast_djibouti"
   },
   "british_somaliland": {
     "label": "英属索马里（柏培拉）",
     "zh": "索马里兰（柏培拉）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "british_somaliland"
   },
   "dervish_state_taleh": {
     "label": "德尔维希国 (塔勒)",
     "zh": "德尔维希国（塔莱赫）",
     "country": "Dervish State",
-    "owner": "dervish_state"
+    "owner": "dervish_state",
+    "en": ""
   },
   "italian_somaliland": {
     "label": "意属索马里 (摩加迪沙)",
     "zh": "意属索马里（摩加迪沙）",
     "country": "Kingdom of Italy",
-    "owner": "italy"
+    "owner": "italy",
+    "en": ""
   },
   "british_east_africa": {
     "label": "英属东非及桑给巴尔 (内罗毕)",
     "zh": "英属东非和桑给巴尔（内罗毕）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": ""
   },
   "abyssinia": {
     "label": "阿比西尼亚 (亚的斯亚贝巴)",
     "zh": "阿比西尼亚（亚的斯亚贝巴）",
     "country": "Abyssinia",
-    "owner": "abyssinia"
+    "owner": "abyssinia",
+    "en": ""
   },
   "uganda_protectorate": {
     "label": "乌干达 (恩德培)",
     "zh": "乌干达（恩德培）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": ""
   },
   "spanish_guinea": {
     "label": "西属几内亚 (费尔南多波)",
     "zh": "西属几内亚（费尔南多波）",
     "country": "Spain",
-    "owner": "spain"
+    "owner": "spain",
+    "en": ""
   },
   "nwfp_baluchistan": {
     "label": "西北边境省与俾路支省 (白沙瓦)",
     "zh": "西北边境省和俾路支（白沙瓦）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": ""
   },
   "bombay_presidency": {
     "label": "孟买管辖区 (孟买)",
     "zh": "孟买管辖区（孟买）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": ""
   },
   "us_northeast": {
     "label": "新英格兰与中大西洋地区 (纽约)",
     "zh": "新英格兰与中大西洋（纽约）",
     "country": "United States",
-    "owner": "united_states"
+    "owner": "united_states",
+    "en": ""
   },
   "us_south_atlantic": {
     "label": "南大西洋各州 (华盛顿哥伦比亚特区)",
     "zh": "南大西洋诸州（华盛顿特区）",
     "country": "United States",
-    "owner": "united_states"
+    "owner": "united_states",
+    "en": ""
   },
   "puerto_rico": {
     "label": "波多黎各",
     "zh": "波多黎各",
     "country": "United States",
-    "owner": "united_states"
+    "owner": "united_states",
+    "en": "Puerto Rico"
   },
   "guantanamo_bay": {
     "label": "关塔那摩湾",
     "zh": "关塔那摩湾",
     "country": "United States",
-    "owner": "united_states"
+    "owner": "united_states",
+    "en": "Guantanamo Bay"
   },
   "panama_canal_zone": {
     "label": "巴拿马运河区",
     "zh": "巴拿马运河区",
     "country": "United States",
-    "owner": "united_states"
+    "owner": "united_states",
+    "en": "Panama Canal Zone"
   },
   "quebec_maritimes": {
     "label": "魁北克与海洋省份 (蒙特利尔)",
     "zh": "魁北克与沿海诸省（蒙特利尔）",
     "country": "Canada",
-    "owner": "canada"
+    "owner": "canada",
+    "en": ""
   },
   "newfoundland": {
     "label": "纽芬兰与拉布拉多 (圣约翰斯)",
     "zh": "纽芬兰与拉布拉多（圣约翰斯）",
     "country": "Newfoundland",
-    "owner": "newfoundland"
+    "owner": "newfoundland",
+    "en": "Newfoundland"
   },
   "saint_pierre_miquelon": {
     "label": "圣皮埃尔和密克隆",
     "zh": "圣皮埃尔和密克隆",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Saint-Pierre & Miquelon"
   },
   "cuba": {
     "label": "古巴",
     "zh": "古巴",
     "country": "Cuba",
-    "owner": "cuba"
+    "owner": "cuba",
+    "en": "Cuba (Havana)"
   },
   "haiti": {
     "label": "海地",
     "zh": "海地",
     "country": "Haiti",
-    "owner": "haiti"
+    "owner": "haiti",
+    "en": "Haiti"
   },
   "santo_domingo": {
     "label": "圣多明各",
     "zh": "圣多明各",
     "country": "Dominican Republic",
-    "owner": "dominican_republic"
+    "owner": "dominican_republic",
+    "en": "Dominican Republic"
   },
   "danish_west_indies": {
     "label": "丹属西印度群岛 (圣托马斯)",
     "zh": "丹属西印度群岛（圣托马斯）",
     "country": "Denmark",
-    "owner": "denmark"
+    "owner": "denmark",
+    "en": ""
   },
   "british_west_indies": {
     "label": "英属西印度群岛及百慕大 (金斯顿)",
     "zh": "英属西印度群岛与百慕大（金斯敦）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": ""
   },
   "guadeloupe_martinique": {
     "label": "瓜德罗普和马提尼克",
     "zh": "瓜德罗普与马提尼克",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Guadeloupe & Martinique"
   },
   "curacao": {
     "label": "库拉索",
     "zh": "库拉索",
     "country": "Netherlands",
-    "owner": "netherlands"
+    "owner": "netherlands",
+    "en": "Curacao"
   },
   "colombia": {
     "label": "哥伦比亚 (波哥大)",
     "zh": "哥伦比亚（波哥大）",
     "country": "Colombia",
-    "owner": "colombia"
+    "owner": "colombia",
+    "en": "Colombia (Bogota)"
   },
   "venezuela": {
     "label": "委内瑞拉 (加拉加斯)",
     "zh": "委内瑞拉（加拉加斯）",
     "country": "Venezuela",
-    "owner": "venezuela"
+    "owner": "venezuela",
+    "en": "Venezuela (Caracas)"
   },
   "british_guiana": {
     "label": "英属圭亚那",
     "zh": "英属圭亚那",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "British Guiana"
   },
   "surinam": {
     "label": "苏里南",
     "zh": "苏里南",
     "country": "Netherlands",
-    "owner": "netherlands"
+    "owner": "netherlands",
+    "en": "Suriname"
   },
   "french_guiana": {
     "label": "法属圭亚那",
     "zh": "法属圭亚那",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "French Guiana"
   },
   "danish_north_atlantic": {
     "label": "冰岛、法罗群岛和格陵兰 (雷克雅未克)",
     "zh": "冰岛、法罗与格陵兰（雷克雅未克）",
     "country": "Denmark",
-    "owner": "denmark"
+    "owner": "denmark",
+    "en": ""
   },
   "spitsbergen": {
     "label": "斯匹次卑尔根",
     "zh": "斯匹次卑尔根",
     "country": "",
-    "owner": "neutral"
+    "owner": "neutral",
+    "en": "Spitsbergen (Svalbard)"
   },
   "gabon_middle_congo": {
     "label": "加蓬与中刚果（布拉柴维尔）",
     "zh": "加蓬和中刚果（布拉柴维尔）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Gabon & Middle Congo"
   },
   "belgian_congo": {
     "label": "比属刚果（博马）",
     "zh": "比属刚果（博马）",
     "country": "Belgium",
-    "owner": "belgium"
+    "owner": "belgium",
+    "en": "Belgian Congo (Leopoldville)"
   },
   "angola": {
     "label": "安哥拉与圣多美（罗安达）",
     "zh": "安哥拉和圣多美（罗安达）",
     "country": "Portugal",
-    "owner": "portugal"
+    "owner": "portugal",
+    "en": "Angola (Luanda)"
   },
   "gea_dar_es_salaam": {
     "label": "达累斯萨拉姆（莫罗戈罗）",
     "zh": "达累斯萨拉姆（莫罗戈罗）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "German East Africa (Dar es Salaam)"
   },
   "tanga_moshi": {
     "label": "坦加与莫希（乞力马扎罗）",
     "zh": "坦噶和莫希（乞力马扎罗）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Tanga & Moshi"
   },
   "tabora_mwanza": {
     "label": "塔波拉与姆万扎",
     "zh": "塔波拉和姆万扎",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Tabora & Mwanza"
   },
   "ruanda_urundi_ujiji": {
     "label": "卢安达-乌隆迪与乌吉吉",
     "zh": "卢旺达-乌隆迪和乌吉吉",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "-"
   },
   "lindi_iringa": {
     "label": "林迪与伊林加（松盖阿）",
     "zh": "林迪和伊林加（松盖阿）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Lindi & Iringa"
   },
   "rhodesia_nyasaland": {
     "label": "罗得西亚与尼亚萨兰（索尔兹伯里）",
     "zh": "罗得西亚和尼亚萨兰（索尔兹伯里）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Rhodesia & Nyasaland"
   },
   "mozambique": {
     "label": "莫桑比克（洛伦索马贵斯）",
     "zh": "莫桑比克（洛伦索-马贵斯）",
     "country": "Portugal",
-    "owner": "portugal"
+    "owner": "portugal",
+    "en": "Mozambique (Lourenco Marques)"
   },
   "high_commission_territories": {
     "label": "贝专纳、巴苏陀兰与斯威士兰",
     "zh": "贝专纳兰、巴苏陀兰和斯威士兰",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "High Commission Territories"
   },
   "cape_province": {
     "label": "开普省（开普敦）",
     "zh": "开普省（开普敦）",
     "country": "Union of South Africa",
-    "owner": "south_africa"
+    "owner": "south_africa",
+    "en": "Cape Province"
   },
   "transvaal_free_state_natal": {
     "label": "德兰士瓦、奥兰治自由邦与纳塔尔（比勒陀利亚）",
     "zh": "德兰士瓦、奥兰治自由邦和纳塔尔（比勒陀利亚）",
     "country": "Union of South Africa",
-    "owner": "south_africa"
+    "owner": "south_africa",
+    "en": "Transvaal, Free State & Natal"
   },
   "damaraland_ovamboland": {
     "label": "达马拉兰与奥万博兰（温得和克）",
     "zh": "达马拉兰和奥万博兰（温得和克）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "Damaraland & Ovamboland"
   },
   "gswa_namaqualand": {
     "label": "大纳马夸兰（基特曼斯胡普）",
     "zh": "大纳马夸兰（基特曼斯胡普）",
     "country": "German Empire",
-    "owner": "german_empire"
+    "owner": "german_empire",
+    "en": "GSWA & Namaqualand"
   },
   "madagascar_reunion": {
     "label": "马达加斯加与留尼汪（塔那那利佛）",
     "zh": "马达加斯加和留尼汪（塔那那利佛）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": "Madagascar & Reunion"
   },
   "mauritius_seychelles": {
     "label": "毛里求斯与塞舌尔（路易港）",
     "zh": "毛里求斯和塞舌尔（路易港）",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Mauritius & Seychelles"
   },
   "saint_helena": {
     "label": "圣赫勒拿",
     "zh": "圣赫勒拿",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Saint Helena"
   },
   "society_islands": {
     "label": "社会群岛 (帕皮提)",
     "zh": "社会群岛（帕皮提）",
     "country": "France",
-    "owner": "france"
+    "owner": "france",
+    "en": ""
   },
   "us_south_central": {
     "label": "中南部各州 (新奥尔良)",
     "zh": "中南部诸州（新奥尔良）",
     "country": "United States",
-    "owner": "united_states"
+    "owner": "united_states",
+    "en": ""
   },
   "us_middle_west": {
     "label": "中西部地区 (芝加哥)",
     "zh": "中西部（芝加哥）",
     "country": "United States",
-    "owner": "united_states"
+    "owner": "united_states",
+    "en": ""
   },
   "us_far_west": {
     "label": "远西部地区 (旧金山)",
     "zh": "远西部（旧金山）",
     "country": "United States",
-    "owner": "united_states"
+    "owner": "united_states",
+    "en": ""
   },
   "alaska": {
     "label": "阿拉斯加",
     "zh": "阿拉斯加",
     "country": "United States",
-    "owner": "united_states"
+    "owner": "united_states",
+    "en": "Alaska (Juneau)"
   },
   "hawaii": {
     "label": "夏威夷",
     "zh": "夏威夷",
     "country": "United States",
-    "owner": "united_states"
+    "owner": "united_states",
+    "en": "Hawaii (Pearl Harbor)"
   },
   "panama": {
     "label": "巴拿马",
     "zh": "巴拿马",
     "country": "Panama",
-    "owner": "panama"
+    "owner": "panama",
+    "en": "Panama"
   },
   "british_columbia_yukon": {
     "label": "不列颠哥伦比亚与育空 (温哥华)",
     "zh": "不列颠哥伦比亚与育空（温哥华）",
     "country": "Canada",
-    "owner": "canada"
+    "owner": "canada",
+    "en": ""
   },
   "prairie_provinces": {
     "label": "草原三省与西北地区 (温尼伯)",
     "zh": "草原诸省与西北地区（温尼伯）",
     "country": "Canada",
-    "owner": "canada"
+    "owner": "canada",
+    "en": ""
   },
   "ontario": {
     "label": "安大略省 (渥太华)",
     "zh": "安大略（渥太华）",
     "country": "Canada",
-    "owner": "canada"
+    "owner": "canada",
+    "en": ""
   },
   "mx_north": {
     "label": "墨西哥北部 (奇瓦瓦)",
     "zh": "墨西哥北部（奇瓦瓦）",
     "country": "Mexico",
-    "owner": "mexico"
+    "owner": "mexico",
+    "en": ""
   },
   "mx_central": {
     "label": "墨西哥中部 (墨西哥城)",
     "zh": "墨西哥中部（墨西哥城）",
     "country": "Mexico",
-    "owner": "mexico"
+    "owner": "mexico",
+    "en": ""
   },
   "veracruz_port": {
     "label": "韦拉克鲁斯港",
     "zh": "韦拉克鲁斯港",
     "country": "United States",
-    "owner": "united_states"
+    "owner": "united_states",
+    "en": "Veracruz (Port)"
   },
   "mx_south": {
     "label": "瓦哈卡、恰帕斯与尤卡坦（梅里达）",
     "zh": "瓦哈卡、恰帕斯与尤卡坦（梅里达）",
     "country": "Mexico",
-    "owner": "mexico"
+    "owner": "mexico",
+    "en": "mx_south"
   },
   "british_honduras": {
     "label": "英属洪都拉斯",
     "zh": "英属洪都拉斯",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "British Honduras"
   },
   "guatemala": {
     "label": "危地马拉",
     "zh": "危地马拉",
     "country": "Guatemala",
-    "owner": "guatemala"
+    "owner": "guatemala",
+    "en": "guatemala"
   },
   "el_salvador": {
     "label": "萨尔瓦多",
     "zh": "萨尔瓦多",
     "country": "El Salvador",
-    "owner": "el_salvador"
+    "owner": "el_salvador",
+    "en": "el_salvador"
   },
   "honduras": {
     "label": "洪都拉斯",
     "zh": "洪都拉斯",
     "country": "Honduras",
-    "owner": "honduras"
+    "owner": "honduras",
+    "en": "honduras"
   },
   "nicaragua": {
     "label": "尼加拉瓜",
     "zh": "尼加拉瓜",
     "country": "Nicaragua",
-    "owner": "nicaragua"
+    "owner": "nicaragua",
+    "en": "nicaragua"
   },
   "costa_rica": {
     "label": "哥斯达黎加",
     "zh": "哥斯达黎加",
     "country": "Costa Rica",
-    "owner": "costa_rica"
+    "owner": "costa_rica",
+    "en": "costa_rica"
   },
   "peru": {
     "label": "秘鲁（利马）",
     "zh": "秘鲁（利马）",
     "country": "Peru",
-    "owner": "peru"
+    "owner": "peru",
+    "en": "Peru (Lima)"
   },
   "ecuador": {
     "label": "厄瓜多尔（基多）",
     "zh": "厄瓜多尔（基多）",
     "country": "Ecuador",
-    "owner": "ecuador"
+    "owner": "ecuador",
+    "en": "Ecuador (Quito)"
   },
   "tacna_arica": {
     "label": "塔克纳与阿里卡",
     "zh": "塔克纳与阿里卡",
     "country": "Chile",
-    "owner": "chile"
+    "owner": "chile",
+    "en": "tacna_arica"
   },
   "chile": {
     "label": "智利（圣地亚哥）",
     "zh": "智利（圣地亚哥）",
     "country": "Chile",
-    "owner": "chile"
+    "owner": "chile",
+    "en": "Chile (Santiago)"
   },
   "bolivia": {
     "label": "玻利维亚（拉巴斯）",
     "zh": "玻利维亚（拉巴斯）",
     "country": "Bolivia",
-    "owner": "bolivia"
+    "owner": "bolivia",
+    "en": "Bolivia (La Paz)"
   },
   "py_asuncion": {
     "label": "巴拉圭（亚松森）",
     "zh": "巴拉圭（亚松森）",
     "country": "Paraguay",
-    "owner": "paraguay"
+    "owner": "paraguay",
+    "en": "py_asuncion"
   },
   "ar_buenos_aires_litoral": {
     "label": "布宜诺斯艾利斯与沿海地区",
     "zh": "布宜诺斯艾利斯与沿河诸省",
     "country": "Argentina",
-    "owner": "argentina"
+    "owner": "argentina",
+    "en": "ar_buenos_aires_litoral"
   },
   "ar_interior_patagonia": {
     "label": "内陆地区与巴塔哥尼亚（科尔多瓦）",
     "zh": "内陆诸省与巴塔哥尼亚（科尔多瓦）",
     "country": "Argentina",
-    "owner": "argentina"
+    "owner": "argentina",
+    "en": "ar_interior_patagonia"
   },
   "uruguay": {
     "label": "乌拉圭",
     "zh": "乌拉圭",
     "country": "Uruguay",
-    "owner": "uruguay"
+    "owner": "uruguay",
+    "en": "Uruguay (Montevideo)"
   },
   "br_south": {
     "label": "里约热内卢、圣保罗与南部地区",
     "zh": "里约热内卢、圣保罗与南部诸州",
     "country": "Brazil",
-    "owner": "brazil"
+    "owner": "brazil",
+    "en": "br_south"
   },
   "br_bahia_pernambuco": {
     "label": "巴伊亚与伯南布哥（萨尔瓦多）",
     "zh": "巴伊亚与伯南布哥（萨尔瓦多）",
     "country": "Brazil",
-    "owner": "brazil"
+    "owner": "brazil",
+    "en": "br_bahia_pernambuco"
   },
   "br_amazonia": {
     "label": "亚马逊与马托格罗索（贝伦）",
     "zh": "亚马孙地区与马托格罗索（贝伦）",
     "country": "Brazil",
-    "owner": "brazil"
+    "owner": "brazil",
+    "en": "br_amazonia"
   },
   "falkland_islands": {
     "label": "福克兰群岛",
     "zh": "福克兰群岛",
     "country": "United Kingdom",
-    "owner": "united_kingdom"
+    "owner": "united_kingdom",
+    "en": "Falkland Islands"
   }
 }

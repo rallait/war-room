@@ -49,6 +49,8 @@ body.nomap #side{flex:1 1 100%}
 #side{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;overflow:hidden;background:#0f1318}
 #tabs{flex:0 0 auto;display:flex;border-bottom:1px solid var(--line);background:#0d1017}
 #tabs div#mapToggle{flex:0 0 40px;color:#6a7585;font-size:14px;line-height:1.2;border-left:1px solid var(--line)}
+#tabs div#langBtn{flex:0 0 28px;color:#6a7585;font-size:11px;line-height:2;border-left:1px solid var(--line);cursor:pointer;letter-spacing:0}
+#tabs div#langBtn.on{color:var(--gold);background:#151922}
 #tabs div#mapToggle.on{color:var(--gold);background:#151922;border-left:2px solid var(--gold)}
 #tabs div{flex:1;text-align:center;padding:8px 4px;font-size:11px;color:var(--dim);cursor:pointer;border-bottom:2px solid transparent;letter-spacing:1px;text-transform:uppercase}
 #tabs div.on{color:var(--gold);border-bottom-color:var(--gold);background:#151922}
@@ -342,7 +344,7 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
       <div id="stats"></div>
     </div>
     <div id="side">
-      <div id="tabs"><div class="on" data-t="story">故事</div><div data-t="spectate">观战🤖</div><div data-t="diplo">外交</div><div data-t="time">时间</div><div data-t="land">版图</div><div data-t="cabinet" class="hidden" id="cabTab">⚙ 内阁</div><div id="mapToggle" title="收起/展开地图">▤</div></div>
+      <div id="tabs"><div class="on" data-t="story">故事</div><div data-t="spectate">观战🤖</div><div data-t="diplo">外交</div><div data-t="time">时间</div><div data-t="land">版图</div><div data-t="cabinet" class="hidden" id="cabTab">⚙ 内阁</div><div id="langBtn" title="Language / 语言">中</div><div id="mapToggle" title="收起/展开地图">▤</div></div>
       <div id="story"></div>
       <div id="queue"></div>
       <div id="adv"></div>
@@ -603,6 +605,40 @@ function applyMapVis(hide){
 }
 MT.onclick=()=>applyMapVis(!document.body.classList.contains('nomap'));
 applyMapVis((sessionStorage.getItem('ws-nomap')||'0')==='1');
+
+// ========== 国际化（zh / en）==========
+let LANG=(localStorage.getItem('ws-lang')||'zh');
+// t(obj, cnKey, enKey, fallback) — 从 obj 取中/英文字段
+function t(o, cn='name', en='name_en', fb=''){
+  if(!o)return fb;
+  if(LANG==='en' && o[en]) return o[en];
+  if(o[cn]) return o[cn];
+  if(o[en]) return o[en];
+  return fb;
+}
+function pf(r){return t(r,'label','en','');}  // province label
+function ff(f){return t(f,'label','en','');}  // faction label
+// tab 文本
+const TAB_ZH={story:'故事',spectate:'观战🤖',diplo:'外交',time:'时间',land:'版图',cabinet:'⚙ 内阁'};
+const TAB_EN={story:'Story',spectate:'Watch🤖',diplo:'Diplomacy',time:'Time',land:'Map',cabinet:'⚙ Cabinet'};
+function applyTabLang(){
+  document.querySelectorAll('#tabs div[data-t]').forEach(d=>{
+    const key=d.dataset.t;
+    d.textContent=LANG==='en'?(TAB_EN[key]||key):(TAB_ZH[key]||key);
+  });
+  $('#langBtn').textContent=LANG==='en'?'EN':'中';
+  $('#langBtn').classList.toggle('on',LANG==='en');
+}
+$('#langBtn').onclick=()=>{
+  LANG=LANG==='en'?'zh':'en';
+  localStorage.setItem('ws-lang',LANG);
+  applyTabLang();
+  // 重渲染所有可翻译面板
+  try{renderCabinet()}catch{}
+  try{renderForces()}catch{}
+  try{drawMap()}catch{}
+};
+applyTabLang();
 
 $('#restart').onclick=()=>{
   if(!BOOT.hasState){showPick();return;}
@@ -1252,39 +1288,20 @@ function renderCabinet(){
   if(!CAB||!CAB.members){ent('内阁数据加载失败。','sys');return;}
 
   // 头部
-  const mname=(BOOT.factions.find(f=>f.id===BOOT.faction)||{}).label||'苏联';
-  ent(`<div class="cab-head"><span class="t">${esc(mname)} · 人民委员会</span><span class="b">📅 ${esc(BOOT.clock||'')}</span></div>`,'open');
+  const facObj=BOOT.factions.find(f=>f.id===BOOT.faction)||{};
+  const mname=LANG==='en'?(facObj.en||facObj.label||''):(facObj.label||'苏联');
+  const tierTitle=LANG==='en'?'Cabinet':'内阁';
+  ent(`<div class="cab-head"><span class="t">${esc(mname)} · ${tierTitle}</span><span class="b">📅 ${esc(BOOT.clock||'')}</span></div>`,'open');
 
-  // 两大数据（删掉 purge 计数）
+  // 两大数据
+  const stabLabel=LANG==='en'?'Stability':'内阁稳定性';
+  const effLabel=LANG==='en'?'Efficiency':'行政效率';
   ent(`<div class="cab-stats">
-    <div class="box"><b>内阁稳定性</b><div class="v">${CAB.stability}</div><div class="bar"><i style="width:${CAB.stability}%"></i></div></div>
-    <div class="box"><b>行政效率</b><div class="v">${CAB.efficiency||'—'}</div><div class="bar"><i style="width:${(CAB.efficiency||0)}%"></i></div></div>
+    <div class="box"><b>${stabLabel}</b><div class="v">${CAB.stability}</div><div class="bar"><i style="width:${CAB.stability}%"></i></div></div>
+    <div class="box"><b>${effLabel}</b><div class="v">${CAB.efficiency||'—'}</div><div class="bar"><i style="width:${(CAB.efficiency||0)}%"></i></div></div>
   </div>`,'');
 
-  // role 短名（太长的职位截成关键词）
-  const ROLE_SHORT = {
-    '联共(布)中央第一书记': '中央第一书记',
-    '人民委员会主席':         '委员会主席',
-    '外交人民委员':           '外交',
-    '国防人民委员(正职)':     '国防',
-    '副国防人民委员+红军总参谋长': '总参谋长',
-    '中央书记':               '中央书记',
-    '对外贸易人民委员':       '外贸',
-    '交通人民委员':           '交通',
-    '国家计委主席':           '计委主席',
-    '最高苏维埃主席团主席':   '最高主席',
-    '重工业人民委员':         '重工业',
-    '军械人民委员':           '军械',
-    '航空工业总局(重工业下辖)': '航空工业',
-    '财政人民委员':           '财政',
-    '农业人民委员':           '农业',
-    '内务人民委员(NKVD,权限严格约束)': 'NKVD',
-    '海军人民委员':           '海军',
-    '通信人民委员(新增!)':    '通信',
-  };
-  const shortRole = (r) => ROLE_SHORT[r] || (r||'').substring(0, 10);
-
-  // 渲染某一层成员
+  // 渲染某一层成员（双语）
   const renderTier=(label, members, tierClass)=>{
     if(!members?.length)return;
     ent(`<div class="cab-tier ${tierClass}">${esc(label)}</div>`,'open');
@@ -1293,26 +1310,36 @@ function renderCabinet(){
       const hasMsg = (BOOT.messages||[]).some(x=>x.from===m.name);
       const row=document.createElement('div');
       row.className='cab-row';
+      const displayName = t(m,'name','name_en','');
+      const displayRole = t(m,'role','role_en', m.post_en || m.post || '');
+      const displayBuff = t(m,'buff','buff_en','');
+      const displayLean = LANG==='en' ? ({'铁腕':'Iron','强硬':'Hardline','务实':'Pragmatic','温和':'Moderate'}[m.lean]||m.lean) : m.lean;
       row.innerHTML=`
-        <span class="nm">${esc(m.name)}${hasMsg?' <span style="color:#d08dff;font-size:11px">📨</span>':''}</span>
-        <span class="post">${esc(shortRole(m.role||m.post))}</span>
+        <span class="nm">${esc(displayName)}${hasMsg?' <span style="color:#d08dff;font-size:11px">📨</span>':''}</span>
+        <span class="post">${esc(displayRole)}</span>
         <span class="perf"><b>${m.perf}</b><div class="bar ${barCls}"><i style="width:${m.perf}%"></i></div></span>
-        <span class="lnk ${esc(m.lean)}">${esc(m.lean)}</span>
-        ${m.buff?`<span class="buff" title="${esc(m.buff)}">${esc(m.buff)}</span>`:''}
+        <span class="lnk ${esc(m.lean)}">${esc(displayLean)}</span>
+        ${displayBuff?`<span class="buff" title="${esc(displayBuff)}">${esc(displayBuff)}</span>`:''}
         <span class="btns">
-          <button onclick="openMemberDrawer('${esc(m.name)}','${esc(m.role||m.post||'member')}')" title="和 ${esc(m.name)} 聊聊">💬</button>
+          <button onclick="openMemberDrawer('${esc(m.name)}','${esc(m.role||m.post||'member')}')" title="和 ${esc(displayName)} 聊聊">💬</button>
         </span>
       `;
       w.appendChild(row);
     });
   };
 
-  // 按 tier 分组渲染（动态检测所有可能的 tier 键）
-  const topTiers = [
+  // 按 tier 分组渲染（动态检测所有可能的 tier 键）— 双语
+  const topTiers = LANG==='en' ? [
+    { key:'politburo', title:'▲ Politburo (Top)' },
+    { key:'national',  title:'▲ Nazi Core (Top)' },
+  ] : [
     { key:'politburo', title:'▲ 政治局（最高决策层）' },
     { key:'national',  title:'▲ 纳粹核心（最高决策层）' },
   ];
-  const botTiers = [
+  const botTiers = LANG==='en' ? [
+    { key:'snk',       title:'◆ Council of Commissars' },
+    { key:'ministers', title:'◆ Reich Ministers' },
+  ] : [
     { key:'snk',       title:'◆ 人民委员会（执行层）' },
     { key:'ministers', title:'◆ 帝国部长（执行层）' },
   ];
@@ -1321,12 +1348,13 @@ function renderCabinet(){
   for (const t of botTiers) if (CAB[t.key]?.length) { renderTier(t.title, CAB[t.key], 'tier-snk'); hasAnyTier = true; }
   // 兜底：扁平 members
   if (!hasAnyTier && CAB.members?.length) {
-    renderTier('【内阁成员】', CAB.members, 'tier-flat');
+    renderTier(LANG==='en'?'【Cabinet Members】':'【内阁成员】', CAB.members, 'tier-flat');
   }
 
-  // 底部：只留动员讲话（改组/清洗/全体改组全部移除）
+  // 底部：只留动员讲话
+  const rallyLabel=LANG==='en'?'📢 Rally Speech':'📢 动员讲话';
   ent(`<div class="cab-actions">
-    <button class="prim" id="cabRallyBtn">📢 动员讲话</button>
+    <button class="prim" id="cabRallyBtn">${rallyLabel}</button>
   </div>`,'');
 
   const rallyBtn=$('#cabRallyBtn'); if(rallyBtn) rallyBtn.onclick=()=>cabAct('rally',{});
