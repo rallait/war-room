@@ -101,6 +101,20 @@ export function createHandler() {
     }
 
     // ===== Bootstrap（前端首屏数据）=====
+    // ===== GET/POST lang =====
+    if (req.method === 'GET' && p === '/api/lang') {
+      json(res, 200, { lang: db.getKV('lang') || 'zh' });
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/lang') {
+      const body = await readBody(req);
+      const lang = (body.lang || body.text || 'zh').toLowerCase();
+      if (lang !== 'zh' && lang !== 'en') { json(res, 400, { error: 'lang must be zh or en' }); return; }
+      db.setKV('lang', lang);
+      json(res, 200, { ok: true, lang });
+      return;
+    }
+
     if (req.method === 'GET' && p === '/api/bootstrap') {
       const s = state.getFullState();
       const fb = buildForcesBlock({});
@@ -312,7 +326,7 @@ export function createHandler() {
       const instructions = body.text || '';
       const directive = body.directive || null;
 
-      const sys = buildSystemPrompt();
+      const sys = buildSystemPrompt(db.getKV('lang') || 'zh');
       const cfg = getCfg();
       if (!cfg.apiKey) { json(res, 400, { error: 'API key 未配置' }); return; }
 

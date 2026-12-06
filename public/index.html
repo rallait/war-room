@@ -629,9 +629,11 @@ function applyTabLang(){
   $('#langBtn').textContent=LANG==='en'?'EN':'中';
   $('#langBtn').classList.toggle('on',LANG==='en');
 }
-$('#langBtn').onclick=()=>{
+$('#langBtn').onclick=async()=>{
   LANG=LANG==='en'?'zh':'en';
   localStorage.setItem('ws-lang',LANG);
+  // 同步到后端 KV（让 AI prompt 也跟着切换）
+  try{await fetch('/api/lang',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lang:LANG})});}catch{}
   applyTabLang();
   // 重渲染所有可翻译面板
   try{renderCabinet()}catch{}
