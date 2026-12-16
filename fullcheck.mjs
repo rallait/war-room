@@ -43,7 +43,7 @@ function makeTempWorld() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'worldos-check-'));
   const world = path.join(root, 'world');
   fs.mkdirSync(world, { recursive: true });
-  for (const f of ['provinces.json', 'factions.json', 'fix1939.json', 'fix1936.json']) {
+  for (const f of ['provinces.json', 'factions.json', 'fix1939.json', 'fix1936.json', 'openings.json']) {
     const src = path.join(SRC_WORLD, f);
     if (fs.existsSync(src)) fs.copyFileSync(src, path.join(world, f));
   }
@@ -116,6 +116,13 @@ async function main() {
     await t('hasCabinet = true (苏联)', () => { if (!b.hasCabinet) throw new Error('hasCabinet=' + b.hasCabinet); });
     await t('hasState = true', () => { if (!b.hasState) throw new Error('hasState=' + b.hasState); });
     await t('tagline/opening 非空', () => { if (!b.tagline && !b.opening) throw new Error('both empty'); });
+    await t('开局白按派系下发（russia 双语稿）', () => {
+      if (!b.openings?.zh || !b.openings?.en) throw new Error('openings missing ' + JSON.stringify(b.openings || null).slice(0, 120));
+      if (b.openingFaction !== 'russia') throw new Error('openingFaction=' + b.openingFaction);
+      if (!b.openings.zh.includes('莫斯科')) throw new Error('zh 未取到 russia 稿: ' + b.openings.zh.slice(0, 40));
+      if (b.opening !== b.openings.zh) throw new Error('opening 未跟随 UI 语言');
+      if (b.openings.zh === b.openings.en) throw new Error('zh/en 相同');
+    });
 
     // ============== MAP ==============
     console.log('\n=== 2. /api/map ===');
@@ -351,6 +358,90 @@ async function main() {
       const r = await postOk('/api/brief', { region: 'warsaw', peek: true });
       if (!r.text || !r.text.includes('华沙')) throw new Error(JSON.stringify(r).slice(0, 200));
     });
+
+    // ============== 德国政治机制 ==============
+    console.log('\n=== 14. 德国政治机制 ===');
+    await t('reset german_empire', async () => {
+      const r = await postOk('/api/reset', { faction: 'german_empire' });
+      if (!r.ok) throw new Error(JSON.stringify(r));
+    });
+    let pol;
+    await t('GET /api/politics 已启用', async () => {
+      pol = await get('/api/politics');
+      if (!pol.enabled) throw new Error('enabled=' + pol.enabled);
+    });
+    await t('党内派系数量 = 6', () => { if ((pol.factions || []).length !== 6) throw new Error('factions=' + pol.factions?.length); });
+    await t('政治资本/稳定度/战争支持为数字', () => {
+      if (typeof pol.political_capital !== 'number') throw new Error('pc=' + pol.political_capital);
+      if (typeof pol.stability !== 'number') throw new Error('stability=' + pol.stability);
+      if (typeof pol.war_support !== 'number') throw new Error('war_support=' + pol.war_support);
+    });
+    await t('内阁岗位 ≥ 15', () => { if ((pol.posts || []).length < 15) throw new Error('posts=' + pol.posts?.length); });
+    await t('政治决策 ≥ 8', () => { if ((pol.decisions || []).length < 8) throw new Error('decisions=' + pol.decisions?.length); });
+    await t('初始可执行决策 ≥ 3', () => {
+      const n = (pol.decisions || []).filter(d => d.available).length;
+      if (n < 3) throw new Error('available=' + n);
+    });
+
+    const pcBefore = pol.political_capital;
+    await t('执行帝国议会演说（扣政治资本 + 记历史）', async () => {
+      const r = await postOk('/api/politics/decision', { id: 'reichstag_speech' });
+      if (r.politics.political_capital >= pcBefore) throw new Error('政治资本未扣除');
+      if (!r.politics.history?.some(h => h.id === 'reichstag_speech')) throw new Error('历史未记录');
+      pol = r.politics;
+    });
+    await t('任命马丁·鲍曼为元首代表', async () => {
+      const r = await postOk('/api/politics/appoint', { postKey: 'deputy', name: '马丁·鲍曼' });
+      const slot = (r.politics.posts || []).find(x => x.key === 'deputy');
+      if (slot?.holder !== '马丁·鲍曼') throw new Error('holder=' + slot?.holder);
+    });
+    await t('清洗牛赖特（移出内阁 + purges_used=1）', async () => {
+      const r = await postOk('/api/politics/purge', { name: '牛赖特' });
+      if (r.result.purges_used !== 1) throw new Error('purges_used=' + r.result.purges_used);
+      if ((r.politics.cabinet?.members || []).some(m => m.name === '牛赖特')) throw new Error('清洗后仍在 cabinet');
+    });
+    await t('cabinet.purges_used 同步', async () => {
+      const c = await get('/api/cabinet');
+      if (c.purges_used < 1) throw new Error('purges_used=' + c.purges_used);
+    });
+    await t('元首不可清洗 → 400', async () => {
+      const r = await post('/api/politics/purge', { name: '希特勒' });
+      if (r.status !== 400) throw new Error('status=' + r.status);
+    });
+    await t('GET /api/politics/decisions', async () => {
+      const r = await get('/api/politics/decisions');
+      if (!r.enabled || !Array.isArray(r.decisions)) throw new Error(JSON.stringify(r).slice(0, 100));
+    });
+    await t('GET /api/politics/factions', async () => {
+      const r = await get('/api/politics/factions');
+      if (!r.enabled || (r.factions || []).length !== 6) throw new Error(JSON.stringify(r).slice(0, 100));
+    });
+    await t('reset russia 后政治机制关闭', async () => {
+      await postOk('/api/reset', { faction: 'russia' });
+      const s = await get('/api/politics');
+      if (s.enabled) throw new Error('russia 不应启用德国政治');
+    });
+
+    // ============== 12 国开场白 ==============
+    console.log('\n=== 15. 12 国开场白 ===');
+    const NATIONS = [
+      'german_empire', 'united_kingdom', 'france', 'russia', 'italy', 'faction_59',
+      'united_states', 'ottoman_empire', 'faction_61', 'romania', 'spain', 'austro_hungarian_empire',
+    ];
+    const defaultZh = '1939年9月1日，但泽的炮声沿着电报线传遍了每一个首都。';
+    const seenZh = new Set();
+    for (const fid of NATIONS) {
+      await t(`${fid} 有专属开局白`, async () => {
+        await postOk('/api/reset', { faction: fid });
+        const bb = await get('/api/bootstrap');
+        if (bb.openingFaction !== fid) throw new Error('openingFaction=' + bb.openingFaction);
+        if (!bb.openings?.zh || !bb.openings?.en) throw new Error('openings missing');
+        if (bb.openings.zh.startsWith(defaultZh)) throw new Error('回落到了 _default');
+        if (bb.opening !== bb.openings.zh) throw new Error('opening 未按语言解析');
+        seenZh.add(bb.openings.zh);
+      });
+    }
+    await t('12 国开场白各不相同', () => { if (seenZh.size !== 12) throw new Error('unique=' + seenZh.size); });
 
     // ============== 汇总 ==============
     console.log(`\n${'='.repeat(40)}`);

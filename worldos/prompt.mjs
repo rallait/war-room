@@ -5,6 +5,7 @@ import os from 'node:os';
 import * as db from './db.mjs';
 import { getProv, getFac } from './state.mjs';
 import { buildForcesBlock, computeSupplyDistance } from './forces.mjs';
+import * as politics from './politics.mjs';
 
 let MAC = {}; // macros: [[XXX]] → macros/XXX.md 内容
 let DIR = null;
@@ -240,6 +241,7 @@ export function buildSystemPrompt(lang = 'zh') {
   const clock = db.getKV('clock') || (EN ? 'September 1, 1939' : '1939年9月1日');
   const turn = db.getKV('turn') || 0;
   const cabinet = renderCabinetPrompt(lang);
+  const politicsBlock = politics.renderPrompt(lang);
   const forces = forcesBlockJSON();
   const factions = factionsPrompt(lang);
 
@@ -310,6 +312,7 @@ This scenario is **September 1939**. WWII just broke out.
 - ✅ Each player turn = +14 days; event dates must not exceed current clock + 30 days
 
 ${cabinet}
+${politicsBlock}
 
 ## Narrative Style
 - Like Hearts of Iron IV narrator but more literary
@@ -381,6 +384,7 @@ FORCES_BLOCK 里的师数、火力、装备率、补给距离都是真实的。�
 - ✅ 玩家回合每推进一次 = +14 天，事件日期不能超过当前 clock + 30 天
 
 ${cabinet}
+${politicsBlock}
 
 ## 叙事要求
 - 风格要像《钢铁雄心4》的旁白，但更文学化
