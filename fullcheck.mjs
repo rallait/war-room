@@ -29,9 +29,12 @@ await t('faction = russia', () => { if (b.faction !== 'russia') throw new Error(
 await t('title 含 1939', () => { if (!b.title?.includes('1939')) throw new Error('title=' + b.title); });
 await t('turn = 0', () => { if (b.turn !== 0) throw new Error('turn=' + b.turn); });
 await t('forces 长度 ≥ 20', () => { if ((b.forces || []).length < 20) throw new Error('forces=' + (b.forces?.length || 0)); });
-await t('factions 长度 ≥ 50 (0省派系已隐藏)', () => { if ((b.factions || []).length < 50) throw new Error('factions=' + (b.factions?.length || 0)); });
-await t('无 0 省派系在可选列表', () => {
-  for (const f of b.factions || []) if (!f.regions) throw new Error('0省派系: ' + f.id + ' ' + f.label);
+await t('factions 长度 ≥ 50', () => { if ((b.factions || []).length < 50) throw new Error('factions=' + (b.factions?.length || 0)); });
+await t('0 省派系标记 extinct', () => {
+  for (const f of b.factions || []) {
+    if (typeof f.extinct !== 'boolean') throw new Error('缺少 extinct: ' + f.id);
+    if (!f.regions && !f.extinct) throw new Error('0省派系未标记 extinct: ' + f.id);
+  }
 });
 await t('statItems 长度 = 3', () => { if ((b.statItems || []).length !== 3) throw new Error('statItems=' + (b.statItems?.length || 0)); });
 await t('每个 faction 有 .id + .color', () => {
@@ -59,7 +62,10 @@ const warsaw = m.regions?.warsaw;
 await t('warsaw 存在', () => { if (!warsaw) throw new Error('missing'); });
 await t('warsaw.d 非空 (SVG path)', () => { if (!warsaw?.d || warsaw.d.length < 10) throw new Error('d missing/too short: ' + warsaw?.d?.length); });
 await t('warsaw.a 锚点非空', () => { if (!warsaw?.a) throw new Error('missing a'); });
-await t('warsaw.owner = german_empire (fix1939)', () => { if (warsaw?.owner !== 'german_empire') throw new Error('owner=' + warsaw?.owner); });
+await t('warsaw.owner 与 owners 表一致（1939-09-01 属波兰）', () => {
+  if (!warsaw?.owner) throw new Error('owner missing');
+  if (warsaw.owner !== m.owners.warsaw) throw new Error(`owner=${warsaw.owner} owners=${m.owners.warsaw}`);
+});
 await t('warsaw.df 防御值存在', () => { if (warsaw?.df == null) throw new Error('df missing'); });
 await t('warsaw.l 标签非空', () => { if (!warsaw?.l) throw new Error('l missing'); });
 
@@ -104,27 +110,21 @@ console.log('\n=== 4. /api/cabinet ===');
 let cab;
 await t('GET /api/cabinet', async () => { cab = await get('/api/cabinet'); });
 await t('cabinet.members 数组', () => { if (!Array.isArray(cab?.members)) throw new Error('members missing'); });
-await t('members 数量 = 5 (主席+4部长)', () => { if ((cab?.members || []).length !== 5) throw new Error('members=' + (cab?.members?.length || 0)); });
-await t('每个成员有 name/post/perf/lean', () => {
+await t('members 数量 ≥ 5 (苏联双层内阁)', () => { if ((cab?.members || []).length < 5) throw new Error('members=' + (cab?.members?.length || 0)); });
+await t('每个成员有 name/role/perf/lean', () => {
   for (const m of cab?.members || [])
-    if (!m.name || !m.post || m.perf == null || !m.lean) throw new Error('bad member ' + JSON.stringify(m));
+    if (!m.name || !(m.role || m.post) || m.perf == null || !m.lean) throw new Error('bad member ' + JSON.stringify(m));
 });
 await t('stability 数字', () => { if (typeof cab?.stability !== 'number') throw new Error('stability=' + cab?.stability); });
 await t('efficiency 数字', () => { if (typeof cab?.efficiency !== 'number') throw new Error('efficiency=' + cab?.efficiency); });
-await t('purges_used 数字', () => { if (typeof cab?.purges_used !== 'number') throw new Error('purges_used=' + cab?.purges_used); });
 
-// purge 操作（选 perf 最低的测试，跳过斯大林）
-if ((cab?.members || []).length > 0) {
-  const victim = cab.members.filter(m => m.postKey !== 'chairman' && m.post !== 'chairman').reduce((a, b) => (a.perf < b.perf ? a : b));
-  if (victim) {
-    await t(`POST purge ${victim.name}`, async () => {
-      const r = await post('/api/cabinet/act', { action: 'purge', name: victim.name });
-      // purge 返回新 cabinet 对象，检查 purges_used 增加了即可
-      if (typeof r.purges_used !== 'number' || r.purges_used < 1) throw new Error('purges_used=' + r.purges_used);
-      if (typeof r.stability !== 'number') throw new Error('no stability');
-    });
-  }
-}
+// 动员讲话（清洗/改组已下线，只保留 rally）
+await t('POST rally 动员讲话', async () => {
+  const before = (await get('/api/cabinet')).stability;
+  const r = await post('/api/cabinet/act', { action: 'rally' });
+  if (typeof r.stability !== 'number') throw new Error('no stability');
+  if (r.stability < before) throw new Error(`stability ${before} → ${r.stability}`);
+});
 
 // ============== LOG ==============
 console.log('\n=== 5. /api/log ===');
@@ -165,13 +165,37 @@ await t('reset 后 forces ≥ 20', async () => {
   const b2 = await get('/api/bootstrap');
   if ((b2.forces || []).length < 20) throw new Error('forces=' + (b2.forces?.length || 0));
 });
-await t('reset 后 cabinet members = 5', async () => {
+await t('reset 后 cabinet members ≥ 5', async () => {
   const c2 = await get('/api/cabinet');
-  if ((c2.members || []).length !== 5) throw new Error('members=' + (c2.members?.length || 0));
+  if ((c2.members || []).length < 5) throw new Error('members=' + (c2.members?.length || 0));
+});
+
+// ============== 命令队列（类型一致性回归）==============
+console.log('\n=== 10. 命令队列类型 ===');
+await t('POST /api/order 返回数组', async () => {
+  const r = await post('/api/order', { text: '全链路校验命令' });
+  if (!Array.isArray(r.orders) || r.orders.length !== 1) throw new Error(JSON.stringify(r).slice(0, 120));
+});
+await t('GET /api/orders 返回数组', async () => {
+  const r = await get('/api/orders');
+  if (!Array.isArray(r.orders)) throw new Error(typeof r.orders);
+});
+await t('bootstrap.orders 是数组（旧库字符串编码也能读）', async () => {
+  const b3 = await get('/api/bootstrap');
+  if (!Array.isArray(b3.orders)) throw new Error('orders type=' + typeof b3.orders);
+  if (b3.orders.length !== 1) throw new Error('orders=' + JSON.stringify(b3.orders));
+});
+await t('bootstrap.lastOptions 是数组', async () => {
+  const b3 = await get('/api/bootstrap');
+  if (!Array.isArray(b3.lastOptions)) throw new Error('lastOptions type=' + typeof b3.lastOptions);
+});
+await t('POST /api/orders/clear 清空', async () => {
+  const r = await post('/api/orders/clear', {});
+  if (!Array.isArray(r.orders) || r.orders.length !== 0) throw new Error(JSON.stringify(r));
 });
 
 // ============== MOVE PREVIEW ==============
-console.log('\n=== 10. 调兵预览 ===');
+console.log('\n=== 11. 调兵预览 ===');
 await t('GET /api/forces/move-preview', async () => {
   const f = await post('/api/forces/list', {}).catch(() => forces);
   const srcF = (Array.isArray(f) ? f : forces)?.[0];

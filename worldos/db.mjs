@@ -10,6 +10,7 @@ export function init(dbPath) {
   db.exec('PRAGMA synchronous=NORMAL');     // 性能优先（掉电可能丢最后一回合，可接受）
   db.exec('PRAGMA cache_size=-32000');     // 32MB 内存缓存
   db.exec('PRAGMA foreign_keys=ON');
+  db.exec('PRAGMA busy_timeout=5000');     // 外部进程（init-forces 等）占用时等待而不是直接抛 SQLITE_BUSY
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS kv (
@@ -67,7 +68,22 @@ export function close() { if (db) { db.close(); db = null; } }
 // ========== 通用 KV（存 state 大对象、relations、cabinet 等）==========
 export function getKV(k) {
   const r = db.prepare('SELECT v FROM kv WHERE k = ?').get(k);
-  return r ? JSON.parse(r.v) : null;
+  if (!r) return null;
+  // 单个损坏的 KV 不应拖垮整个 /api/bootstrap
+  try { return JSON.parse(r.v); }
+  catch (e) {
+    console.warn(`[db] KV "${k}" JSON 解析失败，按空值处理: ${e.message}`);
+    return null;
+  }
+}
+// 数组型 KV 读取：兼容旧存档里"把 JSON.stringify 结果再存一次"的双重编码
+export function getKVList(k) {
+  const v = getKV(k);
+  if (Array.isArray(v)) return v;
+  if (typeof v === 'string') {
+    try { const p = JSON.parse(v); if (Array.isArray(p)) return p; } catch {}
+  }
+  return [];
 }
 export function setKV(k, v) {
   db.prepare('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)').run(k, JSON.stringify(v));
@@ -157,6 +173,8 @@ export function recentEvents(n = 20) {
 // ========== Saves ==========
 export function insertSave(turn, clock, stateJson, ts = Date.now()) {
   db.prepare('INSERT INTO saves (turn, clock, state_json, at) VALUES (?, ?, ?, ?)').run(turn, clock, stateJson, ts);
+  // 只保留最近 200 回合的数据库存档，避免长期运行后单库无限膨胀
+  db.prepare('DELETE FROM saves WHERE id <= (SELECT id FROM saves ORDER BY id DESC LIMIT 1 OFFSET 200)').run();
 }
 
 export function recentSaves(n = 10) {
@@ -164,13 +182,36 @@ export function recentSaves(n = 10) {
 }
 
 // ========== 事务批量变更 ==========
+// 支持嵌套：内层用 SAVEPOINT，避免 "cannot start a transaction within a transaction"
+let txDepth = 0;
 export function transaction(fn) {
-  db.exec('BEGIN');
+  if (txDepth > 0) {
+    const sp = `sp_${txDepth}`;
+    db.exec(`SAVEPOINT ${sp}`);
+    txDepth++;
+    try {
+      const r = fn();
+      db.exec(`RELEASE ${sp}`);
+      txDepth--;
+      return r;
+    } catch (e) {
+      try { db.exec(`ROLLBACK TO ${sp}`); db.exec(`RELEASE ${sp}`); }
+      catch (e2) { console.error('[db] 回滚保存点失败:', e2.message); }
+      txDepth--;
+      throw e;
+    }
+  }
+  db.exec('BEGIN IMMEDIATE');
+  txDepth = 1;
   try {
-    fn();
+    const r = fn();
     db.exec('COMMIT');
+    txDepth = 0;
+    return r;
   } catch (e) {
-    db.exec('ROLLBACK');
+    try { db.exec('ROLLBACK'); }
+    catch (e2) { console.error('[db] 回滚失败:', e2.message); }
+    txDepth = 0;
     throw e;
   }
 }

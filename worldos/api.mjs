@@ -15,16 +15,25 @@ const ROOT = path.resolve(__dirname, '..');
 
 // ========== HTTP 辅助 ==========
 function json(res, code, obj) {
+  if (res.writableEnded) return;
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(obj));
 }
+const BODY_LIMIT = 1024 * 1024; // 1MB，正常请求远小于此
 async function readBody(req) {
   return new Promise((resolve) => {
-    let d = '';
-    req.on('data', (c) => d += c);
-    req.on('end', () => {
-      try { resolve(d ? JSON.parse(d) : {}); } catch { resolve({}); }
+    let d = '', size = 0, done = false;
+    const finish = (v) => { if (!done) { done = true; resolve(v); } };
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > BODY_LIMIT) { finish({}); return; }
+      d += c;
     });
+    req.on('end', () => {
+      try { finish(d ? JSON.parse(d) : {}); } catch { finish({}); }
+    });
+    req.on('error', () => finish({}));
+    req.on('aborted', () => finish({}));
   });
 }
 function urlPath(req) {
@@ -32,17 +41,35 @@ function urlPath(req) {
   return { p: u.pathname, q: u.searchParams };
 }
 function _readOrders() {
-  try { return JSON.parse(db.getKV('orders') || '[]'); } catch { return []; }
+  return db.getKVList('orders');
 }
+// 对话记录文件名做净化，避免 name/to 带路径分隔符时写到 dialogs 目录之外
+function dialogFile(dir, prefix, name) {
+  const safe = String(name).replace(/[\/\\:*?"<>|\x00-\x1f]/g, '_').replace(/\.\./g, '_');
+  return path.join(dir, `${prefix}_${safe}.json`);
+}
+// 只推进剧本内时钟（每回合 +14 天），不依赖系统日期
+function advanceClock(clock, days = 14) {
+  const m = /^(\d{4})年(\d{1,2})月(\d{1,2})日/.exec(String(clock || ''));
+  if (!m) return clock;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (Number.isNaN(d.getTime())) return clock;
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+}
+// 回合结算单飞锁：同一时间只允许一个 /api/act（避免并发请求各自读到同一 turn 导致回合覆盖）
+let actBusy = false;
+const LLM_TIMEOUT_MS = 120000;
 
 // ========== CORS + 静态文件 ==========
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.json': 'application/json' };
 
 function serveStatic(req, res, filePath, opts = {}) {
-  if (!fs.existsSync(filePath)) { res.writeHead(404); res.end(); return; }
+  let stat;
+  try { stat = fs.statSync(filePath); } catch { res.writeHead(404); res.end(); return; }
+  if (!stat.isFile()) { res.writeHead(404); res.end(); return; }
   const ext = path.extname(filePath).toLowerCase();
   const ctype = MIME[ext] || 'application/octet-stream';
-  const stat = fs.statSync(filePath);
   // ETag 基于 mtime + size，浏览器发 If-None-Match 时可返回 304
   const etag = `"${stat.mtimeMs.toFixed(0)}-${stat.size}"`;
   if (req.headers?.['if-none-match'] === etag) {
@@ -53,12 +80,24 @@ function serveStatic(req, res, filePath, opts = {}) {
     'content-type': ctype, 'content-length': stat.size,
     'cache-control': cc, 'etag': etag,
   });
-  fs.createReadStream(filePath).pipe(res);
+  fs.createReadStream(filePath).on('error', () => { try { res.end(); } catch {} }).pipe(res);
 }
 
 // ========== 主路由 ==========
+// 路由异常统一兜底：任何未捕获异常都必须给客户端一个响应，不能把连接挂死
 export function createHandler() {
   return async function handler(req, res) {
+    try {
+      await route(req, res);
+    } catch (e) {
+      console.error('[api] 未捕获异常:', req.method, req.url, e);
+      if (!res.headersSent) json(res, 500, { error: '服务端内部错误', detail: e.message });
+      else { try { res.end(); } catch {} }
+    }
+  };
+}
+
+async function route(req, res) {
     res.setHeader('access-control-allow-origin', '*');
     res.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS');
     res.setHeader('access-control-allow-headers', 'content-type');
@@ -315,173 +354,168 @@ export function createHandler() {
         viewBox: mapCfg.viewBox || '1655 295 655 478',
         provinces: provRaw,
         markers: forceMarkers,
-        strokes: db.getKV('strokes') || [],
+        strokes: db.getKVList('strokes'),
       });
       return;
     }
 
     // ===== 结束回合（核心：调 LLM + 解析 + 保存）=====
     if (req.method === 'POST' && p === '/api/act') {
-      const body = await readBody(req);
-      const instructions = body.text || '';
-      const directive = body.directive || null;
-
-      const sys = buildSystemPrompt(db.getKV('lang') || 'zh');
-      const cfg = getCfg();
-      if (!cfg.apiKey) { json(res, 400, { error: 'API key 未配置' }); return; }
-
-      // 读取玩家下达的命令队列
-      let playerOrders = [];
-      try { playerOrders = JSON.parse(db.getKV('orders') || '[]'); } catch { playerOrders = []; }
-      const ordersText = playerOrders.length
-        ? `【玩家下达的命令】\n${playerOrders.map((o, i) => `${i+1}. ${o}`).join('\n')}\n\n请在本回合中执行/回应以上命令。`
-        : '';
-
-      const userContent = [
-        ordersText,
-        instructions ? `【玩家补充】${instructions}` : '',
-        directive ? `【指令】${directive}` : '',
-        (!ordersText && !instructions && !directive) ? '请按当前局势推进一回合。' : '',
-      ].filter(Boolean).join('\n\n') || '请按当前局势推进一回合。';
-
-      // 调 LLM
-      let raw = '';
+      // 单飞：并发请求会各自读到同一个 turn，导致回合被覆盖、存档错乱
+      if (actBusy) { json(res, 409, { error: '上一回合仍在结算中，请稍候再试' }); return; }
+      actBusy = true;
       try {
-        const resp = await fetch(`${cfg.baseURL.replace(/\/$/, '')}/chat/completions`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'authorization': `Bearer ${cfg.apiKey}` },
-          body: JSON.stringify({
-            model: cfg.model,
-            temperature: 0.85,
-            max_tokens: 4000,
-            messages: [
-              { role: 'system', content: sys },
-              { role: 'user', content: userContent },
-            ],
-          }),
-        });
-        const data = await resp.json();
-        raw = data.choices?.[0]?.message?.content || JSON.stringify(data);
+        const body = await readBody(req);
+        const instructions = typeof body.text === 'string' ? body.text : '';
+        const directive = typeof body.directive === 'string' ? body.directive : null;
+
+        const sys = buildSystemPrompt(db.getKV('lang') || 'zh');
+        const cfg = getCfg();
+        if (!cfg.apiKey) { json(res, 400, { error: 'API key 未配置' }); return; }
+
+        // 读取玩家下达的命令队列
+        const playerOrders = db.getKVList('orders');
+        const ordersText = playerOrders.length
+          ? `【玩家下达的命令】\n${playerOrders.map((o, i) => `${i+1}. ${o}`).join('\n')}\n\n请在本回合中执行/回应以上命令。`
+          : '';
+
+        const userContent = [
+          ordersText,
+          instructions ? `【玩家补充】${instructions}` : '',
+          directive ? `【指令】${directive}` : '',
+          (!ordersText && !instructions && !directive) ? '请按当前局势推进一回合。' : '',
+        ].filter(Boolean).join('\n\n') || '请按当前局势推进一回合。';
+
+        // 调 LLM：调用失败（401/超时/空响应）必须直接报错，绝不能推进回合
+        let raw = '';
+        try {
+          const resp = await fetch(`${cfg.baseURL.replace(/\/$/, '')}/chat/completions`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'authorization': `Bearer ${cfg.apiKey}` },
+            body: JSON.stringify({
+              model: cfg.model,
+              temperature: 0.85,
+              max_tokens: 4000,
+              messages: [
+                { role: 'system', content: sys },
+                { role: 'user', content: userContent },
+              ],
+            }),
+            signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
+          });
+          const text = await resp.text();
+          if (!resp.ok) {
+            json(res, 502, { error: 'LLM 调用失败', detail: `HTTP ${resp.status}: ${text.slice(0, 300)}` });
+            return;
+          }
+          let data;
+          try { data = JSON.parse(text); }
+          catch { json(res, 502, { error: 'LLM 返回内容不是 JSON', detail: text.slice(0, 300) }); return; }
+          raw = typeof data?.choices?.[0]?.message?.content === 'string' ? data.choices[0].message.content : '';
+          if (!raw.trim()) {
+            json(res, 502, { error: 'LLM 返回空内容', detail: JSON.stringify(data).slice(0, 300) });
+            return;
+          }
+        } catch (e) {
+          const timeout = e?.name === 'TimeoutError' || e?.name === 'AbortError';
+          json(res, timeout ? 504 : 502, { error: timeout ? 'LLM 调用超时' : 'LLM 调用失败', detail: e.message });
+          return;
+        }
         // DEBUG: 存原始 AI 输出
         try { db.setKV('last_ai_raw', raw.slice(0, 8000)); } catch {}
-      } catch (e) {
-        json(res, 502, { error: 'LLM 调用失败', detail: e.message });
-        return;
-      }
 
-      const turn = db.getKV('turn') || 0;
-      const clock = db.getKV('clock') || '1939年9月1日';
+        const turn = db.getKV('turn') || 0;
+        const clock = db.getKV('clock') || '1939年9月1日';
+        const nextTurn = turn + 1;
+        const nextClock = advanceClock(clock);
 
-      const result = parseAndApply(raw, { clock, turn });
-
-      // 推 turn + 推进时间
-      const nextTurn = turn + 1;
-
-      // 推进日期（简单 +14 天）
-      let nextClock = clock;
-      try {
-        const d = new Date(clock.replace('年', '-').replace('月', '-').replace('日', '').split(' ')[0]);
-        if (!isNaN(d.getTime())) {
-          d.setDate(d.getDate() + 14);
-          nextClock = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
-        }
-      } catch {}
-
-      // 把 AI 写的新 defense（如果有）也应用到 DB
-      for (const [rid, val] of Object.entries(result.defenseDelta)) {
-        db.setDefense(rid, val);
-      }
-      for (const [rid, fac] of Object.entries(result.ownersDelta)) {
-        db.setOwner(rid, fac);
-      }
-
-      // 保存回合
-      const saveResult = state.saveAfterTurn({
-        clock: nextClock,
-        turn: nextTurn,
-        owners: result.ownersDelta,
-        defenseDelta: result.defenseDelta,
-        newEvents: result.eventsOut,  // [{date, text}] 干净格式
-        relationsDelta: result.relationsDelta,
-        statsDelta: result.statsDelta,
-        messagesDelta: result.messagesOut,
-        summary: result.summary,
-        options: result.options,
-      });
-
-      // 把 prose（回合叙事总结）也写入 events 表 —— 让前端 pollLog 能拿到
-      try {
-        const prose = result.summary || '';
-        if (prose && prose.trim()) {
-          db.insertEvent(nextTurn, nextClock, '📖 回合叙事：' + prose.trim());
-        }
-      } catch {}
-
-      // 清空命令队列（已经执行完了）
-      db.setKV('orders', '[]');
-
-      // 组包前端期望的字段
-      const prose = result.summary || raw.slice(0, 500);
-      const messages = (result.messagesOut || []).filter(m => m && m.text);
-      const relations = result.relationsDelta || {};
-      let stats = null;
-      if (result.statsDelta && Object.keys(result.statsDelta).length) {
-        try {
-          const curStats = JSON.parse(db.getKV('stats') || '{}');
-          stats = { ...curStats, ...result.statsDelta };
-        } catch { stats = result.statsDelta; }
-      }
-
-      // 更新 lastOptions（给下一次 boot 用）
-      if (result.options && result.options.length) {
-        db.setKV('lastOptions', JSON.stringify(result.options));
-      }
-
-      // strokes/markers —— 让前端刷新地图集群徽章
-      const strokes = db.getKV('strokes') || [];
-      // markers 需要 region anchor 坐标，从 state 里读 provinces + map
-      let markers = [];
-      try {
-        const mapRegions = JSON.parse(fs.readFileSync(path.join(state.getWorldDir(), 'apps', 'map.json'), 'utf8')).regions || [];
-        const regionsById = {};
-        for (const r of mapRegions) if (r.id) regionsById[r.id] = r;
-        const forcesAfter = db.listForces();
-        for (const f of forcesAfter) {
-          if (f.destroyed) continue;
-          const rid = f.region_id;
-          const r = regionsById[rid];
-          if (!r || !r.mapAnchor) continue;
-          let kind = 'army';
-          if (/航空|空军|air/i.test(f.name)) kind = 'air';
-          else if (/舰队|海军|fleet|navy/i.test(f.name)) kind = 'navy';
-          markers.push({
-            id: f.id, o: f.faction,
-            x: r.mapAnchor[0], y: r.mapAnchor[1],
-            l: f.name, d: f.divisions,
-            c: kind,
-            equip: Math.round(f.equipment * 100),
-            read: Math.round(f.readiness * 100),
+        // 解析 + 落库 + 存档放在同一个事务里：任一步失败整体回滚，不会留下"打了一半"的战局
+        const { result, saveResult } = db.transaction(() => {
+          const r = parseAndApply(raw, { clock, turn });
+          const sr = state.saveAfterTurn({
+            clock: nextClock,
+            turn: nextTurn,
+            owners: r.ownersDelta,
+            defenseDelta: r.defenseDelta,
+            newEvents: r.eventsOut,  // [{date, text}] 干净格式
+            relationsDelta: r.relationsDelta,
+            statsDelta: r.statsDelta,
+            messagesDelta: r.messagesOut,
+            summary: r.summary,
+            options: r.options,
           });
-        }
-      } catch {}
+          // 把 prose（回合叙事总结）也写入 events 表 —— 让前端 pollLog 能拿到
+          if (r.summary && r.summary.trim()) {
+            db.insertEvent(nextTurn, nextClock, '📖 回合叙事：' + r.summary.trim());
+          }
+          // 清空命令队列（已经执行完了）
+          db.setKV('orders', []);
+          return { result: r, saveResult: sr };
+        });
 
-      json(res, 200, {
-        turn: nextTurn,
-        clock: nextClock,
-        prose,
-        summary: result.summary,
-        changes: result.changes,
-        events: result.eventsOut,
-        messages,
-        relations,
-        stats,
-        options: result.options,
-        orders: [],
-        strokes,
-        markers,
-        forces_delta: result.finalForcesDelta,
-        forces_block: result.forcesBlock,
-      });
+        // 组包前端期望的字段
+        const prose = result.summary
+          || (result.parseFailed ? '（本回合 AI 输出无法解析，已按当前态势推进；可重试或检查模型配置）' : raw.slice(0, 500));
+        const messages = (result.messagesOut || []).filter(m => m && m.text);
+        const relations = result.relationsDelta || {};
+        const statsNow = db.getKV('stats');
+        const stats = (statsNow && typeof statsNow === 'object' && !Array.isArray(statsNow)) ? statsNow : null;
+
+        // strokes/markers —— 让前端刷新地图集群徽章
+        const strokes = db.getKVList('strokes');
+        // markers 需要 region anchor 坐标，从 state 里读 provinces + map
+        let markers = [];
+        try {
+          const mapRegions = JSON.parse(fs.readFileSync(path.join(state.getWorldDir(), 'apps', 'map.json'), 'utf8')).regions || [];
+          const regionsById = {};
+          for (const r of mapRegions) if (r.id) regionsById[r.id] = r;
+          const forcesAfter = db.listForces();
+          for (const f of forcesAfter) {
+            if (f.destroyed) continue;
+            const rid = f.region_id;
+            const r = regionsById[rid];
+            if (!r || !r.mapAnchor) continue;
+            let kind = 'army';
+            if (/航空|空军|air/i.test(f.name)) kind = 'air';
+            else if (/舰队|海军|fleet|navy/i.test(f.name)) kind = 'navy';
+            markers.push({
+              id: f.id, o: f.faction,
+              x: r.mapAnchor[0], y: r.mapAnchor[1],
+              l: f.name, d: f.divisions,
+              c: kind,
+              equip: Math.round(f.equipment * 100),
+              read: Math.round(f.readiness * 100),
+            });
+          }
+        } catch {}
+
+        json(res, 200, {
+          turn: nextTurn,
+          clock: nextClock,
+          prose,
+          summary: result.summary,
+          changes: result.changes,
+          events: result.eventsOut,
+          messages,
+          relations,
+          stats,
+          defense: result.defenseDelta,
+          options: result.options,
+          orders: [],
+          strokes,
+          markers,
+          forces_delta: result.finalForcesDelta,
+          forces_block: result.forcesBlock,
+          save_tag: saveResult.saveTag,
+          parse_failed: !!result.parseFailed,
+        });
+      } catch (e) {
+        console.error('[api] /api/act 结算失败:', e);
+        if (!res.headersSent) json(res, 500, { error: '回合结算失败', detail: e.message });
+        else { try { res.end(); } catch {} }
+      } finally {
+        actBusy = false;
+      }
       return;
     }
 
@@ -495,11 +529,11 @@ export function createHandler() {
       orders.push(text);
       // 最多保留 10 条命令
       if (orders.length > 10) orders = orders.slice(-10);
-      db.setKV('orders', JSON.stringify(orders));
+      db.setKV('orders', orders);
       // 写进故事流 —— 让玩家下达的命令在故事 tab 可见
       try {
         const curTurn = parseInt(db.getKV('turn') || '0', 10);
-        const curClock = state.getFullState().clock || '';
+        const curClock = db.getKV('clock') || '';
         db.insertEvent(curTurn, curClock, '🎖️ 最高统帅部命令：' + text);
       } catch {}
       json(res, 200, { ok: true, orders });
@@ -508,7 +542,7 @@ export function createHandler() {
 
     // ===== 清空命令队列 =====
     if (req.method === 'POST' && p === '/api/orders/clear') {
-      db.setKV('orders', '[]');
+      db.setKV('orders', []);
       json(res, 200, { ok: true, orders: [] });
       return;
     }
@@ -525,22 +559,25 @@ export function createHandler() {
       const idx = Math.max(0, parseInt(body.index, 10) || 0);
       let orders = _readOrders();
       if (idx >= 0 && idx < orders.length) orders.splice(idx, 1);
-      db.setKV('orders', JSON.stringify(orders));
+      db.setKV('orders', orders);
       json(res, 200, { ok: true, orders });
       return;
     }
 
     // ===== 新档 =====
     if (req.method === 'POST' && (p === '/api/reset' || p === '/api/start')) {
+      // 结算中重置会把事务写乱，直接拒绝
+      if (actBusy) { json(res, 409, { error: '回合结算中，请稍后再开新档' }); return; }
       const body = await readBody(req);
-      const fid = body.faction || 'russia';
+      const fid = typeof body.faction === 'string' && body.faction ? body.faction : 'russia';
+      if (!state.getFac()?.[fid]) { json(res, 400, { error: '未知派系: ' + fid }); return; }
       // 干掉旧 state.json
       try {
         const sj = path.join(state.getWorldDir(), 'state.json');
         if (fs.existsSync(sj)) { fs.renameSync(sj, sj + '.old-' + Date.now()); }
       } catch {}
       // 清观战日志（freshStart 在 state.mjs 里已经清 dialogs 了）
-      try { db.setKV('spectate_log', '[]'); } catch {}
+      db.setKV('spectate_log', []);
       state.freshStart('1939年9月1日', fid);
       json(res, 200, { ok: true, faction: fid });
       return;
@@ -620,16 +657,17 @@ export function createHandler() {
     // ===== 日志（故事流）—— 前端要 events/messages 分开 =====
     if (req.method === 'GET' && p === '/api/log') {
       const events = db.recentEvents(50).map(e => ({ date: e.clock, text: e.text, turn: e.turn }));
-      const messages = db.getKV('messages') || [];
+      const messages = db.getKVList('messages');
       json(res, 200, { events, messages });
       return;
     }
 
     // ===== 轻量状态快照（20s 轮询用）=====
     if (req.method === 'GET' && p === '/api/state') {
-      const messages = db.getKV('messages') || [];
+      const messages = db.getKVList('messages');
       const relations = db.getKV('relations') || {};
-      const summary = db.getKV('summary') || '';
+      const summaryRaw = db.getKV('summary');
+      const summary = typeof summaryRaw === 'string' ? summaryRaw : '';
       const clock = db.getKV('clock') || '';
       const turn = db.getKV('turn') || 0;
       json(res, 200, { messages, relations, summary, clock, turn });
@@ -692,7 +730,9 @@ export function createHandler() {
               { role: 'user', content: userPrompt },
             ],
           }),
+          signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
         });
+        if (!resp.ok) { json(res, 502, { error: 'LLM 调用失败', detail: `HTTP ${resp.status}` }); return; }
         const data = await resp.json();
         briefText = data.choices?.[0]?.message?.content || '(AI 无返回)';
       } catch (e) {
@@ -759,11 +799,11 @@ export function createHandler() {
       const name = q.get('name');
       if (!name) { json(res, 400, { error: 'need name' }); return; }
       const dialogDir = path.join(WDIR, 'dialogs');
-      const fp = path.join(dialogDir, `member_${name}.json`);
+      const fp = dialogFile(dialogDir, 'member', name);
       let hist = [];
       try { if (fs.existsSync(fp)) hist = JSON.parse(fs.readFileSync(fp, 'utf8')); } catch {}
       // 合并被动来信
-      const allMsgs = db.getKV('messages') || [];
+      const allMsgs = db.getKVList('messages');
       const incoming = allMsgs.filter(m => m.from === name).map(m => ({ role: 'incoming', text: m.text, at: m.at || Date.now() }));
       const merged = [...hist, ...incoming].sort((a, b) => (a.at || 0) - (b.at || 0));
       // 查 cabinet 里这个成员对象
@@ -793,7 +833,7 @@ export function createHandler() {
         united_kingdom: '战时内阁',
         france: '第三共和国内阁',
       };
-      const fac = db.getKV('faction') || 'russia';
+      const fac = db.getKV('player_faction') || 'russia';
       const facZh = facNames[fac] || fac;
       const facRole = facRoles[fac] || '内阁';
       const sysPrompt = `你是${facZh}${facRole}成员 ${name}。用你的身份风格和玩家对话。回复要像真人，可以带点情绪。可以在回复里写上 PERF_DELTA: N 表示绩效变动（+/-5）。`;
@@ -812,7 +852,9 @@ export function createHandler() {
               { role: 'user', content: text },
             ],
           }),
+          signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
         });
+        if (!resp.ok) { json(res, 502, { error: 'LLM fail', detail: `HTTP ${resp.status}` }); return; }
         const data = await resp.json();
         reply = data.choices?.[0]?.message?.content || '';
       } catch (e) { json(res, 502, { error: 'LLM fail' }); return; }
@@ -825,7 +867,7 @@ export function createHandler() {
       // 保存对话历史
       const dialogDir = path.join(WDIR, 'dialogs');
       fs.mkdirSync(dialogDir, { recursive: true });
-      const fp = path.join(dialogDir, `member_${name}.json`);
+      const fp = dialogFile(dialogDir, 'member', name);
       let hist = [];
       try { if (fs.existsSync(fp)) hist = JSON.parse(fs.readFileSync(fp, 'utf8')); } catch {}
       hist.push({ role: 'user', text, at: Date.now() });
@@ -833,7 +875,7 @@ export function createHandler() {
       fs.writeFileSync(fp, JSON.stringify(hist.slice(-40), null, 2));
 
       // 清掉被动来信
-      const curMsgs = db.getKV('messages') || [];
+      const curMsgs = db.getKVList('messages');
       db.setKV('messages', curMsgs.filter(m => m.from !== name));
 
       // 更新内阁成员绩效
@@ -865,10 +907,10 @@ export function createHandler() {
       const to = q.get('to');
       if (!to) { json(res, 400, { error: 'need to' }); return; }
       const dialogDir = path.join(WDIR, 'dialogs');
-      const fp = path.join(dialogDir, `faction_${to}.json`);
+      const fp = dialogFile(dialogDir, 'faction', to);
       let hist = [];
       try { if (fs.existsSync(fp)) hist = JSON.parse(fs.readFileSync(fp, 'utf8')); } catch {}
-      const allMsgs = db.getKV('messages') || [];
+      const allMsgs = db.getKVList('messages');
       const incoming = allMsgs.filter(m => m.from === to).map(m => ({ role: 'incoming', text: m.text, at: m.at || Date.now() }));
       const merged = [...hist, ...incoming].sort((a, b) => (a.at || 0) - (b.at || 0));
       json(res, 200, { history: merged.slice(-40), incomingCount: incoming.length });
@@ -884,6 +926,8 @@ export function createHandler() {
       if (!cfg.apiKey) { json(res, 400, { error: 'no key' }); return; }
 
       let reply = '';
+      const playerFid = db.getKV('player_faction') || 'russia';
+      const playerName = state.getFac()?.[playerFid]?.label || playerFid;
       try {
         const resp = await fetch(`${cfg.baseURL.replace(/\/$/, '')}/chat/completions`, {
           method: 'POST',
@@ -893,10 +937,11 @@ export function createHandler() {
             temperature: 0.85,
             max_tokens: 400,
             messages: [
-              { role: 'system', content: `你是 ${to} 派系的外交发言人。用派系风格回复苏联（russia）的外交消息。可以在回复末尾写 REL_JSON:{"status":"中立","note":"..."} 来更新关系。` },
+              { role: 'system', content: `你是 ${to} 派系的外交发言人。用派系风格回复${playerName}（${playerFid}）的外交消息。可以在回复末尾写 REL_JSON:{"status":"中立","note":"..."} 来更新关系。` },
               { role: 'user', content: text },
             ],
           }),
+          signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
         });
         const data = await resp.json();
         reply = data.choices?.[0]?.message?.content || '';
@@ -913,7 +958,7 @@ export function createHandler() {
       // 保存对话（再读一次确保完整）
       const dialogDir = path.join(WDIR, 'dialogs');
       fs.mkdirSync(dialogDir, { recursive: true });
-      const fp = path.join(dialogDir, `faction_${to}.json`);
+      const fp = dialogFile(dialogDir, 'faction', to);
       let hist = [];
       try { if (fs.existsSync(fp)) hist = JSON.parse(fs.readFileSync(fp, 'utf8')); } catch {}
       hist.push({ role: 'user', text, at: Date.now() });
@@ -921,12 +966,13 @@ export function createHandler() {
       fs.writeFileSync(fp, JSON.stringify(hist.slice(-40), null, 2));
 
       // 清被动来信
-      const curMsgs = db.getKV('messages') || [];
+      const curMsgs = db.getKVList('messages');
       db.setKV('messages', curMsgs.filter(m => m.from !== to));
 
       // 更新关系
-      let fullRel = db.getKV('relations') || {};
-      if (relUpdate) {
+      const rawRel = db.getKV('relations');
+      let fullRel = (rawRel && typeof rawRel === 'object' && !Array.isArray(rawRel)) ? rawRel : {};
+      if (relUpdate && typeof relUpdate === 'object') {
         fullRel[to] = { ...(fullRel[to] || {}), ...relUpdate };
         db.setKV('relations', fullRel);
       }
@@ -934,9 +980,9 @@ export function createHandler() {
       // 写进故事流 —— 让外交对话在故事 tab 可见
       try {
         const curTurn = parseInt(db.getKV('turn') || '0', 10);
-        const curClock = state.getFullState().clock || '';
+        const curClock = db.getKV('clock') || '';
         const facLabel = state.getFac()[to]?.label || to;
-        db.insertEvent(curTurn, curClock, '🟥 苏联致 ' + facLabel + '：' + text);
+        db.insertEvent(curTurn, curClock, '🟥 ' + playerName + '致 ' + facLabel + '：' + text);
         if (cleanReply) db.insertEvent(curTurn, curClock, '🟨 ' + facLabel + ' 回复：' + cleanReply);
       } catch {}
 
@@ -954,9 +1000,7 @@ export function createHandler() {
     if (p === '/api/spectate') {
       if (req.method === 'POST') {
         const body = await readBody(req);
-        const entry = body.entry || body;
-        let log = [];
-        try { log = JSON.parse(db.getKV('spectate_log') || '[]'); } catch { log = []; }
+        let log = db.getKVList('spectate_log');
         const item = {
           at: Date.now(),
           turn: body.turn || null,
@@ -969,14 +1013,13 @@ export function createHandler() {
         };
         log.push(item);
         if (log.length > 200) log = log.slice(-200);
-        db.setKV('spectate_log', JSON.stringify(log));
+        db.setKV('spectate_log', log);
         json(res, 200, { ok: true, count: log.length, latest: item });
         return;
       }
       if (req.method === 'GET') {
-        let log = [];
-        try { log = JSON.parse(db.getKV('spectate_log') || '[]'); } catch { log = []; }
-        if (q.get('clear')) { db.setKV('spectate_log', '[]'); log = []; }
+        let log = db.getKVList('spectate_log');
+        if (q.get('clear')) { db.setKV('spectate_log', []); log = []; }
         json(res, 200, { log });
         return;
       }
@@ -984,7 +1027,6 @@ export function createHandler() {
 
     // ===== 404 =====
     json(res, 404, { error: 'not found', path: p });
-  };
 }
 
 // 给静态文件用（serveStatic 需要 req 引用）

@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 import * as db from './db.mjs';
 import { getProv, getFac } from './state.mjs';
 import { buildForcesBlock, computeSupplyDistance } from './forces.mjs';
@@ -26,13 +27,17 @@ const expand = (s) => (s || '').replace(/\[\[([A-Z0-9_]+)\]\]/g, (a, k) => MAC[k
 
 // ========== API key / model / baseURL ==========
 const KEYFILE = path.join(process.env.WORLDOS_HOME || os.homedir(), '.worldos-key');
-const CONFIGFILE = path.join(DIR || process.cwd(), 'config.json');
+// config.json 固定在仓库根目录（不随启动 cwd / 剧本目录变化）
+const CONFIGFILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'config.json');
 
 export function getCfg() {
   let key = '';
-  if (fs.existsSync(KEYFILE)) key = fs.readFileSync(KEYFILE, 'utf8').trim();
+  try { if (fs.existsSync(KEYFILE)) key = fs.readFileSync(KEYFILE, 'utf8').trim(); } catch {}
   let config = {};
-  if (fs.existsSync(CONFIGFILE)) config = JSON.parse(fs.readFileSync(CONFIGFILE, 'utf8'));
+  if (fs.existsSync(CONFIGFILE)) {
+    try { config = JSON.parse(fs.readFileSync(CONFIGFILE, 'utf8')) || {}; }
+    catch (e) { console.warn('[prompt] config.json 解析失败，使用默认模型配置:', e.message); }
+  }
   return {
     apiKey: key,
     baseURL: config.baseURL || 'https://api.deepseek.com/v1',
@@ -44,7 +49,8 @@ export function setCfg({ apiKey, baseURL, model }) {
   if (apiKey) {
     fs.writeFileSync(KEYFILE, String(apiKey).trim() + '\n', { mode: 0o600 });
   }
-  fs.writeFileSync(CONFIGFILE, JSON.stringify({ baseURL: baseURL || getCfg().baseURL, model: model || getCfg().model }, null, 1));
+  const cur = getCfg();
+  fs.writeFileSync(CONFIGFILE, JSON.stringify({ baseURL: baseURL || cur.baseURL, model: model || cur.model }, null, 1));
 }
 
 // ========== 派系风格表（双语）==========

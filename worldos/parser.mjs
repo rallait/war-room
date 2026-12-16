@@ -7,40 +7,89 @@ import { buildForcesBlock, estimateCasualties } from './forces.mjs';
 import { TERRAIN } from './adj.mjs';
 
 // ========== 从 LLM 原始输出里提取 JSON ==========
+function tryParse(text) {
+  try { return JSON.parse(text); } catch { return null; }
+}
+
+// 从 start 开始按括号配对截取（识别字符串内的括号），未闭合返回 null
+function sliceBalanced(text, start) {
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c === '\\') esc = true;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') { inStr = true; continue; }
+    if (c === '{' || c === '[') depth++;
+    else if (c === '}' || c === ']') {
+      depth--;
+      if (depth === 0) return text.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+
+// 修复被 max_tokens 截断的 JSON：去掉尾部残缺片段 + 补齐引号/括号
+function repairTruncated(text) {
+  let t = text.trim();
+  for (let attempt = 0; attempt < 40; attempt++) {
+    let out = t.replace(/[,:]\s*$/, '');
+    let depth = 0, inStr = false, esc = false;
+    const stack = [];
+    for (let i = 0; i < out.length; i++) {
+      const c = out[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (c === '\\') esc = true;
+        else if (c === '"') inStr = false;
+        continue;
+      }
+      if (c === '"') { inStr = true; continue; }
+      if (c === '{' || c === '[') { stack.push(c === '{' ? '}' : ']'); depth++; }
+      else if (c === '}' || c === ']') { stack.pop(); depth--; }
+    }
+    let repaired = out;
+    if (inStr) repaired += '"';
+    for (let i = stack.length - 1; i >= 0; i--) repaired += stack[i];
+    const j = tryParse(repaired);
+    if (j && typeof j === 'object' && !Array.isArray(j)) return j;
+    // 仍然不合法 → 砍掉最后一个逗号之后的片段再试
+    const cut = out.lastIndexOf(',');
+    if (cut <= 0) break;
+    t = out.slice(0, cut);
+  }
+  return null;
+}
+
+// 只有含至少一个 TURN 字段的对象才算有效回合，避免把正文/数组里的零散对象当成回合
+const TURN_KEYS = ['events', 'owners', 'defense', 'forces_delta', 'stats', 'messages', 'relations', 'summary', 'options'];
+function looksLikeTurn(o) {
+  return !!o && typeof o === 'object' && !Array.isArray(o) && TURN_KEYS.some(k => k in o);
+}
+
 export function extractTurnJson(rawText) {
-  // 尝试多种方式找 JSON
-  let json = null;
+  const raw = String(rawText ?? '').trim();
+  if (!raw) return { __parse_failed: true };
 
-  // 1. 先找 ```json ... ``` 代码块
-  const m1 = rawText.match(/```json\s*([\s\S]*?)```/);
-  if (m1) {
-    try { json = JSON.parse(m1[1].trim()); } catch {}
-  }
-  if (!json) {
-    // 2. 找第一个 { ... } 大对象
-    const m2 = rawText.match(/\{[\s\S]*\}/);
-    if (m2) {
-      try { json = JSON.parse(m2[0]); } catch {}
-    }
-  }
-  if (!json) {
-    // 3. 逐字符找合法 JSON 对象（宽容解析）
-    let depth = 0, start = -1;
-    for (let i = 0; i < rawText.length; i++) {
-      const c = rawText[i];
-      if (c === '{') { if (depth === 0) start = i; depth++; }
-      if (c === '}') { depth--; if (depth === 0 && start >= 0) {
-        try { json = JSON.parse(rawText.slice(start, i + 1)); break; } catch {}
-      }}
-    }
+  // 1. ```json ... ``` / ```JSON ... ``` / ``` ... ```
+  for (const m of raw.matchAll(/```[ \t]*(?:json)?[ \t]*\r?\n?([\s\S]*?)```/gi)) {
+    const body = m[1].trim();
+    const j = tryParse(body) || repairTruncated(body);
+    if (looksLikeTurn(j)) return j;
   }
 
-  if (!json) {
-    // 4. 实在不行就造一个空的带默认值的
-    json = { events: [{ date: new Date().toISOString().slice(0, 10), text: '(AI 输出解析失败，请见原始回复)' }] };
+  // 2. 按出现顺序尝试每个对象起点：先完整配对解析，失败再按截断修复
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i] !== '{') continue;
+    const seg = sliceBalanced(raw, i);
+    const j = seg ? tryParse(seg) : repairTruncated(raw.slice(i));
+    if (looksLikeTurn(j)) return j;
   }
 
-  return json;
+  return { __parse_failed: true };
 }
 
 // ========== 主解析函数 ==========
@@ -51,6 +100,15 @@ export function parseAndApply(rawText, opts = {}) {
   const forcesBlock = buildForcesBlock({});
 
   const t = extractTurnJson(rawText);
+  const parseFailed = t.__parse_failed === true;
+
+  // AI 输出里的数值一律先做有限性校验，避免 NaN 写进 SQLite 触发约束错误
+  const toNum = (v, def = 0) => {
+    const n = typeof v === 'number' ? v : Number(v);
+    return Number.isFinite(n) ? n : def;
+  };
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
   const ownersDelta = {};
   const defenseDelta = {};
@@ -64,14 +122,19 @@ export function parseAndApply(rawText, opts = {}) {
   const changes = [];
 
   // ========== events ==========
+  if (parseFailed) {
+    // 兜底不能静默丢回合：用剧本内时间（而非真实系统时间）记录一条可读事件
+    eventsOut.push({ date: clock, text: '（本回合 AI 返回内容无法解析为 TURN JSON，战局按当前态势推进；原始输出已记录到服务端 last_ai_raw）' });
+  }
   if (Array.isArray(t.events)) {
     for (const e of t.events) {
       if (typeof e === 'string') {
-        eventsOut.push({ date: clock, text: e.trim() });
+        if (e.trim()) eventsOut.push({ date: clock, text: e.trim() });
         continue;
       }
-      if (e && typeof e.text === 'string') {
-        eventsOut.push({ date: e.date || clock, text: e.text.trim() });
+      if (e && typeof e.text === 'string' && e.text.trim()) {
+        const d = typeof e.date === 'string' && e.date ? e.date : clock;
+        eventsOut.push({ date: d, text: e.text.trim() });
       }
     }
   }
@@ -79,7 +142,7 @@ export function parseAndApply(rawText, opts = {}) {
   eventsOut.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
   // ========== summary ==========
-  summary = t.summary || '';
+  summary = typeof t.summary === 'string' ? t.summary.trim() : '';
 
   // ========== options ==========
   options = (Array.isArray(t.options) ? t.options : [])
@@ -88,14 +151,19 @@ export function parseAndApply(rawText, opts = {}) {
       let s;
       if (typeof o === 'object' && o !== null) s = o.label || o.text || o.value || '';
       else s = String(o || '');
-      return s.replace(/^\s*[A-Da-d][.、)）:：]\s*/, '').trim();
+      return String(s).replace(/^\s*[A-Da-d][.、)）:：]\s*/, '').trim();
     })
     .filter(s => s);
 
   // ========== stats ==========
-  if (t.stats && typeof t.stats === 'object') {
-    for (const [k, v] of Object.entries(t.stats)) {
-      if (typeof v === 'number') statsDelta[k] = Math.max(0, Math.min(100, v));
+  // 英文 prompt 用 world_tension/national_stability/war_support，前端按中文 key 渲染，这里统一成中文
+  const STAT_ALIAS = { world_tension: '世界紧张', national_stability: '国家稳定', war_support: '战争支持' };
+  if (isPlainObject(t.stats)) {
+    for (const [rawK, v] of Object.entries(t.stats)) {
+      const k = STAT_ALIAS[rawK] || rawK;
+      const n = toNum(v, NaN);
+      if (!Number.isFinite(n)) continue;
+      statsDelta[k] = Math.round(clamp(n, 0, 100));
     }
   }
 
@@ -114,12 +182,13 @@ export function parseAndApply(rawText, opts = {}) {
   }
 
   // ========== relations ==========
-  if (t.relations && typeof t.relations === 'object') {
+  if (isPlainObject(t.relations)) {
     for (const [fid, rel] of Object.entries(t.relations)) {
-      if (!fac[fid] || typeof rel !== 'object') continue;
+      // rel 可能是 null（AI 常见输出），直接取属性会抛错并中断整个回合
+      if (!fac[fid] || !isPlainObject(rel)) continue;
       relationsDelta[fid] = {
-        status: rel.status || '中立',
-        note: rel.note || '',
+        status: typeof rel.status === 'string' && rel.status ? rel.status : '中立',
+        note: typeof rel.note === 'string' ? rel.note : '',
       };
     }
   }
@@ -134,18 +203,19 @@ export function parseAndApply(rawText, opts = {}) {
       labelToProv[bare] = pid;
     }
   }
+  const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const resolveProvKey = (k) => {
-    if (prov[k]) return k;
-    if (zhToProv[k]) return zhToProv[k];
+    if (hasOwn(prov, k)) return k;
+    if (hasOwn(zhToProv, k)) return zhToProv[k];
     const bare = String(k).replace(/[（(].*?[)）]/g, '').trim();
-    if (zhToProv[bare]) return zhToProv[bare];
-    if (labelToProv[bare]) return labelToProv[bare];
+    if (hasOwn(zhToProv, bare)) return zhToProv[bare];
+    if (hasOwn(labelToProv, bare)) return labelToProv[bare];
     for (const [zh, pid] of Object.entries(zhToProv)) if (zh.includes(bare) || bare.includes(zh)) return pid;
     return null;
   };
 
   // 先处理 AI 显式给的 owners
-  if (t.owners && typeof t.owners === 'object') {
+  if (isPlainObject(t.owners)) {
     for (const [k, v] of Object.entries(t.owners)) {
       if (!fac[v]) continue;
       // k 是省 id / 中文名 / 派系 id
@@ -191,20 +261,22 @@ export function parseAndApply(rawText, opts = {}) {
   }
 
   // ========== defense ==========
-  if (t.defense && typeof t.defense === 'object') {
+  if (isPlainObject(t.defense)) {
     for (const [k, v] of Object.entries(t.defense)) {
       const pk = resolveProvKey(k);
-      if (!pk || typeof v !== 'number') continue;
-      defenseDelta[pk] = Math.max(0, Math.min(100, Math.round(v)));
+      if (!pk) continue;
+      const n = toNum(v, NaN);
+      if (!Number.isFinite(n)) continue;
+      defenseDelta[pk] = Math.round(clamp(n, 0, 100));
     }
   }
 
   // 如果 owners 有变更但 defense 没对应更新，兜底：攻方占领的省 defense 变成其攻方装备率对应的水平
-  for (const [pk, newOwner] of Object.entries(ownersDelta)) {
-    if (!defenseDelta[pk]) {
+  for (const pk of Object.keys(ownersDelta)) {
+    if (defenseDelta[pk] == null) {
       const battle = forcesBlock.battles.find(b => b.region === pk);
       if (battle) {
-        defenseDelta[pk] = Math.round(battle.attacker.equipment * 80);
+        defenseDelta[pk] = Math.round(clamp(toNum(battle.attacker?.equipment, 0.5), 0.1, 1) * 80);
       } else {
         defenseDelta[pk] = 40; // 默认
       }
@@ -212,7 +284,7 @@ export function parseAndApply(rawText, opts = {}) {
   }
 
   // ========== forces_delta（AI 给的伤亡）==========
-  const forcesDelta = t.forces_delta || {};
+  const forcesDelta = isPlainObject(t.forces_delta) ? t.forces_delta : {};
   // 同时用 FORCES_BLOCK 兜底（AI 不填时自动估算）
   const estimatedCasualties = {};
   for (const battle of forcesBlock.battles) {
@@ -228,12 +300,12 @@ export function parseAndApply(rawText, opts = {}) {
   // 合并：AI 给的优先，AI 没给的用估算
   const finalForcesDelta = {};
   for (const facId of new Set([...Object.keys(forcesDelta), ...Object.keys(estimatedCasualties)])) {
-    const ai = forcesDelta[facId] || {};
+    const ai = isPlainObject(forcesDelta[facId]) ? forcesDelta[facId] : {};
     const est = estimatedCasualties[facId] || 0;
     finalForcesDelta[facId] = {
-      casualties: ai.casualties ?? est,
-      equipment_loss: ai.equipment_loss ?? 0,
-      readiness_loss: ai.readiness_loss ?? 0,
+      casualties: Math.max(0, Math.round(toNum(ai.casualties, est))),
+      equipment_loss: clamp(toNum(ai.equipment_loss, 0), 0, 1),
+      readiness_loss: clamp(toNum(ai.readiness_loss, 0), 0, 1),
       source: ai.casualties !== undefined ? 'ai' : 'estimated',
     };
   }
@@ -252,7 +324,7 @@ export function parseAndApply(rawText, opts = {}) {
 
     for (const f of forces) {
       const share = f.divisions / totalDivs;
-      const killedForThis = Math.max(0, Math.round(killedTotal * share));
+      const killedForThis = clamp(Math.round(killedTotal * share), 0, f.divisions);
       const newDivs = Math.max(0, f.divisions - killedForThis);
       if (newDivs === 0) {
         db.destroyForce(f.id);
@@ -271,7 +343,7 @@ export function parseAndApply(rawText, opts = {}) {
   return {
     ownersDelta, defenseDelta, eventsOut, messagesOut,
     relationsDelta, statsDelta, summary, options,
-    finalForcesDelta, changes, forcesApplied,
+    finalForcesDelta, changes, forcesApplied, parseFailed,
     raw: t,
     forcesBlock,  // 把 FORCES_BLOCK 回传，前端可能要用
   };

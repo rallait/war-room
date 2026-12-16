@@ -35,11 +35,20 @@ async function start() {
 `);
   });
 
-  // 优雅退出
+  // 优雅退出：先停止接收新连接、等在途请求结束，再关数据库
+  let closing = false;
   const shutdown = () => {
+    if (closing) return;
+    closing = true;
     console.log('\n  关闭中...');
-    state.shutdown();
-    server.close(() => { console.log('  再见'); process.exit(0); });
+    server.close(() => { state.shutdown(); console.log('  再见'); process.exit(0); });
+    server.closeIdleConnections?.();
+    // 兜底：5 秒仍未关完则强制退出，避免进程挂死
+    setTimeout(() => {
+      try { state.shutdown(); } catch {}
+      console.log('  强制退出');
+      process.exit(0);
+    }, 5000).unref();
   };
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);

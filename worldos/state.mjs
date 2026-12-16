@@ -95,12 +95,13 @@ export function getFullState() {
   const relations = db.getKV('relations') || {};
   const stats = db.getKV('stats') || { '世界紧张': 50, '国家稳定': 70, '战争支持': 30 };
   const cabinet = db.getKV('cabinet') || null;
-  const messages = db.getKV('messages') || [];
-  const markers = db.getKV('markers') || [];
-  const strokes = db.getKV('strokes') || [];
-  const summary = db.getKV('summary') || '';
-  const lastOptions = db.getKV('lastOptions') || [];
-  const orders = db.getKV('orders') || [];
+  const messages = db.getKVList('messages');
+  const markers = db.getKVList('markers');
+  const strokes = db.getKVList('strokes');
+  const summaryRaw = db.getKV('summary');
+  const summary = typeof summaryRaw === 'string' ? summaryRaw : '';
+  const lastOptions = db.getKVList('lastOptions');
+  const orders = db.getKVList('orders');
   const faction = db.getKV('player_faction') || 'russia';
   const clock = db.getKV('clock') || '1939年9月1日';
   const turn = db.getKV('turn') || 0;
@@ -139,15 +140,18 @@ export function saveAfterTurn(turnResult) {
     }
     // 插入事件（newEvents 现在是 [{date, text}] 对象数组）
     for (const ev of newEvents || []) {
-      const evClock = ev?.date || clock;
-      const evText = ev?.text || String(ev);
+      const evText = typeof ev === 'string' ? ev : (typeof ev?.text === 'string' ? ev.text : '');
+      if (!evText.trim()) continue;
+      const evClock = (typeof ev?.date === 'string' && ev.date) || clock;
       db.insertEvent(turn, evClock, evText, Date.now());
     }
     // 更新 relations（merge 到 KV）
     if (relationsDelta) {
-      const cur = db.getKV('relations') || {};
+      const raw = db.getKV('relations');
+      const cur = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
       for (const [fid, rel] of Object.entries(relationsDelta)) {
-        const curR = cur[fid] || {};
+        if (!rel || typeof rel !== 'object') continue;
+        const curR = (cur[fid] && typeof cur[fid] === 'object') ? cur[fid] : {};
         cur[fid] = { ...curR, ...rel };
       }
       db.setKV('relations', cur);
@@ -157,26 +161,34 @@ export function saveAfterTurn(turnResult) {
     db.setKV('clock', clock);
     // 更新 stats（merge）
     if (turnResult.statsDelta) {
-      const cur = db.getKV('stats') || {};
-      for (const [k, v] of Object.entries(turnResult.statsDelta)) cur[k] = v;
+      const raw = db.getKV('stats');
+      const cur = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+      for (const [k, v] of Object.entries(turnResult.statsDelta)) {
+        if (Number.isFinite(v)) cur[k] = v;
+      }
       db.setKV('stats', cur);
     }
     if (turnResult.messagesDelta) {
-      const cur = db.getKV('messages') || [];
+      const cur = db.getKVList('messages');
       cur.push(...turnResult.messagesDelta);
       db.setKV('messages', cur.slice(-50));
     }
-    if (turnResult.summary) db.setKV('summary', turnResult.summary);
-    if (turnResult.options) db.setKV('lastOptions', turnResult.options);
+    if (typeof turnResult.summary === 'string' && turnResult.summary) db.setKV('summary', turnResult.summary);
+    if (Array.isArray(turnResult.options)) db.setKV('lastOptions', turnResult.options);
   });
 
-  // 也存一份完整 JSON 作为存档
-  const s = getFullState();
-  const savesDir = path.join(WORLD_DIR, 'saves');
-  fs.mkdirSync(savesDir, { recursive: true });
-  const tag = Date.now().toString(36);
-  fs.writeFileSync(path.join(savesDir, `s-${tag}.json`), JSON.stringify(s));
-  db.insertSave(turn, clock, JSON.stringify(s), Date.now());
+  // 存档 JSON 只是备份：写盘/写库失败不应让已提交的回合结算失败
+  let tag = '';
+  try {
+    const s = getFullState();
+    const savesDir = path.join(WORLD_DIR, 'saves');
+    fs.mkdirSync(savesDir, { recursive: true });
+    tag = Date.now().toString(36);
+    fs.writeFileSync(path.join(savesDir, `s-${tag}.json`), JSON.stringify(s));
+    db.insertSave(turn, clock, JSON.stringify(s), Date.now());
+  } catch (e) {
+    console.error('[state] 存档写入失败（回合状态已提交，可继续游戏）:', e.message);
+  }
 
   return { saveTag: tag };
 }
@@ -229,8 +241,8 @@ export function freshStart(clock, playerFaction, initialDefense = null) {
     db.rawExec('DELETE FROM defense');
     db.rawExec('DELETE FROM events');
     db.rawExec('DELETE FROM saves');
-    // 清 KV 里的游戏状态（保留系统字段）
-    db.rawExec("DELETE FROM kv WHERE k NOT IN ('db_version','migrated_from_json','migrated_from_json_ts','api_cfg')");
+    // 清 KV 里的游戏状态（保留系统字段与语言设置）
+    db.rawExec("DELETE FROM kv WHERE k NOT IN ('db_version','migrated_from_json','migrated_from_json_ts','api_cfg','lang')");
 
     // 建初始 owners（fix1939 覆盖）
     for (const [rid, pv] of Object.entries(PROV)) {
