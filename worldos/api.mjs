@@ -9,6 +9,7 @@ import * as prompt from './prompt.mjs';
 import { buildSystemPrompt, getCfg } from './prompt.mjs';
 import { parseAndApply } from './parser.mjs';
 import { buildForcesBlock, computeMove, computeSupplyDistance, computeBattleScore, clusterFirepower } from './forces.mjs';
+import * as politics from './politics.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -164,6 +165,7 @@ export function createHandler() {
           { id: '战争支持', label: '战争支持', max: 100, color: '#e8a93f' },
         ],
         hasKey, hasState, hasCabinet,
+        politics: politics.snapshot(),
         tagline: '参谋部简报 · 战参 War Room',
         opening: '1939年9月1日，德军越过但泽走廊。总参谋部收到里宾特洛甫的最新照会——战争已无法避免。同志，这是你收到的第一份战参简报。',
         forces_block: fb,
@@ -409,6 +411,9 @@ export function createHandler() {
         options: result.options,
       });
 
+      // 德国政治结算：政治资本累积 + 自动政治事件（事件自行写入 story log）
+      const political = politics.afterTurn({ turn: nextTurn, clock: nextClock });
+
       // 把 prose（回合叙事总结）也写入 events 表 —— 让前端 pollLog 能拿到
       try {
         const prose = result.summary || '';
@@ -424,13 +429,9 @@ export function createHandler() {
       const prose = result.summary || raw.slice(0, 500);
       const messages = (result.messagesOut || []).filter(m => m && m.text);
       const relations = result.relationsDelta || {};
+      // 政治结算已写入 KV，直接读最终统计，避免被本回合 AI 的旧 statsDelta 覆盖
       let stats = null;
-      if (result.statsDelta && Object.keys(result.statsDelta).length) {
-        try {
-          const curStats = JSON.parse(db.getKV('stats') || '{}');
-          stats = { ...curStats, ...result.statsDelta };
-        } catch { stats = result.statsDelta; }
-      }
+      try { stats = db.getKV('stats') || result.statsDelta || null; } catch { stats = result.statsDelta || null; }
 
       // 更新 lastOptions（给下一次 boot 用）
       if (result.options && result.options.length) {
@@ -471,7 +472,9 @@ export function createHandler() {
         prose,
         summary: result.summary,
         changes: result.changes,
-        events: result.eventsOut,
+        events: [...(result.eventsOut || []), ...(political.events || [])],
+        political_events: political.events || [],
+        politics: political.snapshot || politics.snapshot(),
         messages,
         relations,
         stats,
@@ -729,28 +732,104 @@ export function createHandler() {
 
     // ===== 内阁 GET =====
     if (req.method === 'GET' && p === '/api/cabinet') {
-      const cab = db.getKV('cabinet');
-      json(res, 200, cab || { members: [], stability: 70, efficiency: 50, purges_used: 0 });
+      const cab = db.getKV('cabinet') || {};
+      json(res, 200, {
+        members: [], stability: 70, efficiency: 50, purges_used: 0,
+        ...cab,
+      });
       return;
     }
 
-    // ===== 内阁 POST（改组/清洗/动员）=====
+    // ===== 内阁 POST（动员/清洗/任命）=====
     if (req.method === 'POST' && p === '/api/cabinet/act') {
       const body = await readBody(req);
       let cab = db.getKV('cabinet') || { members: [], stability: 70, efficiency: 50 };
       const action = body.action || body.act;
 
-      // 只允许 rally（改组/清洗/任命全部移除）
+      // 清洗/任命：德国走政治模块，保持旧端点兼容
+      if (action === 'purge' || action === 'appoint') {
+        if (!politics.isEnabled()) {
+          json(res, 409, { ok: false, error: '清洗/任命当前仅对德国开放' });
+          return;
+        }
+        const r = action === 'purge'
+          ? politics.purge(body.name)
+          : politics.appoint(body.postKey, body.name);
+        if (!r.ok) {
+          json(res, r.status || 400, { ok: false, error: r.error, reasons: r.reasons || [] });
+          return;
+        }
+        const fresh = db.getKV('cabinet');
+        json(res, 200, {
+          ...fresh, cabinet: fresh,
+          note: action === 'purge' ? '清洗完成' : '任命完成',
+          politics: r.politics,
+        });
+        return;
+      }
+
       if (action === 'rally') {
         cab.stability = Math.min(100, cab.stability + 5);
         cab.efficiency = Math.min(100, cab.efficiency + 3);
+        // 动员讲话同时为德国政治机制补充政治资本
+        politics.grantCapital(4);
       } else {
-        json(res, 400, { error: '未知操作：改组/清洗功能已移除，只支持 rally（动员讲话）' });
+        json(res, 400, { error: '未知操作：支持 rally（动员讲话）；德国另支持 purge / appoint' });
         return;
       }
 
       db.setKV('cabinet', cab);
       json(res, 200, cab);
+      return;
+    }
+
+    // ===== 德国政治机制 =====
+    if (req.method === 'GET' && p === '/api/politics') {
+      json(res, 200, politics.snapshot());
+      return;
+    }
+    if (req.method === 'GET' && p === '/api/politics/factions') {
+      const s = politics.snapshot();
+      json(res, 200, { enabled: s.enabled, faction: s.faction, factions: s.factions || [], posts: s.posts || [] });
+      return;
+    }
+    if (req.method === 'GET' && p === '/api/politics/decisions') {
+      const s = politics.snapshot();
+      json(res, 200, {
+        enabled: s.enabled, faction: s.faction,
+        political_capital: s.political_capital,
+        decisions: s.decisions || [],
+      });
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/politics/decision') {
+      const body = await readBody(req);
+      const r = politics.applyDecision(body.id || body.decision);
+      if (!r.ok) {
+        json(res, r.status || 400, { ok: false, error: r.error, reasons: r.reasons || [], politics: r.politics });
+        return;
+      }
+      json(res, 200, r);
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/politics/purge') {
+      const body = await readBody(req);
+      const r = politics.purge(body.name);
+      if (!r.ok) {
+        json(res, r.status || 400, { ok: false, error: r.error, reasons: r.reasons || [], politics: r.politics });
+        return;
+      }
+      json(res, 200, r);
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/politics/appoint') {
+      const body = await readBody(req);
+      const r = politics.appoint(body.postKey || body.post, body.name);
+      if (!r.ok) {
+        json(res, r.status || 400, { ok: false, error: r.error, reasons: r.reasons || [], politics: r.politics });
+        return;
+      }
+      json(res, 200, r);
       return;
     }
 

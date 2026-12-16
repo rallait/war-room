@@ -17,8 +17,19 @@ async function post(p, body) {
   if (!r.ok) throw new Error(`HTTP ${r.status}: ${await r.text()}`);
   return r.json();
 }
+async function postRaw(p, body) {
+  const r = await fetch(BASE + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  return { status: r.status, body: await r.json() };
+}
 
 console.log('🚀 WorldOS v2 全链路验证\n');
+
+// ============== 初始化测试档 ==============
+console.log('=== 0. 初始化测试档 ===');
+await t('POST /api/reset russia', async () => {
+  const r = await post('/api/reset', { faction: 'russia' });
+  if (!r.ok) throw new Error(JSON.stringify(r));
+});
 
 // ============== BOOTSTRAP ==============
 console.log('=== 1. /api/bootstrap ===');
@@ -29,9 +40,9 @@ await t('faction = russia', () => { if (b.faction !== 'russia') throw new Error(
 await t('title 含 1939', () => { if (!b.title?.includes('1939')) throw new Error('title=' + b.title); });
 await t('turn = 0', () => { if (b.turn !== 0) throw new Error('turn=' + b.turn); });
 await t('forces 长度 ≥ 20', () => { if ((b.forces || []).length < 20) throw new Error('forces=' + (b.forces?.length || 0)); });
-await t('factions 长度 ≥ 50 (0省派系已隐藏)', () => { if ((b.factions || []).length < 50) throw new Error('factions=' + (b.factions?.length || 0)); });
-await t('无 0 省派系在可选列表', () => {
-  for (const f of b.factions || []) if (!f.regions) throw new Error('0省派系: ' + f.id + ' ' + f.label);
+await t('factions 长度 ≥ 50', () => { if ((b.factions || []).length < 50) throw new Error('factions=' + (b.factions?.length || 0)); });
+await t('0 省派系标记 extinct', () => {
+  for (const f of b.factions || []) if (!f.regions && !f.extinct) throw new Error('0省派系未标记: ' + f.id + ' ' + f.label);
 });
 await t('statItems 长度 = 3', () => { if ((b.statItems || []).length !== 3) throw new Error('statItems=' + (b.statItems?.length || 0)); });
 await t('每个 faction 有 .id + .color', () => {
@@ -59,7 +70,7 @@ const warsaw = m.regions?.warsaw;
 await t('warsaw 存在', () => { if (!warsaw) throw new Error('missing'); });
 await t('warsaw.d 非空 (SVG path)', () => { if (!warsaw?.d || warsaw.d.length < 10) throw new Error('d missing/too short: ' + warsaw?.d?.length); });
 await t('warsaw.a 锚点非空', () => { if (!warsaw?.a) throw new Error('missing a'); });
-await t('warsaw.owner = german_empire (fix1939)', () => { if (warsaw?.owner !== 'german_empire') throw new Error('owner=' + warsaw?.owner); });
+await t('warsaw.owner = faction_59 (1939 波兰)', () => { if (warsaw?.owner !== 'faction_59') throw new Error('owner=' + warsaw?.owner); });
 await t('warsaw.df 防御值存在', () => { if (warsaw?.df == null) throw new Error('df missing'); });
 await t('warsaw.l 标签非空', () => { if (!warsaw?.l) throw new Error('l missing'); });
 
@@ -104,27 +115,14 @@ console.log('\n=== 4. /api/cabinet ===');
 let cab;
 await t('GET /api/cabinet', async () => { cab = await get('/api/cabinet'); });
 await t('cabinet.members 数组', () => { if (!Array.isArray(cab?.members)) throw new Error('members missing'); });
-await t('members 数量 = 5 (主席+4部长)', () => { if ((cab?.members || []).length !== 5) throw new Error('members=' + (cab?.members?.length || 0)); });
-await t('每个成员有 name/post/perf/lean', () => {
+await t('members 数量 ≥ 5', () => { if ((cab?.members || []).length < 5) throw new Error('members=' + (cab?.members?.length || 0)); });
+await t('每个成员有 name/role/perf/lean', () => {
   for (const m of cab?.members || [])
-    if (!m.name || !m.post || m.perf == null || !m.lean) throw new Error('bad member ' + JSON.stringify(m));
+    if (!m.name || !(m.role || m.post) || m.perf == null || !m.lean) throw new Error('bad member ' + JSON.stringify(m));
 });
 await t('stability 数字', () => { if (typeof cab?.stability !== 'number') throw new Error('stability=' + cab?.stability); });
 await t('efficiency 数字', () => { if (typeof cab?.efficiency !== 'number') throw new Error('efficiency=' + cab?.efficiency); });
 await t('purges_used 数字', () => { if (typeof cab?.purges_used !== 'number') throw new Error('purges_used=' + cab?.purges_used); });
-
-// purge 操作（选 perf 最低的测试，跳过斯大林）
-if ((cab?.members || []).length > 0) {
-  const victim = cab.members.filter(m => m.postKey !== 'chairman' && m.post !== 'chairman').reduce((a, b) => (a.perf < b.perf ? a : b));
-  if (victim) {
-    await t(`POST purge ${victim.name}`, async () => {
-      const r = await post('/api/cabinet/act', { action: 'purge', name: victim.name });
-      // purge 返回新 cabinet 对象，检查 purges_used 增加了即可
-      if (typeof r.purges_used !== 'number' || r.purges_used < 1) throw new Error('purges_used=' + r.purges_used);
-      if (typeof r.stability !== 'number') throw new Error('no stability');
-    });
-  }
-}
 
 // ============== LOG ==============
 console.log('\n=== 5. /api/log ===');
@@ -165,13 +163,81 @@ await t('reset 后 forces ≥ 20', async () => {
   const b2 = await get('/api/bootstrap');
   if ((b2.forces || []).length < 20) throw new Error('forces=' + (b2.forces?.length || 0));
 });
-await t('reset 后 cabinet members = 5', async () => {
+await t('reset 后 cabinet members = 18 (苏联双层)', async () => {
   const c2 = await get('/api/cabinet');
-  if ((c2.members || []).length !== 5) throw new Error('members=' + (c2.members?.length || 0));
+  if ((c2.members || []).length !== 18) throw new Error('members=' + (c2.members?.length || 0));
+});
+
+// ============== 德国政治机制 ==============
+console.log('\n=== 10. 德国政治机制 ===');
+let pol;
+await t('reset german_empire', async () => {
+  const r = await post('/api/reset', { faction: 'german_empire' });
+  if (!r.ok) throw new Error(JSON.stringify(r));
+});
+await t('GET /api/politics enabled', async () => {
+  pol = await get('/api/politics');
+  if (!pol.enabled) throw new Error('enabled=' + pol.enabled);
+});
+await t('派系数量 = 6', () => { if ((pol.factions || []).length !== 6) throw new Error('factions=' + pol.factions?.length); });
+await t('政治资本/稳定度/战争支持为数字', () => {
+  if (typeof pol.political_capital !== 'number') throw new Error('pc=' + pol.political_capital);
+  if (typeof pol.stability !== 'number') throw new Error('stability=' + pol.stability);
+  if (typeof pol.war_support !== 'number') throw new Error('war_support=' + pol.war_support);
+});
+await t('内阁岗位 ≥ 15', () => { if ((pol.posts || []).length < 15) throw new Error('posts=' + pol.posts?.length); });
+await t('政治决策 ≥ 8', () => { if ((pol.decisions || []).length < 8) throw new Error('decisions=' + pol.decisions?.length); });
+await t('初始可执行决策 ≥ 3', () => {
+  const n = (pol.decisions || []).filter(d => d.available).length;
+  if (n < 3) throw new Error('available=' + n);
+});
+
+const pcBefore = pol.political_capital;
+await t('执行帝国议会演说', async () => {
+  const r = await post('/api/politics/decision', { id: 'reichstag_speech' });
+  if (!r.ok) throw new Error(JSON.stringify(r).slice(0, 200));
+  if (r.politics.political_capital >= pcBefore) throw new Error('政治资本未扣除');
+  if (!r.politics.history?.some(h => h.id === 'reichstag_speech')) throw new Error('历史未记录');
+  pol = r.politics;
+});
+await t('任命马丁·鲍曼为元首代表', async () => {
+  const r = await post('/api/politics/appoint', { postKey: 'deputy', name: '马丁·鲍曼' });
+  if (!r.ok) throw new Error(JSON.stringify(r).slice(0, 200));
+  const slot = (r.politics.posts || []).find(x => x.key === 'deputy');
+  if (slot?.holder !== '马丁·鲍曼') throw new Error('holder=' + slot?.holder);
+  pol = r.politics;
+});
+await t('清洗牛赖特', async () => {
+  const r = await post('/api/politics/purge', { name: '牛赖特' });
+  if (!r.ok) throw new Error(JSON.stringify(r).slice(0, 200));
+  if (r.result.purges_used !== 1) throw new Error('purges_used=' + r.result.purges_used);
+  if ((r.politics.cabinet?.members || []).some(m => m.name === '牛赖特')) throw new Error('清洗后仍在 cabinet');
+  pol = r.politics;
+});
+await t('cabinet.purges_used 同步', async () => {
+  const c = await get('/api/cabinet');
+  if (c.purges_used < 1) throw new Error('purges_used=' + c.purges_used);
+});
+await t('元首不可清洗', async () => {
+  const r = await postRaw('/api/politics/purge', { name: '希特勒' });
+  if (r.status !== 400) throw new Error('status=' + r.status);
+});
+await t('GET /api/politics/decisions', async () => {
+  const r = await get('/api/politics/decisions');
+  if (!r.enabled || !Array.isArray(r.decisions)) throw new Error(JSON.stringify(r).slice(0, 100));
+});
+await t('GET /api/politics/factions', async () => {
+  const r = await get('/api/politics/factions');
+  if (!r.enabled || (r.factions || []).length !== 6) throw new Error(JSON.stringify(r).slice(0, 100));
+});
+await t('reset russia 后政治机制关闭', async () => {
+  await post('/api/reset', { faction: 'russia' });
+  const s = await get('/api/politics');
+  if (s.enabled) throw new Error('russia 不应启用德国政治');
 });
 
 // ============== MOVE PREVIEW ==============
-console.log('\n=== 10. 调兵预览 ===');
+console.log('\n=== 11. 调兵预览 ===');
 await t('GET /api/forces/move-preview', async () => {
   const f = await post('/api/forces/list', {}).catch(() => forces);
   const srcF = (Array.isArray(f) ? f : forces)?.[0];
