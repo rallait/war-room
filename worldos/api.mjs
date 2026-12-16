@@ -35,6 +35,26 @@ function _readOrders() {
   try { return JSON.parse(db.getKV('orders') || '[]'); } catch { return []; }
 }
 
+// ========== 开局白（剧本数据 openings.json：按派系 × 语言）==========
+let OPENINGS_CACHE = null;
+function _openings() {
+  if (OPENINGS_CACHE) return OPENINGS_CACHE;
+  try {
+    const fp = path.join(state.getWorldDir(), 'openings.json');
+    if (fs.existsSync(fp)) OPENINGS_CACHE = JSON.parse(fs.readFileSync(fp, 'utf8'));
+  } catch {}
+  return OPENINGS_CACHE || {};
+}
+// 取某派系的开局白；缺稿时回落到 _default，再缺则给一句通用文案
+function _openingFor(factionId, lang = 'zh') {
+  const all = _openings();
+  const o = all[factionId] || all._default || {};
+  const fb = lang === 'en'
+    ? '1 September 1939. The guns at Danzig have reached every capital. Your country is not at the centre of the storm — yet.'
+    : '1939年9月1日，但泽的炮声已经传到每一个首都。你的国家不在风暴中心——暂时的。';
+  return o[lang] || o.zh || o.en || fb;
+}
+
 // ========== CORS + 静态文件 ==========
 const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.json': 'application/json' };
 
@@ -153,6 +173,9 @@ export function createHandler() {
       const hasKey = !!cfg.apiKey;
       const hasState = db.getKV('turn') !== null;  // turn 在说明有状态
       const hasCabinet = ['russia','german_empire','united_kingdom','france'].includes(playerFac) || (s.cabinet && s.cabinet.members?.length);
+      // 开局白：跟随 UI 语言（KV lang 由前端切换时同步）；双语一并下发，前端切语言无需重拉
+      const uiLang = db.getKV('lang') === 'en' ? 'en' : 'zh';
+      const openingFac = hasState ? (s.faction || playerFac) : '_default';
 
       json(res, 200, {
         ...s,
@@ -165,7 +188,12 @@ export function createHandler() {
         ],
         hasKey, hasState, hasCabinet,
         tagline: '参谋部简报 · 战参 War Room',
-        opening: '1939年9月1日，德军越过但泽走廊。总参谋部收到里宾特洛甫的最新照会——战争已无法避免。同志，这是你收到的第一份战参简报。',
+        opening: _openingFor(openingFac, uiLang),
+        openingFaction: openingFac,
+        openings: {
+          zh: _openingFor(openingFac, 'zh'),
+          en: _openingFor(openingFac, 'en'),
+        },
         forces_block: fb,
       });
       return;

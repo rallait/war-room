@@ -639,6 +639,8 @@ $('#langBtn').onclick=async()=>{
   try{renderCabinet()}catch{}
   try{renderForces()}catch{}
   try{drawMap()}catch{}
+  // 尚无战报时，开场白也跟着切语言
+  if(TAB==='story'&&!LOG.length){$('#story').innerHTML='';showOpening();}
 };
 applyTabLang();
 
@@ -1030,7 +1032,9 @@ function renderStats(){
 
 function showOpening(){
   const o=document.createElement('div');o.className='ent open';
-  o.innerHTML=`<h3>${esc(BOOT.title||'战参 · War Room')}</h3>${esc(BOOT.opening||BOOT.tagline||'')}`;
+  // 开局白：优先取当前国家/语言的双语稿，其次服务端已解析的 opening
+  const txt=(BOOT.openings&&BOOT.openings[LANG])||BOOT.opening||BOOT.tagline||'';
+  o.innerHTML=`<h3>${esc(BOOT.title||'战参 · War Room')}</h3>${esc(txt)}`;
   $('#story').appendChild(o);
 }
 
