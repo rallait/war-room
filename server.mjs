@@ -13,6 +13,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WORLD_DIR = path.resolve(process.argv[2] || 'worlds/zhan-zheng-xin-ji-yuan-2-ou-zhou-0f7t');
 const MACROS_DIR = path.join(__dirname, 'macros');
 const PORT = Number(process.env.PORT || 8848);
+const HOST = process.env.HOST || '127.0.0.1'; // 默认只监听本机，避免无鉴权服务暴露到局域网
 
 async function start() {
   // 1. 初始化 state（加载剧本 + SQLite）
@@ -25,12 +26,12 @@ async function start() {
   const handler = createHandler();
   const server = http.createServer(handler);
 
-  server.listen(PORT, () => {
+  server.listen(PORT, HOST, () => {
     console.log(`
-  战参 HQ War Room 已启动 → http://127.0.0.1:${PORT}
+  战参 HQ War Room 已启动 → http://${HOST === '0.0.0.0' ? '127.0.0.1' : HOST}:${PORT}
   世界: ${WORLD_DIR}
   派系: ${db.getKV('player_faction') || 'russia'}
-  SQLite 已就绪
+  SQLite 已就绪（监听 ${HOST}:${PORT}）
   SQL.js 零依赖，全 Node 内置模块
 `);
   });

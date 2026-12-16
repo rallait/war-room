@@ -1,8 +1,13 @@
 // worldos/state.mjs — state 读写 + 从 state.json 迁移到 SQLite
 import * as db from './db.mjs';
+import { INITIAL_FORCES } from './initial-forces.mjs';
+import { computeSupplyDistance } from './forces.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+
+const DEFAULT_CLOCK = '1939年9月1日';
+const DEFAULT_FACTION = 'russia';
 
 let WORLD_DIR = null;
 let PROV = null;
@@ -28,12 +33,60 @@ export function initState(worldDir) {
   // 迁移：如果 state.json 存在但 SQLite 空 → 迁移
   migrateFromJson();
 
+  // 自举：全新环境（空库）自动按 state.seed.json 播种，避免首屏空世界
+  seedIfEmpty();
+
   // 版本号（用于未来 schema 升级）
   const ver = db.getKV('schema_version');
   if (!ver) db.setKV('schema_version', 1);
 }
 
 export function shutdown() { db.close(); }
+
+// ========== 自举播种 ==========
+function loadSeed() {
+  const seedPath = path.join(WORLD_DIR, 'state.seed.json');
+  if (!fs.existsSync(seedPath)) return null;
+  try {
+    const s = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
+    return s && typeof s === 'object' ? s : null;
+  } catch (e) {
+    console.warn('⚠️ state.seed.json 解析失败，改用默认开局:', e.message);
+    return null;
+  }
+}
+
+function isEmptyWorld() {
+  const row = db.raw('SELECT COUNT(*) AS c FROM owners')[0];
+  return (!row || row.c === 0) && db.getKV('turn') === null;
+}
+
+function seedIfEmpty() {
+  if (!isEmptyWorld()) return;
+
+  const seed = loadSeed() || {};
+  const clock = typeof seed.clock === 'string' && seed.clock.trim() ? seed.clock.trim() : DEFAULT_CLOCK;
+  const faction = FAC?.[seed.faction] ? seed.faction : DEFAULT_FACTION;
+
+  freshStart(clock, faction, seed.defense && typeof seed.defense === 'object' ? seed.defense : null);
+
+  // seed 里显式给出的覆盖值（空对象/空数组视为“用默认”）
+  db.transaction(() => {
+    if (seed.stats && typeof seed.stats === 'object' && Object.keys(seed.stats).length) {
+      db.setKV('stats', { '世界紧张': 75, '国家稳定': 70, '战争支持': 40, ...seed.stats });
+    }
+    if (seed.summary) db.setKV('summary', seed.summary);
+    if (seed.relations && typeof seed.relations === 'object') db.setKV('relations', seed.relations);
+    for (const [rid, fac] of Object.entries(seed.owners || {})) {
+      if (PROV?.[rid] && FAC?.[fac]) db.setOwner(rid, fac);
+    }
+    for (const [rid, val] of Object.entries(seed.defense || {})) {
+      if (PROV?.[rid] && typeof val === 'number') db.setDefense(rid, val);
+    }
+  });
+
+  console.log(`✅ 空世界自举完成：${clock} · ${faction}（来源 state.seed.json）`);
+}
 
 // ========== 迁移：state.json → SQLite ==========
 function migrateFromJson() {
@@ -124,9 +177,9 @@ export function getFullState() {
 }
 
 // ========== 保存（回合结束后调用）==========
-// SQLite 自动事务，state.json 也存一份作为存档
-export function saveAfterTurn(turnResult) {
-  const { clock, turn, owners, defenseDelta, forcesDelta, newEvents, relationsDelta } = turnResult;
+// 只写数据库，供 /api/act 与解析结果放在同一个事务里
+export function applyTurnToDb(turnResult) {
+  const { clock, turn, owners, defenseDelta, newEvents, relationsDelta } = turnResult;
 
   db.transaction(() => {
     // 更新 owners
@@ -169,50 +222,62 @@ export function saveAfterTurn(turnResult) {
     if (turnResult.summary) db.setKV('summary', turnResult.summary);
     if (turnResult.options) db.setKV('lastOptions', turnResult.options);
   });
+}
 
-  // 也存一份完整 JSON 作为存档
+// 事务提交后再落一份完整 JSON 存档（文件 + saves 表）
+export function archiveSnapshot(turn, clock) {
   const s = getFullState();
   const savesDir = path.join(WORLD_DIR, 'saves');
   fs.mkdirSync(savesDir, { recursive: true });
   const tag = Date.now().toString(36);
   fs.writeFileSync(path.join(savesDir, `s-${tag}.json`), JSON.stringify(s));
   db.insertSave(turn, clock, JSON.stringify(s), Date.now());
-
   return { saveTag: tag };
 }
 
-// ========== 开局初始化（开新档）==========
-const INITIAL_FORCES = [
-  // 德国
-  { id:'de_north',  faction:'german_empire', name:'北方集团军群',    name_en:'Army Group North',  region_id:'posen',              divisions:14, equipment:0.88, readiness:0.85 },
-  { id:'de_south',  faction:'german_empire', name:'南方集团军群',    name_en:'Army Group South',  region_id:'silesia_breslau',    divisions:10, equipment:0.82, readiness:0.78 },
-  { id:'de_west',   faction:'german_empire', name:'西方集团军群',    name_en:'Army Group West',   region_id:'rhineland_westphalia', divisions:10, equipment:0.78, readiness:0.70 },
-  { id:'de_center', faction:'german_empire', name:'中央预备队',      name_en:'Central Reserve',   region_id:'berlin',             divisions:8,  equipment:0.75, readiness:0.90 },
-  { id:'de_air',    faction:'german_empire', name:'第三航空舰队',    name_en:'3rd Air Fleet',     region_id:'berlin',             divisions:4,  equipment:0.90, readiness:0.92 },
-  // 苏联
-  { id:'ru_west',    faction:'russia', name:'西方特别军区',   name_en:'Western Special MD', region_id:'vilna',         divisions:18, equipment:0.55, readiness:0.50 },
-  { id:'ru_south',   faction:'russia', name:'基辅特别军区',   name_en:'Kiev Special MD',    region_id:'kiev',          divisions:12, equipment:0.48, readiness:0.45 },
-  { id:'ru_north',   faction:'russia', name:'列宁格勒军区',   name_en:'Leningrad MD',       region_id:'st_petersburg', divisions:8,  equipment:0.50, readiness:0.55 },
-  { id:'ru_center',  faction:'russia', name:'内地后备集群',   name_en:'Rear Echelon Center',region_id:'moscow',        divisions:24, equipment:0.62, readiness:0.80 },
-  { id:'ru_caucasus',faction:'russia', name:'外高加索军区',   name_en:'Transcaucasian MD', region_id:'tiflis',        divisions:6,  equipment:0.45, readiness:0.50 },
-  // 法国
-  { id:'fr_north',  faction:'france', name:'第一集团军', name_en:'1st Army', region_id:'nord',                divisions:8,  equipment:0.78, readiness:0.80 },
-  { id:'fr_center', faction:'france', name:'第二集团军', name_en:'2nd Army', region_id:'meuse',               divisions:6,  equipment:0.75, readiness:0.75 },
-  { id:'fr_maginot',faction:'france', name:'马奇诺防线', name_en:'Maginot Line', region_id:'meurthe_et_moselle',   divisions:10, equipment:0.82, readiness:0.85 },
-  { id:'fr_reserve',faction:'france', name:'战略预备队', name_en:'Strategic Reserve', region_id:'ile_de_france',       divisions:6,  equipment:0.80, readiness:0.90 },
-  // 英国
-  { id:'uk_exp',    faction:'united_kingdom', name:'远征军',    name_en:'BEF',     region_id:'nord',              divisions:4, equipment:0.80, readiness:0.85 },
-  { id:'uk_home',   faction:'united_kingdom', name:'本土守备', name_en:'Home Guard', region_id:'london',            divisions:6, equipment:0.82, readiness:0.90 },
-  { id:'uk_fleet',  faction:'united_kingdom', name:'皇家海军', name_en:'Royal Navy', region_id:'orkney_shetland',   divisions:3, equipment:0.92, readiness:0.95 },
-  // 意大利
-  { id:'it_north',  faction:'italy', name:'北方集团军', name_en:'Northern Army Group', region_id:'piedmont_lombardy',    divisions:8, equipment:0.55, readiness:0.60 },
-  { id:'it_central',faction:'italy', name:'中央集群',   name_en:'Central Cluster',     region_id:'latium_abruzzi',      divisions:5, equipment:0.50, readiness:0.55 },
-  { id:'it_colony', faction:'italy', name:'利比亚驻军', name_en:'Libya Garrison',      region_id:'tripolitania_cyrenaica', divisions:4, equipment:0.45, readiness:0.50 },
-  // 罗马尼亚
-  { id:'ro_main', faction:'romania', name:'主力部队', name_en:'Main Force',  region_id:'wallachia', divisions:6, equipment:0.45, readiness:0.50 },
-  { id:'ro_border',faction:'romania', name:'边防集群', name_en:'Border Cluster', region_id:'moldavia', divisions:3, equipment:0.40, readiness:0.45 },
-];
+export function saveAfterTurn(turnResult) {
+  applyTurnToDb(turnResult);
+  return archiveSnapshot(turnResult.turn, turnResult.clock);
+}
 
+// ========== 待到达的调动（eta_turns > 1 时不瞬移）==========
+export function listPendingMoves() {
+  const list = db.getKV('pending_moves');
+  return Array.isArray(list) ? list : [];
+}
+
+export function queueMove(move) {
+  const list = listPendingMoves().filter(m => m.forceId !== move.forceId);
+  list.push(move);
+  db.setKV('pending_moves', list);
+}
+
+// 回合推进后结算到期调动，返回本回合实际到达的集群
+export function processPendingMoves(turn) {
+  const list = listPendingMoves();
+  const due = list.filter(m => m.dueTurn <= turn);
+  if (!due.length) return [];
+  const applied = [];
+
+  db.transaction(() => {
+    for (const m of due) {
+      const f = db.listForces(null, true).find(x => x.id === m.forceId && !x.destroyed);
+      if (!f || f.region_id !== m.fromRegion) continue;
+      db.moveForce(m.forceId, m.toRegion);
+      db.updateForce(m.forceId, { supply_distance: computeSupplyDistance(m.toRegion, f.faction) });
+      if (db.getOwner(m.toRegion) === f.faction) {
+        const curDef = db.getDefense(m.toRegion);
+        db.setDefense(m.toRegion, Math.min(100, curDef + Math.round(f.divisions * 4)));
+      }
+      applied.push({ forceId: m.forceId, name: f.name, toRegion: m.toRegion, etaTurns: m.etaTurns });
+    }
+    db.setKV('pending_moves', list.filter(m => m.dueTurn > turn));
+  });
+
+  return applied;
+}
+
+// ========== 开局初始化（开新档）==========
 export function freshStart(clock, playerFaction, initialDefense = null) {
   // 先清 dialogs 文件夹（不在 transaction 里，transaction 只包 SQLite）
   try {
@@ -246,7 +311,7 @@ export function freshStart(clock, playerFaction, initialDefense = null) {
     }
 
     // 初始 defense
-    const seedDefense = initialDefense || generateDefaultDefense();
+    const seedDefense = initialDefense && Object.keys(initialDefense).length ? initialDefense : generateDefaultDefense();
     for (const [rid, val] of Object.entries(seedDefense)) {
       db.setDefense(rid, val);
     }
@@ -264,6 +329,7 @@ export function freshStart(clock, playerFaction, initialDefense = null) {
     db.setKV('markers', []);
     db.setKV('strokes', []);
     db.setKV('lastOptions', []);
+    db.setKV('pending_moves', []);
 
     // 初始内阁（苏联用完整双层名单，德/英/法用精简版）
     const CAB = {
@@ -272,6 +338,7 @@ export function freshStart(clock, playerFaction, initialDefense = null) {
       politburo: [],       // 政治局（最高决策层）
       snk: [],             // 人民委员会（执行层）
       stability: 50, efficiency: 50,
+      purges_used: 0,
     };
     if (playerFaction === 'russia') {
       // ========== 苏联 1939 完整内阁（按用户提供的新名单） ==========
