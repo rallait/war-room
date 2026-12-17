@@ -316,7 +316,7 @@ export function applyTurnToDb(turnResult) {
       for (const fid of turnResult.surrenders || []) {
         if (fid === playerFaction) continue;
         const r = capitulation.surrender(fid, { mode: 'partition', by: 'ai', turn, clock },
-          { owners: capitulation.snapshotOwners(), fac: FAC });
+          { owners: capitulation.snapshotOwners(), fac: FAC, playerFaction });
         if (r && !r.error) surrendered.push(r);
       }
       const auto = capitulation.autoSurrender({

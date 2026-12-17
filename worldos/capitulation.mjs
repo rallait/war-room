@@ -70,26 +70,60 @@ function neighborBeneficiary(region, faction, owners, allowed) {
   return list.length ? list[0][0] : null;
 }
 
+// 该国所有省份的接壤方强度（按接壤次数降序）
+function borderContacts(faction, owners) {
+  const tally = {};
+  for (const [rid, o] of Object.entries(owners)) {
+    if (o !== faction) continue;
+    for (const nb of NEI[rid] || []) {
+      const x = owners[nb];
+      if (x && x !== faction) tally[x] = (tally[x] || 0) + 1;
+    }
+  }
+  return Object.entries(tally).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
 // 生成确定性划归方案：{ label, moves:[{region,to}] }
-export function planFor(faction, owners) {
+// 迭代级联：先按接壤分配，已分配省可继续带动内陆省；仍无归属时按最强接壤方/玩家方兜底
+export function planFor(faction, owners, fallbackFaction) {
   const owned = Object.keys(owners).filter(r => owners[r] === faction).sort();
   const plan = PARTITION_PLANS[faction];
   if (plan) {
     const assigned = {};
     for (const [to, regs] of Object.entries(plan.split)) for (const r of regs) assigned[r] = to;
     const beneficiaries = Object.keys(plan.split);
+    const tally = borderContacts(faction, owners).filter(([f]) => beneficiaries.includes(f));
     const moves = owned.map(region => {
       const to = assigned[region]
         || neighborBeneficiary(region, faction, owners, beneficiaries)
+        || (tally[0] && tally[0][0])
         || beneficiaries[0];
       return { region, to };
     });
     return { label: plan.label, moves };
   }
+
+  // 通用：在虚拟归属上迭代，直到所有省都有接收方
+  const virtual = { ...owners };
   const moves = [];
-  for (const region of owned) {
-    const to = neighborBeneficiary(region, faction, owners, null);
-    if (to) moves.push({ region, to });
+  let remaining = owned.slice();
+  for (let guard = 0; remaining.length && guard < owned.length + 2; guard++) {
+    const next = [];
+    for (const region of remaining) {
+      const to = neighborBeneficiary(region, faction, virtual, null);
+      if (to) { moves.push({ region, to }); virtual[region] = to; }
+      else next.push(region);
+    }
+    if (next.length === remaining.length) break; // 没有进展，跳出兜底
+    remaining = next;
+  }
+  if (remaining.length) {
+    const tally = borderContacts(faction, owners);
+    const fallback = (tally[0] && tally[0][0]) || fallbackFaction;
+    if (fallback && fallback !== faction) {
+      for (const region of remaining) moves.push({ region, to: fallback });
+      remaining = [];
+    }
   }
   return { label: '领土划归', moves };
 }
@@ -107,8 +141,8 @@ export function candidates(owners, fac, playerFaction) {
     const capitalLost = !!(cap && owners[cap] && owners[cap] !== fid);
     const ratio = owned / Math.max(1, initial);
     const hasPlan = !!PARTITION_PLANS[fid];
-    const canSurrender = fid !== playerFaction && !st[fid]
-      && (capitalLost || ratio <= 0.5);
+    const canSurrender = fid !== playerFaction
+      && (capitalLost || ratio <= 0.5 || (!!st[fid] && owned > 0));
     if (!canSurrender && !st[fid]) continue;
     out.push({
       id: fid,
@@ -126,18 +160,48 @@ export function candidates(owners, fac, playerFaction) {
   return out.sort((a, b) => Number(a.surrendered) - Number(b.surrendered) || a.ratio - b.ratio);
 }
 
-// 执行一次投降处置（幂等：已处置直接返回 already）
+// 执行一次投降处置（幂等：无剩余省份时返回 already；仍有省则继续补划）
 // mode: 'partition'（默认，按方案划归）| 'negotiate'（停战谈判，不割地）
 export function surrender(faction, opts, ctx) {
   const { mode = 'partition', by = 'player', turn = 0, clock = '' } = opts || {};
-  const { owners, fac } = ctx;
-  const st = surrenderState();
-  if (st[faction]) {
-    return { already: true, faction, label: st[faction].label, mode: st[faction].mode, moves: st[faction].moves || [] };
-  }
+  const { owners, fac, playerFaction } = ctx;
   if (!fac[faction]) return { error: '未知派系: ' + faction };
-  const plan = planFor(faction, owners);
-  const moves = mode === 'negotiate' ? [] : plan.moves;
+  const current = Object.keys(owners).filter(r => owners[r] === faction);
+  const st = surrenderState();
+
+  // 已投降但仍有省（旧状态/历史残留）：继续补划，而不是直接 already
+  if (st[faction]) {
+    if (mode === 'negotiate' || !current.length) {
+      return { already: true, faction, label: st[faction].label, mode: st[faction].mode, moves: st[faction].moves || [] };
+    }
+    const plan = planFor(faction, owners, playerFaction);
+    const moves = plan.moves.filter(m => fac[m.to] && m.to !== faction);
+    if (!moves.length) {
+      return { already: true, faction, label: st[faction].label, mode: st[faction].mode, moves: st[faction].moves || [] };
+    }
+    db.transaction(() => {
+      for (const m of moves) {
+        db.setOwner(m.region, m.to, Date.now());
+        db.setDefense(m.region, 30);
+      }
+      const next = surrenderState();
+      const prev = next[faction];
+      next[faction] = {
+        ...prev,
+        mode: 'partition',
+        at: Date.now(),
+        moves: [...(prev.moves || []), ...moves.map(m => ({ region: m.region, from: faction, to: m.to }))],
+      };
+      db.setKV('surrender_state', next);
+      const who = [...new Set(moves.map(m => fac[m.to]?.label || m.to))].join('、');
+      db.insertEvent(turn, clock,
+        `⚑ ${fac[faction]?.label || faction} 补划：${moves.length} 省划归 ${who}。`, Date.now());
+    });
+    return { already: false, resumed: true, faction, label: st[faction].label, mode: 'partition', moves };
+  }
+
+  const plan = planFor(faction, owners, playerFaction);
+  const moves = mode === 'negotiate' ? [] : plan.moves.filter(m => fac[m.to] && m.to !== faction);
   const label = mode === 'negotiate' ? '停战谈判' : plan.label;
 
   db.transaction(() => {
@@ -169,9 +233,15 @@ export function autoSurrender({ owners, fac, playerFaction, turn, clock }) {
   const cur = counts(owners);
   const applied = [];
   for (const [fid, initial] of Object.entries(base)) {
-    if (fid === playerFaction || st[fid]) continue;
+    if (fid === playerFaction) continue;
     const owned = cur[fid] || 0;
     if (!owned) continue;
+    // 旧状态残留：已投降但仍有省，继续补划
+    if (st[fid]) {
+      const r = surrender(fid, { mode: 'partition', by: 'auto', turn, clock }, { owners, fac, playerFaction });
+      if (r && !r.error && !r.already) applied.push(r);
+      continue;
+    }
     const cap = CAPITALS[fid];
     const capitalLost = !!(cap && owners[cap] && owners[cap] !== fid);
     const ratio = owned / Math.max(1, initial);

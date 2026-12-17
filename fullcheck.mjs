@@ -354,6 +354,11 @@ async function main() {
       const r = await post('/api/member/send', { name: '斯大林', text: 'test' });
       if (r.status !== 400) throw new Error('status=' + r.status);
     });
+    await t('POST /api/spectate/start 无 key → 400', async () => {
+      const r = await post('/api/spectate/start', {});
+      if (r.status !== 400) throw new Error('status=' + r.status);
+      if ((await get('/api/spectate/mode')).active) throw new Error('无 key 不应启动观战');
+    });
     await t('POST /api/brief peek 静态返回', async () => {
       const r = await postOk('/api/brief', { region: 'warsaw', peek: true });
       if (!r.text || !r.text.includes('华沙')) throw new Error(JSON.stringify(r).slice(0, 200));
@@ -484,17 +489,58 @@ async function main() {
     await t('重复处置后领土不变', () => {
       if (countOwner(m2, 'german_empire') !== 32 || countOwner(m2, 'russia') !== 46) throw new Error('owners drifted');
     });
-    const other = await postOk('/api/capitulate', { faction: 'faction_61' });
-    await t('其他国家可手动划归（接壤分配）', () => {
-      if (!(other.moves || []).length) throw new Error('moves=0');
-      if (other.mode !== 'partition') throw new Error('mode=' + other.mode);
+    await t('旧投降状态残留省可继续补划', async () => {
+      const { DatabaseSync } = await import('node:sqlite');
+      const d = new DatabaseSync(path.join(world, 'state.db'));
+      d.prepare("UPDATE owners SET faction='faction_59' WHERE region_id='warsaw'").run();
+      d.close();
+      const r = await postOk('/api/capitulate', { faction: 'faction_59' });
+      if (r.already) throw new Error('不应直接返回 already');
+      const after = await get('/api/map');
+      if (countOwner(after, 'faction_59') !== 0) throw new Error('left=' + countOwner(after, 'faction_59'));
     });
-    const other2 = await postOk('/api/capitulate', { faction: 'faction_61' });
-    await t('其他国家处置同样幂等', () => { if (!other2.already) throw new Error('already=' + other2.already); });
+    await t('全部非玩家派系处置后 0 省', async () => {
+      const player = 'german_empire';
+      const map = await get('/api/map');
+      const ids = [...new Set(Object.values(map.owners || {}).filter(f => f && f !== player))];
+      const fails = [];
+      for (const fid of ids) {
+        const r = await post('/api/capitulate', { faction: fid });
+        if (r.status !== 200) { fails.push(fid + ':HTTP' + r.status); continue; }
+        if (!(r.data.moves || []).length) fails.push(fid + ':no-moves');
+        const after = await get('/api/map');
+        if (countOwner(after, fid) !== 0) fails.push(fid + ':left' + countOwner(after, fid));
+      }
+      if (fails.length) throw new Error(fails.join(','));
+    });
     const self = await post('/api/capitulate', { faction: 'german_empire' });
     await t('不能处置玩家派系 → 400', () => { if (self.status !== 400) throw new Error('status=' + self.status); });
     const unknown = await post('/api/capitulate', { faction: 'no_such_faction' });
     await t('未知派系 → 400', () => { if (unknown.status !== 400) throw new Error('status=' + unknown.status); });
+
+    // ============== 17. 静态资源 / PWA ==============
+    console.log('\n=== 17. 静态资源 / PWA ===');
+    await t('manifest.webmanifest 可访问且不再引用缺失图标', async () => {
+      const r = await fetch(BASE + '/manifest.webmanifest');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      if (Array.isArray(j.icons) && j.icons.length) throw new Error('仍引用 /icons/ 图标');
+    });
+    await t('sw.js 可访问', async () => {
+      const r = await fetch(BASE + '/sw.js');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const t = await r.text();
+      if (!t.includes('addEventListener')) throw new Error('内容异常');
+    });
+    await t('favicon.ico 不返回 404', async () => {
+      const r = await fetch(BASE + '/favicon.ico');
+      if (r.status === 404) throw new Error('HTTP 404');
+    });
+    await t('index.html 不再引用缺失的 /icons/', async () => {
+      const r = await fetch(BASE + '/');
+      const html = await r.text();
+      if (html.includes('/icons/')) throw new Error('仍引用 /icons/');
+    });
 
     // ============== 汇总 ==============
     console.log(`\n${'='.repeat(40)}`);

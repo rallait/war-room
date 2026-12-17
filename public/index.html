@@ -10,7 +10,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="战参">
-<link rel="apple-touch-icon" href="/icons/icon-192.png">
 <style>
 :root{--bg:#0d1017;--panel:#151922;--line:#232a36;--tx:#d4d9e0;--dim:#6a7585;--gold:#c89a3f;--iron:#3d7a9e;--danger:#a03a30;--ok:#3d8a50;--uizoom:1.18}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -26,6 +25,13 @@ header #restart:active{border-color:var(--gold);color:var(--gold)}
 header #install{background:var(--gold);color:#1a1408;border:none;border-radius:0;padding:4px 10px;font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;white-space:nowrap}
 header #install:active{filter:brightness(.85)}
 header .date{margin-left:auto;color:var(--gold);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.5px}
+@media(max-width:520px){
+  header{gap:6px;padding:7px 8px}
+  header h1{font-size:12px;letter-spacing:.5px;max-width:46vw;flex:1 1 auto;min-width:0}
+  header .nat{font-size:10.5px;letter-spacing:0;padding:1px 6px;max-width:38vw;min-width:0}
+  header .date{display:none}
+  header #restart{width:26px;height:26px;font-size:12px}
+}
 main{flex:1 1 auto;display:flex;min-height:0}
 #mapwrap{flex:0 0 52%;transition:flex-basis .25s;position:relative;background:#060a13;overflow:hidden;border-right:1px solid var(--line)}
 @media(max-width:860px){main{flex-direction:column}#mapwrap{flex:0 0 46%;border-right:none;border-bottom:1px solid var(--line)}}
@@ -635,21 +641,19 @@ async function boot(){
   // drawMap 直接用已经拿到的 VIEW，不二次 fetch
   await drawMap({skipFetch:true});
 
-  // 处理 log
+  // 处理 log（统一走 addStory：登记去重 key + 渲染）
   const logObj = logR;
   let log=[];
   if(Array.isArray(logObj)){log=logObj;}
   else{
-    log=[...(logObj.events||[]).map(e=>({t:'sys',...e})),
+    log=[...(logObj.events||[]).map(e=>({t:'ev',turn:e.turn,date:e.date,text:e.text})),
          ...(logObj.messages||[]).map(m=>{
            // 把派系 ID 转中文名（send() 里也是这么做的）
            return {t:'mail',fromId:m.from,from:FAC_LABEL(m.from),text:m.text};
          })];
   }
-  // 暴露给全局 log 轮询用（避免重复渲染 boot 已有的 events）
-  window.__bootEvents = logObj.events || [];
-  log.forEach(renderEntry);
-  if(!log.length) showOpening();
+  log.forEach(e=>addStory(e));
+  if(!LOG.length) showOpening();
   if(Array.isArray(BOOT.lastOptions)&&BOOT.lastOptions.length) setOpts(BOOT.lastOptions);
   ORDERS=Array.isArray(BOOT.orders)?BOOT.orders:[];
   renderQueue(); updateAdvLabel();
@@ -1640,12 +1644,26 @@ function renderSpecEntry(e){
   return d;
 }
 
-// ===== 后端 events 自动同步轮询 =====
-let logSeenKeys=new Set();   // 已渲染过的 event key
+// ===== 故事流统一入口：稳定 key 去重（事件/来信/叙事/刷新都走这里）=====
+let logSeenKeys=new Set();   // 已渲染过的 key
+function normStoryText(s){return String(s||'').replace(/^📖 回合叙事：/,'').slice(0,60);}
+function evKey(turn,date,text){return 'ev|'+(turn||'')+'|'+(date||'')+'|'+normStoryText(text);}
+function mailKey(fromId,text){return 'mail|'+(fromId||'')+'|'+normStoryText(text);}
+function addStory(e,extraKeys){
+  const keys=[];
+  if(e.t==='ev') keys.push(evKey(e.turn,e.date,e.text));
+  else if(e.t==='mail') keys.push(mailKey(e.fromId,e.text));
+  else if(e.t==='gm') keys.push('gm|'+normStoryText(e.text));
+  else keys.push('sys|'+normStoryText(e.text));
+  for(const k of extraKeys||[]) keys.push(k);
+  if(keys.some(k=>logSeenKeys.has(k))) return false;
+  keys.forEach(k=>logSeenKeys.add(k));
+  LOG.push(e);
+  renderEntry(e);
+  return true;
+}
 let logPollTimer=null;
 setTimeout(()=>{
-  // 先记录 boot() 里已有 events 的 key，避免重复渲染
-  (window.__bootEvents||[]).forEach(e=>logSeenKeys.add((e.turn||'')+'|'+(e.date||'')+'|'+(e.text||'').substring(0,40)));
   logPollTimer=setInterval(pollLog,2000);
   pollLog();
 },1500);
@@ -1658,23 +1676,12 @@ async function pollLog(){
     
     // 处理新 events
     for(const e of events){
-      const key=(e.turn||'')+'|'+(e.date||'')+'|'+(e.text||'').substring(0,40);
-      if(logSeenKeys.has(key))continue;
-      logSeenKeys.add(key);
-      // 注入 LOG 数组 + 渲染
-      LOG.push({t:'ev',date:e.date,text:e.text});
-      const node=renderEntry({t:'ev',date:e.date,text:e.text});
-      appendToStory(node);
+      addStory({t:'ev',turn:e.turn,date:e.date,text:e.text});
     }
     // 处理新 messages
     for(const m of messages){
-      const key='msg|'+(m.at||m.text?.substring(0,30));
-      if(logSeenKeys.has(key))continue;
-      logSeenKeys.add(key);
       const label=FAC_LABEL(m.fromId||m.from);
-      const node=renderEntry({t:'mail',fromId:m.fromId||m.from,from:label,text:m.text});
-      LOG.push({t:'mail',fromId:m.fromId||m.from,from:label,text:m.text});
-      appendToStory(node);
+      addStory({t:'mail',fromId:m.fromId||m.from,from:label,text:m.text});
     }
   }catch{}
 }
@@ -2224,9 +2231,9 @@ async function send(text0, advance){
     const j=await r.json();
     think.remove();
     if(j.error){ent('⚠ '+esc(j.error),'sys');throw new Error(j.error);}
-    if(j.prose){ent(esc(j.prose),'gm');LOG.push({t:'gm',text:j.prose});}
-    (j.events||[]).forEach(x=>{renderEntry({t:'ev',date:x.date,text:x.text});LOG.push({t:'ev',date:x.date,text:x.text});});
-    (j.messages||[]).forEach(x=>{const e={t:'mail',fromId:x.from,from:FAC_LABEL(x.from),text:x.text};renderEntry(e);LOG.push(e);});
+    if(j.prose)addStory({t:'gm',text:j.prose},[evKey(j.turn,j.clock,j.prose)]);
+    (j.events||[]).forEach(x=>addStory({t:'ev',turn:j.turn,date:x.date,text:x.text}));
+    (j.messages||[]).forEach(x=>addStory({t:'mail',fromId:x.from,from:FAC_LABEL(x.from),text:x.text}));
     (j.changes||[]).forEach(c=>{
       const p=document.querySelector(`path[data-id="${c.region}"]`);
       if(p)p.setAttribute('fill',colorOf(c.to));

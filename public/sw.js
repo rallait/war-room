@@ -1,4 +1,4 @@
-const C='worldos-v3';
+const C='worldos-v4';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{
   e.waitUntil((async()=>{

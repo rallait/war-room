@@ -123,7 +123,7 @@ async function callLLM(cfg, { messages, temperature = 0.85, maxTokens = 4000, ti
 }
 
 // ========== CORS + 静态文件 ==========
-const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.json': 'application/json' };
+const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.json': 'application/json' };
 
 function serveStatic(req, res, filePath, opts = {}) {
   if (!fs.existsSync(filePath)) { res.writeHead(404); res.end(); return; }
@@ -159,6 +159,11 @@ export function createHandler() {
       serveStatic(req, res, path.join(ROOT, 'public', 'index.html'), { cacheControl: 'no-cache' });
       return;
     }
+    if (p === '/manifest.webmanifest' || p === '/sw.js') {
+      serveStatic(req, res, path.join(ROOT, 'public', path.basename(p)), { cacheControl: 'no-cache' });
+      return;
+    }
+    if (p === '/favicon.ico') { res.writeHead(204); res.end(); return; }
     if (p.startsWith('/public/') || p.startsWith('/icons/')) {
       const fp = path.join(ROOT, 'public', ...p.split('/').filter(Boolean).slice(p.startsWith('/public/') ? 1 : 0));
       serveStatic(req, res, fp, { cacheControl: 'public, max-age=86400' }); // 图片/字体等静态资源缓存一天
@@ -1182,9 +1187,10 @@ export function createHandler() {
       if (!state.getFac()?.[faction]) { json(res, 400, { error: '未知派系: ' + faction }); return; }
       if (faction === playerFaction) { json(res, 400, { error: '不能处置玩家自己的派系' }); return; }
       const owners = capitulation.snapshotOwners();
-      // 幂等：已处置过的国家（哪怕已无领土）直接返回既有结果
+      const remaining = Object.values(owners).filter(f => f === faction).length;
       const done = capitulation.surrenderState()[faction];
-      if (done) {
+      // 幂等：已处置且已无领土，直接返回既有结果
+      if (done && !remaining) {
         json(res, 200, {
           ok: true, already: true, faction,
           label: done.label, mode: done.mode, moves: done.moves || [],
@@ -1192,12 +1198,12 @@ export function createHandler() {
         });
         return;
       }
-      if (!Object.values(owners).includes(faction)) { json(res, 400, { error: '该国已无领土' }); return; }
+      if (!remaining) { json(res, 400, { error: '该国已无领土' }); return; }
       const ret = capitulation.surrender(faction, {
         mode, by: 'player',
         turn: Number(db.getKV('turn')) || 0,
         clock: db.getKV('clock') || '',
-      }, { owners, fac: state.getFac() });
+      }, { owners, fac: state.getFac(), playerFaction });
       if (ret.error) { json(res, 400, ret); return; }
       json(res, 200, {
         ok: true, ...ret,
@@ -1214,6 +1220,8 @@ export function createHandler() {
     }
     if (req.method === 'POST' && p === '/api/spectate/start') {
       if (!requireLocalJson(req, res)) return;
+      const cfg = getCfg();
+      if (!cfg.apiKey) { json(res, 400, { error: 'API key 未配置，无法启动 AI 观战' }); return; }
       if (ACT_IN_FLIGHT) { json(res, 409, { error: '回合结算进行中，请稍候' }); return; }
       const existing = state.spectateMeta();
       if (existing) { json(res, 409, { error: '观战对局已在进行', mode: existing }); return; }
