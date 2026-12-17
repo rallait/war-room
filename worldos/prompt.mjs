@@ -36,8 +36,9 @@ export function getCfg() {
   if (fs.existsSync(CONFIGFILE)) config = JSON.parse(fs.readFileSync(CONFIGFILE, 'utf8'));
   return {
     apiKey: key,
-    baseURL: config.baseURL || 'https://api.deepseek.com/v1',
-    model: config.model || 'deepseek-chat',
+    // 环境变量优先，便于本地联调/自动化用假 LLM 端点
+    baseURL: process.env.WORLDOS_LLM_BASE || config.baseURL || 'https://api.deepseek.com/v1',
+    model: process.env.WORLDOS_LLM_MODEL || config.model || 'deepseek-chat',
   };
 }
 

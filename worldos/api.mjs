@@ -1146,6 +1146,67 @@ export function createHandler() {
       return;
     }
 
+    // ===== 观战模式（AI 自动对局：快照隔离） =====
+    if (req.method === 'GET' && p === '/api/spectate/mode') {
+      const meta = state.spectateMeta();
+      json(res, 200, meta ? { ...meta, active: true } : { active: false });
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/spectate/start') {
+      if (!requireLocalJson(req, res)) return;
+      if (ACT_IN_FLIGHT) { json(res, 409, { error: '回合结算进行中，请稍候' }); return; }
+      const existing = state.spectateMeta();
+      if (existing) { json(res, 409, { error: '观战对局已在进行', mode: existing }); return; }
+      const body = await readBody(req);
+      const faction = body.faction || db.getKV('player_faction') || 'russia';
+      if (!state.getFac()?.[faction]) { json(res, 400, { error: '未知派系: ' + faction }); return; }
+      const meta = state.beginSpectate(faction, '1939年9月1日');
+      try { db.setKV('spectate_log', []); } catch {}
+      json(res, 200, { ok: true, mode: meta });
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/spectate/mode') {
+      if (!requireLocalJson(req, res)) return;
+      const body = await readBody(req);
+      const patch = {};
+      if (body.running !== undefined) patch.running = !!body.running;
+      if (body.speed !== undefined) patch.speed = Math.max(1, Math.min(3, Number(body.speed) || 2));
+      const meta = state.updateSpectateMeta(patch);
+      if (!meta) { json(res, 409, { error: '当前不在观战模式' }); return; }
+      json(res, 200, { ok: true, mode: meta });
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/spectate/stop') {
+      if (!requireLocalJson(req, res)) return;
+      if (ACT_IN_FLIGHT) { json(res, 409, { error: '回合结算进行中，请稍候' }); return; }
+      if (!state.spectateMeta()) { json(res, 409, { error: '当前不在观战模式' }); return; }
+      state.restoreSpectate();
+      json(res, 200, { ok: true, restored: true });
+      return;
+    }
+    // AI 替玩家派系下一条命令（观战 tick 用，独立于回合结算）
+    if (req.method === 'POST' && p === '/api/spectate/plan') {
+      if (!requireLocalJson(req, res)) return;
+      const cfg = getCfg();
+      if (!cfg.apiKey) { json(res, 400, { error: 'API key 未配置' }); return; }
+      const s = state.getFullState();
+      const st = s.stats || {};
+      const ask = `你是《战参 · War Room 1939》中「${s.faction}」的最高统帅。
+当前 ${s.clock}（第 ${s.turn} 回合）。国家稳定 ${st['国家稳定']}，战争支持 ${st['战争支持']}，世界紧张 ${st['世界紧张']}。
+请结合当前局势，用一句中文（不超过 40 字）下达本回合的军事/外交命令。只输出命令本身，不要解释。`;
+      try {
+        const text = await callLLM(cfg, {
+          messages: [{ role: 'user', content: ask }],
+          temperature: 0.9, maxTokens: 120, timeoutMs: 60000,
+        });
+        const order = String(text).trim().replace(/^[“"'「]+|[”"'」]+$/g, '').split('\n')[0].slice(0, 80);
+        json(res, 200, { ok: true, order });
+      } catch (e) {
+        json(res, 502, { error: 'AI 下令失败', detail: e.message });
+      }
+      return;
+    }
+
     // ===== 观战面板：Trae 写日志 / 前端读日志 =====
     if (p === '/api/spectate') {
       if (req.method === 'POST') {

@@ -30,6 +30,9 @@ export function initState(worldDir) {
   const dbPath = path.join(worldDir, 'state.db');
   db.init(dbPath);
 
+  // 上次观战未正常退出（崩溃/直接关页面）→ 先用快照恢复玩家存档
+  recoverSpectateIfNeeded();
+
   // 迁移：如果 state.json 存在但 SQLite 空 → 迁移
   migrateFromJson();
 
@@ -42,6 +45,89 @@ export function initState(worldDir) {
 }
 
 export function shutdown() { db.close(); }
+
+// ========== 观战快照（AI 自动对局隔离） ==========
+// 观战会把当前 state.db 整库快照到 state.db.bak，然后以同一派系重开一局给 AI 玩；
+// 退出时丢弃 AI 档、还原快照。服务重启时若发现未结束的观战，会自动恢复。
+const SPECTATE_BACKUP = 'state.db.bak';
+const SPECTATE_MARKER = 'state.json.bak-spectate.json';
+
+function spectatePaths() {
+  return {
+    dbFile: path.join(WORLD_DIR, 'state.db'),
+    backup: path.join(WORLD_DIR, SPECTATE_BACKUP),
+    marker: path.join(WORLD_DIR, SPECTATE_MARKER),
+  };
+}
+
+export function spectateMeta() {
+  const { marker } = spectatePaths();
+  try {
+    if (fs.existsSync(marker)) return JSON.parse(fs.readFileSync(marker, 'utf8'));
+  } catch {}
+  return null;
+}
+
+function writeSpectateMeta(meta) {
+  const { marker } = spectatePaths();
+  if (meta) fs.writeFileSync(marker, JSON.stringify(meta, null, 2));
+  else { try { fs.unlinkSync(marker); } catch {} }
+}
+
+function checkpoint() {
+  try { db.rawExec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch {}
+}
+
+// 启动观战：快照玩家存档 → 标记 → 以同一派系重开 AI 新档
+export function beginSpectate(faction, clock = DEFAULT_CLOCK) {
+  const { dbFile, backup } = spectatePaths();
+  if (spectateMeta()) restoreSpectate(); // 异常残留先恢复
+  checkpoint();
+  fs.copyFileSync(dbFile, backup);
+  const meta = { active: true, faction, clock, startedAt: Date.now(), speed: 2, running: true, turn: 0 };
+  // 先写标记：这样 freshStart 会跳过清理玩家 dialogs
+  writeSpectateMeta(meta);
+  freshStart(clock, faction);
+  return meta;
+}
+
+export function updateSpectateMeta(patch = {}) {
+  const meta = spectateMeta();
+  if (!meta) return null;
+  for (const [k, v] of Object.entries(patch)) if (v !== undefined) meta[k] = v;
+  writeSpectateMeta(meta);
+  return meta;
+}
+
+// 结束观战：丢弃 AI 档 → 还原玩家快照 → 重开数据库连接
+export function restoreSpectate() {
+  const { dbFile, backup } = spectatePaths();
+  const meta = spectateMeta();
+  if (!meta) return null;
+  checkpoint();
+  db.close();
+  try {
+    if (fs.existsSync(backup)) fs.copyFileSync(backup, dbFile);
+  } finally {
+    for (const suf of ['-wal', '-shm']) { try { fs.unlinkSync(dbFile + suf); } catch {} }
+    try { fs.unlinkSync(backup); } catch {}
+    writeSpectateMeta(null);
+    db.init(dbFile);
+  }
+  seedIfEmpty();
+  return meta;
+}
+
+function recoverSpectateIfNeeded() {
+  if (!spectateMeta()) return;
+  console.log('⚠️ 检测到未结束的观战对局，正在恢复玩家存档…');
+  try {
+    restoreSpectate();
+    console.log('✅ 玩家存档已恢复（观战快照）');
+  } catch (e) {
+    console.error('❌ 观战快照恢复失败:', e.message);
+  }
+}
 
 // ========== 自举播种 ==========
 function loadSeed() {
@@ -226,6 +312,8 @@ export function applyTurnToDb(turnResult) {
 
 // 事务提交后再落一份完整 JSON 存档（文件 + saves 表）
 export function archiveSnapshot(turn, clock) {
+  // 观战对局不写玩家存档目录，避免 AI 档混进玩家 saves
+  if (spectateMeta()) return { saveTag: null };
   const s = getFullState();
   const savesDir = path.join(WORLD_DIR, 'saves');
   fs.mkdirSync(savesDir, { recursive: true });
@@ -279,14 +367,16 @@ export function processPendingMoves(turn) {
 
 // ========== 开局初始化（开新档）==========
 export function freshStart(clock, playerFaction, initialDefense = null) {
-  // 先清 dialogs 文件夹（不在 transaction 里，transaction 只包 SQLite）
-  try {
-    const dialogDir = path.join(WORLD_DIR, 'dialogs');
-    if (fs.existsSync(dialogDir)) {
-      const files = fs.readdirSync(dialogDir);
-      for (const f of files) if (f.endsWith('.json')) fs.unlinkSync(path.join(dialogDir, f));
-    }
-  } catch {}
+  // 先清 dialogs 文件夹（观战模式下不清，避免污染玩家对话存档）
+  if (!spectateMeta()) {
+    try {
+      const dialogDir = path.join(WORLD_DIR, 'dialogs');
+      if (fs.existsSync(dialogDir)) {
+        const files = fs.readdirSync(dialogDir);
+        for (const f of files) if (f.endsWith('.json')) fs.unlinkSync(path.join(dialogDir, f));
+      }
+    } catch {}
+  }
 
   db.transaction(() => {
     db.rawExec('DELETE FROM forces');

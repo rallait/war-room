@@ -89,6 +89,17 @@ body.nomap #side{flex:1 1 100%}
 .spec-banner-action{color:#c89a3f;font-size:12.5px;margin:2px 0;font-weight:600}
 .spec-banner-result{color:#c0c8d2;font-size:12.5px;margin:3px 0;white-space:pre-wrap;line-height:1.5}
 .spec-banner-ai{background:#0d131c;padding:6px 8px;font-size:11px;color:#6a7482;margin-top:6px;border:1px dashed #2a3446;line-height:1.7}
+/* === 观战控制条 === */
+.spec-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#12161e;border:1px solid var(--line);border-left:3px solid var(--gold);padding:8px 10px;margin-bottom:12px}
+.spec-ctl .st{font-size:11px;color:#8c95a3;letter-spacing:.5px;width:100%}
+.spec-ctl .st .dot{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:5px;vertical-align:middle}
+.spec-btn{background:#151922;border:1px solid var(--line);color:#b8c0cc;padding:5px 12px;font-size:11px;cursor:pointer;letter-spacing:.5px}
+.spec-btn:hover{border-color:var(--gold);color:var(--gold)}
+.spec-btn.pri{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:700}
+.spec-btn.danger{border-color:#5a2530;color:#e07070}
+.spec-btn:disabled{opacity:.4;cursor:not-allowed}
+.spec-ctl select{background:#0d1017;border:1px solid var(--line);color:#b8c0cc;font-size:11px;padding:4px 6px}
+@media(max-width:520px){.spec-ctl .spec-btn,.spec-ctl select{flex:1 1 auto;min-height:34px;text-align:center}}
 .ent.mail b{color:var(--gold);font-size:11px;letter-spacing:1px;text-transform:uppercase}
 .ent.mail div{margin-top:4px;color:#b0b8c4;font-size:12px;font-style:italic}
 .ent.sys{font-size:11px;color:var(--dim);text-align:center;letter-spacing:.5px;text-transform:uppercase}
@@ -648,6 +659,8 @@ async function boot(){
   if(BOOT.hasCabinet){ $('#cabTab').classList.remove('hidden'); CAB = BOOT.cabinet; }
   // 德国政治入口（仅德国玩家可见）
   syncPolEntry();
+  // 观战模式（若服务端存在未退出的 AI 对局，自动接管）
+  try{ initSpectate(); }catch{}
 }
 
 // 政治入口显隐：只对启用政治机制的派系（当前为德国）展示
@@ -689,6 +702,8 @@ applyMapVis((sessionStorage.getItem('ws-nomap')||'0')==='1');
 
 // ========== 国际化（zh / en）==========
 let LANG=(localStorage.getItem('ws-lang')||'zh');
+// 中英双语取词（供政治/观战等面板共用，需在 boot() 之前初始化）
+const polT=(zh,en)=>LANG==='en'?en:zh;
 // t(obj, cnKey, enKey, fallback) — 从 obj 取中/英文字段
 function t(o, cn='name', en='name_en', fb=''){
   if(!o)return fb;
@@ -1355,7 +1370,9 @@ $('#tabs').onclick=e=>{
   TAB=d.dataset.t;
   [...$('#tabs').children].forEach(x=>x.classList.toggle('on',x===d));
   const s=$('#story');s.innerHTML='';
-  if(TAB==='story'){const log=LOG;if(!log.length)showOpening();log.forEach(renderEntry);}
+  if(TAB==='story'){const log=LOG;if(!log.length)showOpening();log.forEach(renderEntry);
+    // 观战进行中：回到故事页也保留 AI 指挥横幅
+    if(typeof SPEC!=='undefined'&&SPEC.active) showSpecBanner({turn:SPEC.turn,clock:SPEC.clock,thought:'',action:'',result:polT('AI 自动对局进行中，可到「观战」页暂停/退出。','AI auto-game running; open Watch to pause or exit.')},0);}
   else if(TAB==='time'){const ev=LOG.filter(x=>x.t==='ev');
     ent(`<h3 style="color:var(--gold);margin:0 0 10px">${esc(BOOT.clock||'')}</h3>`,'open');
     if(!ev.length)ent('尚无事件。','sys');else ev.forEach(renderEntry);}
@@ -1372,14 +1389,158 @@ $('#tabs').onclick=e=>{
 // ===== 观战面板（全局后台轮询 + 故事tab自动注入横幅）=====
 let spectateTimer=null;
 let spectateLastCount=0;
+// ===== 观战模式（AI 自动对局）=====
+let SPEC={active:false,running:false,speed:2,turn:0,faction:null,clock:'',timer:null,busy:false};
+function specDelay(){return SPEC.speed===1?6000:SPEC.speed>=3?1500:3000;}
 async function renderSpectate(){
   const s=$('#story');s.innerHTML='';
   const header=document.createElement('div');
-  header.innerHTML=`<h3 style="color:var(--gold);margin:0 0 6px">🤖 Trae 正在代你指挥</h3>
-    <div style="color:var(--dim);font-size:11px;margin-bottom:12px">每 1.5 秒刷新 · 实时显示 AI 思考、决策和推演结果</div>
+  header.innerHTML=`<h3 style="color:var(--gold);margin:0 0 6px">🤖 AI 自动对局 · 看 AI 玩</h3>
+    <div style="color:var(--dim);font-size:11px;margin-bottom:10px">AI 以你的派系自动下令并推进回合。观战基于存档快照，退出后自动恢复原局。</div>
+    <div class="spec-ctl">
+      <span class="st" id="specStatus">—</span>
+      <button class="spec-btn pri" id="specStart">开始观战</button>
+      <button class="spec-btn" id="specToggle" disabled>⏸ 暂停</button>
+      <select id="specSpeed" title="推进速度" disabled><option value="1">慢速</option><option value="2">中速</option><option value="3">快速</option></select>
+      <button class="spec-btn danger" id="specExit" disabled>退出观战</button>
+    </div>
     <div id="specLog"></div>`;
   s.appendChild(header);
   spectateLastCount=0;
+  renderSpecStatus();
+  $('#specStart').onclick=specStart;
+  $('#specToggle').onclick=specToggle;
+  $('#specExit').onclick=specStop;
+  $('#specSpeed').onchange=(e)=>specSetSpeed(e.target.value);
+  // 补上服务端已有日志
+  fetch('/api/spectate').then(r=>r.json()).then(j=>{
+    const log=(j&&j.log)||[];
+    spectateLastCount=log.length;
+    const l=$('#specLog');
+    if(l){ for(const e of log) l.appendChild(renderSpecEntry(e)); l.scrollTop=l.scrollHeight; }
+  }).catch(()=>{});
+  // 若本地还没接管（例如直接刷新到了观战 tab），补拉一次模式
+  if(!SPEC.active){
+    fetch('/api/spectate/mode').then(r=>r.json()).then(m=>{
+      if(!m||!m.active)return;
+      SPEC.active=true; SPEC.running=!!m.running; SPEC.speed=m.speed||2;
+      SPEC.faction=m.faction; SPEC.turn=BOOT?.turn||0; SPEC.clock=BOOT?.clock||'';
+      renderSpecStatus();
+      if(SPEC.running)scheduleSpec();
+    }).catch(()=>{});
+  }
+}
+
+function renderSpecStatus(){
+  const st=$('#specStatus'); if(!st)return;
+  const color=!SPEC.active?'#6a7585':SPEC.running?'#ff6b6b':'#e8a93f';
+  const label=!SPEC.active?polT('未开始','Idle'):SPEC.running?polT('自动推进中','Auto-playing'):polT('已暂停','Paused');
+  st.innerHTML=`<span class="dot" style="background:${color}"></span>${label}${SPEC.active?` · ${esc(polT('第','Turn '))}${SPEC.turn}${polT(' 回合','')} · ${esc(SPEC.clock||'')}`:''}`;
+  const b=$('#specToggle'); if(b){b.textContent=SPEC.running?polT('⏸ 暂停','⏸ Pause'):polT('▶ 继续','▶ Resume'); b.disabled=!SPEC.active;}
+  const sd=$('#specSpeed'); if(sd){sd.value=String(SPEC.speed); sd.disabled=!SPEC.active;}
+  const stBtn=$('#specStart'); if(stBtn)stBtn.disabled=SPEC.active;
+  const ex=$('#specExit'); if(ex)ex.disabled=!SPEC.active;
+}
+
+async function initSpectate(){
+  try{
+    const m=await fetch('/api/spectate/mode').then(r=>r.json());
+    if(!m||!m.active)return;
+    SPEC.active=true; SPEC.running=!!m.running; SPEC.speed=m.speed||2;
+    SPEC.faction=m.faction; SPEC.turn=BOOT?.turn||0; SPEC.clock=BOOT?.clock||'';
+    showSpecBanner({turn:SPEC.turn,clock:SPEC.clock,thought:'',action:'',result:polT('AI 自动对局进行中：','AI auto-game: ')+(SPEC.running?polT('自动推进','running'):polT('已暂停','paused'))},0);
+    if(TAB==='spectate') renderSpectate();
+    if(SPEC.running) scheduleSpec();
+  }catch{}
+}
+function scheduleSpec(){
+  if(SPEC.timer){clearTimeout(SPEC.timer);SPEC.timer=null;}
+  if(SPEC.active&&SPEC.running) SPEC.timer=setTimeout(specTick,specDelay());
+}
+async function postSpecLog(item){
+  try{ await fetch('/api/spectate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(item)}); }catch{}
+}
+async function specTick(){
+  SPEC.timer=null;
+  if(!SPEC.active||!SPEC.running||SPEC.busy)return;
+  SPEC.busy=true; renderSpecStatus();
+  try{
+    // 1) AI 以玩家派系身份下令
+    let order='';
+    try{
+      const r=await fetch('/api/spectate/plan',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok&&j.order)order=j.order;
+    }catch{}
+    if(!SPEC.running){SPEC.busy=false;renderSpecStatus();return;}
+    if(order){
+      await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:order})}).catch(()=>{});
+      await postSpecLog({turn:SPEC.turn+1,clock:SPEC.clock,thought:polT('AI 最高统帅研判局势后下令','AI high command issues orders'),action:order});
+    }
+    // 2) 执行命令 + 自动推进一回合
+    const r=await fetch('/api/act',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:'【观战模式】最高统帅部命令已下达，请执行并推进一回合。'})});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===409){
+      // 其它回合还在结算，稍后再试
+    } else if(!r.ok){
+      await postSpecLog({turn:SPEC.turn,clock:SPEC.clock,thought:'',action:'',result:'回合结算失败：'+(j.error||('HTTP '+r.status))});
+      SPEC.running=false;
+      fetch('/api/spectate/mode',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({running:false})}).catch(()=>{});
+      toast('观战已暂停：回合结算失败');
+    } else {
+      SPEC.turn=j.turn; SPEC.clock=j.clock;
+      if(BOOT){BOOT.turn=j.turn;BOOT.clock=j.clock;}
+      const ev=(j.events||[]).slice(-4).map(e=>typeof e==='string'?e:(e.text||'')).filter(Boolean).join('；');
+      const ch=(j.changes||[]).map(c=>`${c.label||''}→${c.toLabel||''}`).join('，');
+      const parts=[];
+      if(j.prose)parts.push(j.prose.length>180?j.prose.slice(0,180)+'…':j.prose);
+      if(ev)parts.push('📜 事件：'+ev);
+      if(ch)parts.push('🗺 版图：'+ch);
+      await postSpecLog({turn:j.turn,clock:j.clock,thought:polT('AI 结算完成','AI turn resolved'),action:polT('推进至 ','Advanced to ')+j.clock,result:parts.join('\n'),ai_options:(j.options&&j.options.length)?j.options:null});
+      // 地图 / 部队 / 内阁刷新
+      try{const m=await fetch('/api/map').then(x=>x.json());VIEW=m;OWNERS=m.owners||{};drawMap({skipFetch:true});}catch{}
+      try{CAB=await fetch('/api/cabinet').then(x=>x.json());}catch{}
+      const ck=$('#clock'); if(ck)ck.textContent=j.clock;
+      showSpecBanner({turn:j.turn,clock:j.clock,thought:'',action:polT('AI 已推进回合','AI advanced a turn'),result:(j.prose||'').slice(0,120)},0);
+    }
+  }catch(e){
+    await postSpecLog({turn:SPEC.turn,clock:SPEC.clock,thought:'',action:'',result:'请求异常：'+e.message});
+  }
+  SPEC.busy=false; renderSpecStatus(); scheduleSpec();
+}
+async function specStart(){
+  if(SPEC.active)return;
+  if(!BOOT.hasKey){toast(polT('请先配置模型 API Key，再启动观战','Configure an API key first'));return;}
+  const r=await fetch('/api/spectate/start',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){toast(polT('观战启动失败：','Failed to start: ')+(j.error||r.status));return;}
+  location.reload();
+}
+async function specToggle(){
+  if(!SPEC.active)return;
+  SPEC.running=!SPEC.running;
+  try{await fetch('/api/spectate/mode',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({running:SPEC.running})});}catch{}
+  renderSpecStatus();
+  if(SPEC.running)scheduleSpec();
+  else if(SPEC.timer){clearTimeout(SPEC.timer);SPEC.timer=null;}
+  toast(SPEC.running?polT('▶ 观战继续','▶ Resumed'):polT('⏸ 观战暂停','⏸ Paused'));
+}
+async function specSetSpeed(v){
+  SPEC.speed=Number(v)||2;
+  try{await fetch('/api/spectate/mode',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({speed:SPEC.speed})});}catch{}
+  renderSpecStatus();
+  if(SPEC.running&&!SPEC.busy)scheduleSpec();
+}
+async function specStop(){
+  if(!SPEC.active)return;
+  if(!confirm(polT('退出观战并恢复到观战前的存档？当前 AI 对局将被丢弃。','Exit spectating and restore your previous save? The AI game will be discarded.')))return;
+  SPEC.running=false;
+  if(SPEC.timer){clearTimeout(SPEC.timer);SPEC.timer=null;}
+  const r=await fetch('/api/spectate/stop',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){toast(polT('退出失败：','Exit failed: ')+(j.error||r.status));return;}
+  SPEC.active=false;
+  location.reload();
 }
 // 全局后台轮询（不管在哪个 tab，一直跑！）
 spectateTimer=setInterval(pollSpectate,1500);
@@ -1418,14 +1579,15 @@ function showSpecBanner(e, totalCount){
   if(!specBanner){
     specBanner=document.createElement('div');
     specBanner.id='specBanner';
-    s.prepend(specBanner);
   }
+  // 切 tab 会清空 #story，节点需重新挂回
+  if(!specBanner.isConnected) s.prepend(specBanner);
   const t=new Date(e.at);
   const time=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
   specBanner.innerHTML=`<div class="spec-banner">
     <div class="spec-banner-head">
       <span class="spec-banner-live">● LIVE</span>
-      <span class="spec-banner-title">Trae 正在代你指挥</span>
+      <span class="spec-banner-title">AI 正在代你指挥${SPEC.active?'（观战模式）':''}</span>
       <span class="spec-banner-turn">第 ${e.turn||'?'} 回合 · ${e.clock||''}</span>
       <span class="spec-banner-time">${time}</span>
       <span class="spec-banner-count">（共 ${totalCount} 条）</span>
@@ -2207,7 +2369,6 @@ $('#milX').onclick=closeMilDrawer;
 /* ========== 德国政治面板 ========== */
 let POL=null, POL_APPOINT=null, POL_ERR='';
 function polOn(){return !!(BOOT&&BOOT.politics&&BOOT.politics.enabled);}
-const polT=(zh,en)=>LANG==='en'?en:zh;
 function polNm(o,cn='name',en='name_en'){
   if(!o)return '';
   return LANG==='en'?(o[en]||o[cn]||''):(o[cn]||o[en]||'');
