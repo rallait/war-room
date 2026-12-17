@@ -84,7 +84,7 @@ const ALLIANCES = [
   ['united_kingdom', 'france', 'russia'],       // 反法西斯同盟
   ['german_empire', 'italy', 'hungary'],        // 轴心国
 ];
-function isAllied(a, b) {
+export function isAllied(a, b) {
   if (a === b) return true;
   for (const bloc of ALLIANCES) {
     if (bloc.includes(a) && bloc.includes(b)) return true;

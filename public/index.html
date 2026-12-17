@@ -12,11 +12,11 @@
 <meta name="apple-mobile-web-app-title" content="战参">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <style>
-:root{--bg:#0d1017;--panel:#151922;--line:#232a36;--tx:#d4d9e0;--dim:#6a7585;--gold:#c89a3f;--iron:#3d7a9e;--danger:#a03a30;--ok:#3d8a50}
+:root{--bg:#0d1017;--panel:#151922;--line:#232a36;--tx:#d4d9e0;--dim:#6a7585;--gold:#c89a3f;--iron:#3d7a9e;--danger:#a03a30;--ok:#3d8a50;--uizoom:1.18}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{zoom:1.18}
+html{zoom:var(--uizoom)}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.6 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Segoe UI",sans-serif;font-feature-settings:"tnum" on;overscroll-behavior:none}
-#app{display:flex;flex-direction:column;height:100dvh;max-width:1180px;margin:0 auto;position:relative;overflow:hidden}
+#app{display:flex;flex-direction:column;height:calc(100dvh / 1.18);height:calc(100dvh / var(--uizoom));max-width:1180px;margin:0 auto;position:relative;overflow:hidden}
 header{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:2px solid var(--gold);background:#10141c;z-index:5;position:relative}
 header::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.4}
 header h1{font-size:14px;margin:0;font-weight:700;letter-spacing:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw;color:var(--gold);text-transform:uppercase}
@@ -39,7 +39,8 @@ body.nomap #side{flex:1 1 100%}
 #toolbar{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px;z-index:3}
 #toolbar button{width:32px;height:32px;border-radius:0;background:#151922dd;border:1px solid var(--line);color:#b8c0cc;font-size:14px;line-height:1;cursor:pointer;border-top:none;border-left:none;backdrop-filter:blur(4px)}
 #toolbar button:active{background:#1d2430;color:var(--gold)}
-#tip{position:absolute;pointer-events:none;background:#151922ee;border:1px solid var(--gold);padding:3px 8px;border-radius:0;font-size:11px;opacity:0;transition:.1s;z-index:4;font-variant-numeric:tabular-nums}
+#tip{position:absolute;pointer-events:none;background:#151922ee;border:1px solid var(--gold);padding:3px 8px;border-radius:0;font-size:11px;opacity:0;transition:.1s;z-index:4;font-variant-numeric:tabular-nums;max-width:300px;line-height:1.5;white-space:normal}
+@media(hover:none){#tip{display:none}}
 #stats{position:absolute;left:8px;bottom:8px;right:8px;display:flex;gap:4px;z-index:3}
 .stat{flex:1;background:#151922e6;border:1px solid var(--line);border-radius:0;padding:4px 8px;backdrop-filter:blur(4px);border-top:2px solid var(--gold)}
 .stat b{display:block;font-size:9.5px;color:var(--dim);font-weight:400;letter-spacing:1px;text-transform:uppercase}
@@ -88,6 +89,17 @@ body.nomap #side{flex:1 1 100%}
 .spec-banner-action{color:#c89a3f;font-size:12.5px;margin:2px 0;font-weight:600}
 .spec-banner-result{color:#c0c8d2;font-size:12.5px;margin:3px 0;white-space:pre-wrap;line-height:1.5}
 .spec-banner-ai{background:#0d131c;padding:6px 8px;font-size:11px;color:#6a7482;margin-top:6px;border:1px dashed #2a3446;line-height:1.7}
+/* === 观战控制条 === */
+.spec-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#12161e;border:1px solid var(--line);border-left:3px solid var(--gold);padding:8px 10px;margin-bottom:12px}
+.spec-ctl .st{font-size:11px;color:#8c95a3;letter-spacing:.5px;width:100%}
+.spec-ctl .st .dot{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:5px;vertical-align:middle}
+.spec-btn{background:#151922;border:1px solid var(--line);color:#b8c0cc;padding:5px 12px;font-size:11px;cursor:pointer;letter-spacing:.5px}
+.spec-btn:hover{border-color:var(--gold);color:var(--gold)}
+.spec-btn.pri{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:700}
+.spec-btn.danger{border-color:#5a2530;color:#e07070}
+.spec-btn:disabled{opacity:.4;cursor:not-allowed}
+.spec-ctl select{background:#0d1017;border:1px solid var(--line);color:#b8c0cc;font-size:11px;padding:4px 6px}
+@media(max-width:520px){.spec-ctl .spec-btn,.spec-ctl select{flex:1 1 auto;min-height:34px;text-align:center}}
 .ent.mail b{color:var(--gold);font-size:11px;letter-spacing:1px;text-transform:uppercase}
 .ent.mail div{margin-top:4px;color:#b0b8c4;font-size:12px;font-style:italic}
 .ent.sys{font-size:11px;color:var(--dim);text-align:center;letter-spacing:.5px;text-transform:uppercase}
@@ -307,6 +319,47 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
 #bgmPanel .bgm-ctrl{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
 #bgmPanel input[type=range]{flex:1;accent-color:var(--gold)}
 #bgmPanel .bgm-close{position:absolute;top:2px;right:4px;color:var(--dim);cursor:pointer;font-size:12px;background:none;border:none}
+/* ========== 德国政治抽屉 ========== */
+#polDrawer{position:fixed;top:0;right:0;width:460px;height:100%;background:#0d1017;border-left:2px solid var(--gold);z-index:48;transform:translateX(105%);transition:transform .3s ease;display:flex;flex-direction:column;box-shadow:-12px 0 30px #000a}
+#polDrawer.on{transform:translateX(0) !important}
+#polDrawer .dd-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#2a1a1a,#1a1020);flex-shrink:0}
+#polDrawer .dd-head .nm{font-weight:700;color:var(--gold);font-size:13px;letter-spacing:2px;text-transform:uppercase}
+#polDrawer .dd-head .pc{margin-left:auto;font-size:11px;color:#c9d6ea;font-variant-numeric:tabular-nums}
+#polDrawer .dd-head .x{background:none;border:none;color:#6f7f96;font-size:22px;cursor:pointer;line-height:1;padding:0 0 0 4px}
+#polDrawer .dd-body{flex:1;overflow-y:auto;padding:10px 12px}
+#polDrawer .pol-sec{margin-bottom:12px}
+#polDrawer .pol-title{font-size:11px;color:var(--gold);letter-spacing:1.5px;text-transform:uppercase;font-weight:700;margin:0 0 6px;padding:4px 8px;background:#0f1318;border-left:3px solid var(--gold)}
+#polDrawer .pol-err{border:1px solid var(--danger);background:#2a1414;color:#f0a0a0;padding:6px 8px;font-size:11px;margin-bottom:8px;line-height:1.5}
+#polDrawer .pol-fac{padding:6px 8px;margin-bottom:3px;background:#12161e;border:1px solid var(--line);font-size:11.5px}
+#polDrawer .pol-fac .fl{display:flex;align-items:center;gap:6px}
+#polDrawer .pol-fac .fl b{color:#e0e4eb;font-size:12px}
+#polDrawer .pol-fac .fl .ld{margin-left:auto;color:#8c95a3;font-size:10px}
+#polDrawer .pol-bars{display:flex;gap:12px;margin-top:3px;color:#7d8aa3;font-size:10px}
+#polDrawer .pol-bars span{display:flex;align-items:center;gap:4px}
+#polDrawer .pol-bars .bar{width:64px;height:4px;background:#1c2230;overflow:hidden}
+#polDrawer .pol-bars .bar i{display:block;height:100%;background:var(--gold)}
+#polDrawer .pol-bars .bar.loy i{background:var(--ok)}
+#polDrawer .pdesc{color:#7d8aa3;font-size:10px;margin-top:2px;line-height:1.45}
+#polDrawer .pol-dec{padding:7px 8px;margin-bottom:4px;background:#12161e;border:1px solid var(--line);border-left:3px solid var(--ok);font-size:11.5px}
+#polDrawer .pol-dec.off{border-left-color:#3a4354;opacity:.72}
+#polDrawer .pol-dec .dh{display:flex;align-items:center;gap:6px}
+#polDrawer .pol-dec .dh b{color:#e0e4eb;font-size:12px}
+#polDrawer .pol-dec .dh .cost{margin-left:auto;color:var(--gold);font-size:10.5px;white-space:nowrap}
+#polDrawer .pol-dec .rz{color:#d08a8a;font-size:10px;margin-top:2px}
+#polDrawer .pol-btn{background:#151922;border:1px solid var(--line);color:#b8c0cc;padding:2px 8px;font-size:10px;cursor:pointer;letter-spacing:.3px}
+#polDrawer .pol-btn:hover{border-color:var(--gold);color:var(--gold)}
+#polDrawer .pol-btn.pri{border-color:var(--gold);color:var(--gold)}
+#polDrawer .pol-btn:disabled{opacity:.35;cursor:not-allowed}
+#polDrawer .pol-hist{padding:5px 8px;margin-bottom:3px;background:#12161e;border-left:2px solid var(--iron);font-size:10.5px;color:#8c95a3;line-height:1.5}
+#polDrawer .pol-hist b{color:#b8c0cc;font-size:11px}
+#polDrawer .pol-res{padding:6px 8px;margin-bottom:3px;background:#12161e;border:1px solid var(--line);font-size:11px;line-height:1.45}
+#polDrawer .pol-res b{color:#e0e4eb}
+#polDrawer .pol-res .meta{color:#7d8aa3;font-size:10px}
+#polDrawer .pol-res .bf{color:#5a7a90;font-size:10px;margin-top:2px}
+#polDrawer select{background:#0d1017;border:1px solid var(--line);color:#b8c0cc;font-size:10.5px;padding:2px 4px;max-width:150px}
+#polDrawer .cab-row{flex-wrap:wrap}
+#polDrawer .cab-row .post{white-space:normal;flex:1 1 40%}
+@media(max-width:520px){#polDrawer{width:100%}}
 </style>
 </head>
 <body>
@@ -319,6 +372,7 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
     <button id="install" class="hidden" title="装到桌面">＋桌面</button>
     <button id="bgmBtn" title="音乐" style="background:#151922;border:1px solid var(--line);color:#8c95a3;border-radius:0;width:28px;height:28px;font-size:12px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;letter-spacing:.3px">🎵</button>
     <button id="milBtn" title="军事" style="background:#151922;border:1px solid var(--line);color:#8c95a3;border-radius:0;width:28px;height:28px;font-size:12px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;letter-spacing:.3px">⚔️</button>
+    <button id="polBtn" class="hidden" title="政治" style="background:#151922;border:1px solid var(--line);color:#8c95a3;border-radius:0;width:28px;height:28px;font-size:12px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;letter-spacing:.3px">🏛️</button>
     <span class="date" id="clock">—</span>
     <div id="bgmPanel">
       <button class="bgm-close" title="关闭">✕</button>
@@ -337,7 +391,7 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
       <div id="toolbar">
         <button id="zin">＋</button>
         <button id="zout">－</button>
-        <button id="zreset" title="回到欧洲">⟲</button>
+        <button id="zreset" title="回到本土视野">⟲</button>
         <button id="zfull" title="放大/收起地图">⛶</button>
       </div>
       <div id="tip"></div>
@@ -399,6 +453,12 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
   </div>
 </div>
 
+<!-- ===== 德国政治抽屉 ===== -->
+<div id="polDrawer">
+  <div class="dd-head"><i class="dot" style="width:12px;height:12px;background:#c89a3f;flex-shrink:0;box-shadow:0 0 8px #c89a3f"></i><b class="nm">🏛️ 德国政治</b><span class="pc" id="polPc">—</span><span class="x" id="polX">×</span></div>
+  <div class="dd-body" id="polBody"></div>
+</div>
+
 <div class="overlay hidden" id="pick">
   <div class="card">
     <h2>选择你要执掌的国家</h2>
@@ -425,14 +485,34 @@ const $ = (s) => document.querySelector(s);
 
 /* ========= 语音识别模块 =========
    用浏览器 Web Speech API，Chrome/Edge 原生支持，零依赖
-   每个 .mic 按钮绑定 data-for 属性指向对应 textarea ========= */
+   每个 .mic 按钮绑定 data-for 属性指向对应 textarea
+   语言跟随 UI 语言（LANG）；不支持/被拒绝时给出降级提示，且不改动原输入 ========= */
 (function(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { console.warn('语音识别不支持，请用 Chrome/Edge'); return; }
+  const micBtns = Array.from(document.querySelectorAll('.mic'));
+  if (!SR) {
+    // 降级：按钮弱化但保留点击提示，不影响手动输入
+    micBtns.forEach(btn=>{
+      btn.style.opacity = '.45';
+      btn.title = '当前浏览器不支持语音识别，请用 Chrome/Edge 或手动输入';
+      btn.addEventListener('click', () => toast('当前浏览器不支持语音识别，请使用 Chrome / Edge，或直接手动输入。'));
+    });
+    console.warn('语音识别不支持，请用 Chrome/Edge');
+    return;
+  }
 
   const active = new Map(); // micEl -> recognition instance
+  const voiceLang = () => (typeof LANG !== 'undefined' && LANG === 'en') ? 'en-US' : 'zh-CN';
+  const langLabel = () => (typeof LANG !== 'undefined' && LANG === 'en') ? 'English' : '中文';
+  const failMsg = {
+    'not-allowed': '麦克风权限被拒绝：请在地址栏允许麦克风后重试。原输入已保留。',
+    'service-not-allowed': '语音服务被浏览器禁用：请检查权限设置。原输入已保留。',
+    'audio-capture': '未检测到可用麦克风：请检查设备。原输入已保留。',
+    'network': '语音服务不可用（需要联网）：请检查网络。原输入已保留。',
+    'no-speech': '没有听到语音：请再说一次或手动输入。原输入已保留。',
+  };
 
-  document.querySelectorAll('.mic').forEach(btn => {
+  micBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       const targetId = btn.dataset.for;
       const ta = document.getElementById(targetId);
@@ -443,16 +523,19 @@ const $ = (s) => document.querySelector(s);
         const rec = active.get(btn);
         if (rec) rec.stop();
         btn.classList.remove('active');
+        active.delete(btn);
         return;
       }
 
       // 开始新识别
       const rec = new SR();
-      rec.lang = 'zh-CN';
+      rec.lang = voiceLang();
       rec.interimResults = true; // 实时显示中间结果
       rec.continuous = true;     // 持续监听直到手动停
+      btn.title = `语音输入（${langLabel()}，点击开始/停止）`;
 
-      let finalText = ta.value; // 保留原来的文本
+      const baseText = ta.value; // 保留原来的文本：识别只在其后追加
+      let gotAny = false;
 
       rec.onresult = (e) => {
         let interim = '';
@@ -462,7 +545,8 @@ const $ = (s) => document.querySelector(s);
           if (e.results[i].isFinal) finals += t;
           else interim += t;
         }
-        ta.value = finalText + finals + interim;
+        gotAny = gotAny || !!(finals || interim);
+        ta.value = baseText + finals + interim;
         ta.scrollTop = ta.scrollHeight;
       };
 
@@ -470,20 +554,15 @@ const $ = (s) => document.querySelector(s);
         console.warn('语音识别错误:', e.error);
         btn.classList.remove('active');
         active.delete(btn);
-        // 静默/无权限错误不打扰用户
-        if (e.error !== 'not-allowed' && e.error !== 'service-not-allowed') {
-          // 自动重启（浏览器有时候会自己断）
-          setTimeout(() => {
-            if (btn.classList.contains('active')) {
-              try { rec.start(); } catch {}
-            }
-          }, 500);
-        }
+        const msg = failMsg[e.error];
+        if (msg) toast('🎤 ' + msg);
+        else toast('🎤 语音识别失败（' + e.error + '），原输入已保留，可手动修改。');
       };
 
       rec.onend = () => {
         btn.classList.remove('active');
         active.delete(btn);
+        if (gotAny && ta.value.trim()) toast('🎤 识别结束，可编辑后按「下达」发送');
       };
 
       try {
@@ -491,7 +570,11 @@ const $ = (s) => document.querySelector(s);
         btn.classList.add('active');
         active.set(btn, rec);
         ta.focus();
+        toast('🎤 开始识别（' + langLabel() + '）… 再次点击停止');
       } catch (e) {
+        btn.classList.remove('active');
+        active.delete(btn);
+        toast('🎤 启动语音识别失败：' + e.message + '。原输入已保留。');
         console.warn('启动语音识别失败:', e.message);
       }
     });
@@ -510,7 +593,7 @@ const $ = (s) => document.querySelector(s);
 })();
 /* ========= 语音识别模块 END ========= */
 
-let BOOT=null, VIEW=null, OWNERS={}, CAM=null, busy=false, TAB='story', gMark=null, CAB=null;
+let BOOT=null, VIEW=null, OWNERS={}, CAM=null, busy=false, TAB='story', gMark=null, gLab=null, CAB=null;
 const LOG=[];
 const esc=(s)=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
@@ -574,6 +657,17 @@ async function boot(){
   if(BOOT.hasState) $('#restart').classList.remove('hidden');
   // 苏联内阁
   if(BOOT.hasCabinet){ $('#cabTab').classList.remove('hidden'); CAB = BOOT.cabinet; }
+  // 德国政治入口（仅德国玩家可见）
+  syncPolEntry();
+  // 观战模式（若服务端存在未退出的 AI 对局，自动接管）
+  try{ initSpectate(); }catch{}
+}
+
+// 政治入口显隐：只对启用政治机制的派系（当前为德国）展示
+function syncPolEntry(){
+  const on=!!(BOOT&&BOOT.politics&&BOOT.politics.enabled);
+  $('#polBtn').classList.toggle('hidden', !on);
+  if(!on) closePolDrawer();
 }
 
 const show=(id)=>$(id).classList.remove('hidden');
@@ -608,6 +702,8 @@ applyMapVis((sessionStorage.getItem('ws-nomap')||'0')==='1');
 
 // ========== 国际化（zh / en）==========
 let LANG=(localStorage.getItem('ws-lang')||'zh');
+// 中英双语取词（供政治/观战等面板共用，需在 boot() 之前初始化）
+const polT=(zh,en)=>LANG==='en'?en:zh;
 // t(obj, cnKey, enKey, fallback) — 从 obj 取中/英文字段
 function t(o, cn='name', en='name_en', fb=''){
   if(!o)return fb;
@@ -638,7 +734,9 @@ $('#langBtn').onclick=async()=>{
   // 重渲染所有可翻译面板
   try{renderCabinet()}catch{}
   try{renderForces()}catch{}
-  try{drawMap()}catch{}
+  try{drawMap({skipFetch:true})}catch{}
+  // 尚无战报时，开场白也跟着切语言
+  if(TAB==='story'&&!LOG.length){$('#story').innerHTML='';showOpening();}
 };
 applyTabLang();
 
@@ -658,7 +756,62 @@ $('#ksave').onclick=async()=>{
 const NS='http://www.w3.org/2000/svg';
 const colorOf=(id)=>(VIEW?.factions?.[id]?.c)||'#2a3a55';
 
+/* 相机与坐标换算：SVG 用 slice 铺满容器，必须按实际渲染比例（含留白偏移）换算，
+   否则拖拽速度、徽章大小、点击弹窗都会和鼠标错位 */
+const UI_ZOOM=parseFloat(getComputedStyle(document.documentElement).zoom)||1;
+let _markerScale=0,_markerRaf=0,_fitRaf=0,LABEL_NODES=[],_camFallback=false;
+const CAPITALS={
+  united_kingdom:'london',france:'ile_de_france',german_empire:'berlin',italy:'latium_abruzzi',
+  russia:'moscow',spain:'new_castile_extremadura',portugal:'southern_portugal',belgium:'brabant',
+  netherlands:'holland_zeeland',denmark:'jutland_isles',norway:'southern_norway',sweden:'svealand_gotaland',
+  switzerland:'bern_west_switzerland',luxembourg:'luxembourg',faction_59:'warsaw',
+  faction_58:'southern_finland',faction_63:'kovno',faction_64:'riga',faction_65:'estland',
+  faction_61:'belgrade',bulgaria:'sofia',romania:'wallachia',greece:'central_greece_peloponnese',
+  albania:'durazzo_valona',ottoman_empire:'constantinople',austro_hungarian_empire:'great_hungarian_plain',
+  faction_62:'ireland',persia:'tehran',afghanistan:'kabul',oman:'muscat',
+  faction_57:'vilayet_baghdad',faction_66:'nejd_hasa',faction_54:'vilayet_damascus',
+  faction_69:'belgian_congo',liberia:'liberia_republic',south_africa:'transvaal_free_state_natal',
+  united_states:'us_south_atlantic',canada:'ontario',mexico:'mx_central',cuba:'cuba',haiti:'haiti',
+  dominican_republic:'santo_domingo',colombia:'colombia',venezuela:'venezuela',brazil:'br_south',
+  argentina:'ar_buenos_aires_litoral',chile:'chile',peru:'peru',bolivia:'bolivia',ecuador:'ecuador',
+  paraguay:'py_asuncion',uruguay:'uruguay',guatemala:'guatemala',honduras:'honduras',
+  nicaragua:'nicaragua',costa_rica:'costa_rica',el_salvador:'el_salvador',panama:'panama',
+};
+let SHORT_FAC={};
+
+function mapRect(){return $('#map').getBoundingClientRect();}
+function viewGeom(cam){
+  const r=mapRect(),c=cam||CAM||[0,0,1500,720];
+  const sc=Math.max(r.width/c[2],r.height/c[3])||1;
+  return {r,sc,ox:(r.width-c[2]*sc)/2,oy:(r.height-c[3]*sc)/2};
+}
+function camScale(cam){return viewGeom(cam).sc;}
+function screenToWorld(sx,sy,cam){
+  const c=cam||CAM,{r,sc,ox,oy}=viewGeom(c);
+  return [c[0]+(sx-r.left-ox)/sc,c[1]+(sy-r.top-oy)/sc];
+}
+function worldToScreen(wx,wy,cam){
+  const c=cam||CAM,{r,sc,ox,oy}=viewGeom(c);
+  return [r.left+ox+(wx-c[0])*sc,r.top+oy+(wy-c[1])*sc];
+}
+function pinTo(wx,wy,sx,sy,w,h){
+  const r=mapRect(),sc=Math.max(r.width/w,r.height/h)||1;
+  const ox=(r.width-w*sc)/2,oy=(r.height-h*sc)/2;
+  setCam([wx-(sx-r.left-ox)/sc,wy-(sy-r.top-oy)/sc,w,h]);
+}
+function buildShortNames(){
+  SHORT_FAC={};
+  for(const L of VIEW?.labels||[])if(L.f&&L.t&&!SHORT_FAC[L.f])SHORT_FAC[L.f]=L.t;
+}
+function facShortName(fid){
+  if(SHORT_FAC[fid])return SHORT_FAC[fid];
+  let s=((VIEW?.factions||{})[fid]||{}).l||fid;
+  s=s.replace(/(苏维埃社会主义共和国联盟|社会主义共和国联盟|共和国|王国|帝国|联邦|合众国|自治领|大公国|沙皇国)$/,'');
+  return s.length>6?s.slice(0,6):s;
+}
+
 async function drawMap(opts){
+  const keepCam=(opts?.skipFetch&&CAM)?CAM.slice():null;
   if(!opts?.skipFetch){
     VIEW=await (await fetch('/api/map')).json();
     OWNERS=VIEW.owners;
@@ -668,6 +821,7 @@ async function drawMap(opts){
     FAC_NAMES={};
     for(const[k,v]of Object.entries(VIEW.factions||{}))FAC_NAMES[k]=typeof v==='string'?v:(v.l||v.label||v.id||k);
   }
+  buildShortNames();
   const svg=$('#map');
   svg.innerHTML='';
   const gBase=document.createElementNS(NS,'g');
@@ -705,43 +859,101 @@ async function drawMap(opts){
   console.log(`regions OK=${Object.keys(VIEW.regions||{}).length-badPath} bad=${badPath}`);
   svg.appendChild(gPoly);
 
-  const gLab=document.createElementNS(NS,'g');
+  // 国名标签：按实际领土/首都生成，避免沿用 1914 殖民地图标签（法国出现在马达加斯加等）
+  gLab=document.createElementNS(NS,'g');
   gLab.setAttribute('class','labels');
   gLab.style.pointerEvents='none';
-  for(const L of VIEW.labels||[]){
-    const t=document.createElementNS(NS,'text');
-    t.setAttribute('x',L.x);t.setAttribute('y',L.y);
-    t.setAttribute('fill',colorOf(L.f));
-    t.setAttribute('font-size',L.s||14);
-    t.setAttribute('font-weight','700');
-    t.setAttribute('text-anchor','middle');
-    t.setAttribute('opacity','0.92');
-    t.setAttribute('stroke','#050a12');
-    t.setAttribute('stroke-width','0.9');
-    t.setAttribute('paint-order','stroke');
-    t.setAttribute('style','font-family:-apple-system,"PingFang SC",sans-serif;letter-spacing:1px');
-    if(L.a) t.setAttribute('transform',`rotate(${L.a} ${L.x} ${L.y})`);
-    t.textContent=L.t;
-    gLab.appendChild(t);
-  }
   svg.appendChild(gLab);
+  drawCountryLabels();
 
   gMark=document.createElementNS(NS,'g');
   gMark.setAttribute('id','markers');
   gMark.style.pointerEvents='none';
   svg.appendChild(gMark);
-  drawMarkers();
 
-  setCam(defaultCam());
+  setCam(keepCam||defaultCam());
+  _markerScale=camScale(CAM);
+  if(_markerRaf){cancelAnimationFrame(_markerRaf);_markerRaf=0;}
+  drawMarkers();
   bindPan(svg);
+}
+
+// 一个国家只保留一个国名，优先放在首都省；丢失首都时退到最大省份
+function drawCountryLabels(){
+  if(!gLab)return;
+  gLab.innerHTML='';
+  LABEL_NODES=[];
+  const by={};
+  for(const [id,r] of Object.entries(VIEW.regions||{})){
+    if(!r||!r.a)continue;
+    const f=OWNERS[id]||r.owner;
+    if(!f)continue;
+    (by[f]||(by[f]=[])).push({id,r});
+  }
+  const rows=[];
+  for(const [fid,arr] of Object.entries(by)){
+    const cap=CAPITALS[fid],cr=cap&&VIEW.regions[cap];
+    let at=(cr&&cr.a&&(OWNERS[cap]||cr.owner)===fid)?cr.a:null;
+    if(!at){
+      let best=null,ba=-1;
+      for(const {r} of arr){const b=r.b,a=b?b[2]*b[3]:0;if(a>ba){ba=a;best=r;}}
+      at=best&&best.a;
+    }
+    if(!at)continue;
+    const n=arr.length;
+    rows.push({x:at[0],y:at[1],t:facShortName(fid),f:fid,s:Math.max(11,Math.min(23,11+Math.sqrt(n)*1.55)),n});
+  }
+  // 标签互相遮挡时，优先保留领土更大的国家，并尝试上下/左右挪一点避开
+  rows.sort((a,b)=>b.n-a.n);
+  const kept=[];
+  for(const L of rows){
+    let placed=null;
+    // 先按正常字号找位置；实在挤不下就缩一号再试，避免保加利亚这类小国直接消失
+    for(const k of [1,0.82,0.68]){
+      const s=L.s*k, tw=L.t.length*s+2, th=s;
+      const cands=[[0,0],[0,-1.35*s],[0,1.35*s],[-0.65*tw,0],[0.65*tw,0],[0,-2.7*s],[0,2.7*s],[-0.6*tw,-1.2*s],[0.6*tw,1.2*s]];
+      for(const [ox,oy] of cands){
+        const x=L.x+ox,y=L.y+oy;
+        const hit=kept.some(q=>Math.abs(q.x-x)<(q.tw+tw)*0.5+5&&Math.abs(q.y-y)<(q.th+th)*0.5+3);
+        if(!hit){placed={...L,x,y,s,tw,th};break;}
+      }
+      if(placed)break;
+    }
+    if(placed)kept.push(placed);
+  }
+  for(const L of kept){
+    const t=document.createElementNS(NS,'text');
+    t.setAttribute('x',L.x);t.setAttribute('y',L.y);
+    t.setAttribute('fill','#e2e9f3');
+    t.setAttribute('font-size',L.s);
+    t.setAttribute('font-weight','700');
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('dominant-baseline','middle');
+    t.setAttribute('opacity','0.92');
+    t.setAttribute('stroke','#050a12');
+    t.setAttribute('stroke-width','2');
+    t.setAttribute('paint-order','stroke');
+    t.setAttribute('style','font-family:-apple-system,"PingFang SC",sans-serif;letter-spacing:1px');
+    t.textContent=L.t;
+    gLab.appendChild(t);
+    LABEL_NODES.push({el:t,base:L.s*0.78});
+  }
+  sizeCountryLabels();
+}
+// 国名在不同缩放下保持接近固定的屏幕字号（过远时随地图一起缩小），避免放大后糊满屏
+function sizeCountryLabels(sc){
+  sc=sc||camScale(CAM);
+  const k=Math.max(sc,0.6);
+  for(const {el,base} of LABEL_NODES) el.setAttribute('font-size',(base/k).toFixed(2));
 }
 function anchorOf(rid){return (VIEW.regions[rid]||{}).a||null;}
 function drawMarkers(){
   if(!gMark)return;
   gMark.innerHTML='';
-  const vw=($('#map').getBoundingClientRect().width)||400;
-  const k=(vw/(CAM?CAM[2]:1500));
-  const F=(px)=>px/(k||0.4);
+  const sc=camScale(CAM);
+  _markerScale=sc;
+  sizeCountryLabels(sc);
+  const F=(px)=>px/sc;
   // 箭头
   for(const st of VIEW.strokes||[]){
     const a=anchorOf(st.from), b=anchorOf(st.to);
@@ -766,14 +978,15 @@ function drawMarkers(){
     gMark.appendChild(tri);
     if(st.label&&st.kind==='attack'){
       const tx=document.createElementNS(NS,'text');
-      tx.setAttribute('x',(a[0]+b[0])/2);tx.setAttribute('y',(a[1]+b[1])/2-6);
-      tx.setAttribute('fill',col);tx.setAttribute('font-size','11');
+      tx.setAttribute('x',(a[0]+b[0])/2);tx.setAttribute('y',(a[1]+b[1])/2-F(6));
+      tx.setAttribute('fill',col);tx.setAttribute('font-size',F(11));
       tx.setAttribute('text-anchor','middle');tx.setAttribute('stroke','#050a12');
-      tx.setAttribute('stroke-width','0.8');tx.setAttribute('paint-order','stroke');
+      tx.setAttribute('stroke-width',F(0.8));tx.setAttribute('paint-order','stroke');
       tx.textContent=st.label;gMark.appendChild(tx);
     }
   }
   // 集群徽章（从后端 forces 自动生成）—— 最醒目
+  const stack={};
   for (const m of VIEW.markers||[]) {
     try{
       const col=(VIEW.factions[m.o]||{}).c||'#d8b451';
@@ -781,26 +994,42 @@ function drawMarkers(){
       const isNavy=m.c==='navy';
       const isAir=m.c==='air';
       const badge=isNavy?'⚓':(isAir?'✈️':'⚔️');
-      const g=document.createElementNS(NS,'g');
-      g.setAttribute('style','cursor:pointer');
-      g.setAttribute('data-force',m.id||'');
-      // 脉冲光环（我方集群）
       const isMine=BOOT&&m.o===BOOT.faction;
+      // 同一省份多个集群时按小圆环错开，避免完全重叠
+      const key=Math.round(m.x)+','+Math.round(m.y);
+      const idx=stack[key]=(stack[key]||0)+1;
+      let mx=m.x,my=m.y;
+      if(idx>1){
+        const ring=Math.floor((idx-2)/6)+1, ang=(idx-2)%6*Math.PI/3;
+        mx+=Math.cos(ang)*F(9)*ring; my+=Math.sin(ang)*F(9)*ring;
+      }
+      const g=document.createElementNS(NS,'g');
+      g.setAttribute('style','cursor:pointer;pointer-events:all');
+      g.setAttribute('data-force',m.id||'');
+      const ti=document.createElementNS(NS,'title');
+      ti.textContent=`${m.l||m.id} · ${VIEW.factions[m.o]?.l||m.o}${m.d?' · '+m.d+'师':''}`;
+      g.appendChild(ti);
+      // 透明大点击区：小徽章也能稳定点中（移动端尤其重要）
+      const hit=document.createElementNS(NS,'circle');
+      hit.setAttribute('cx',mx);hit.setAttribute('cy',my);hit.setAttribute('r',F(14));
+      hit.setAttribute('fill','transparent');
+      g.appendChild(hit);
+      // 脉冲光环（我方集群）
       if(isMine){
         const halo=document.createElementNS(NS,'circle');
-        halo.setAttribute('cx',m.x);halo.setAttribute('cy',m.y);
+        halo.setAttribute('cx',mx);halo.setAttribute('cy',my);
         halo.setAttribute('r',F(12));halo.setAttribute('fill',col);halo.setAttribute('opacity','0.18');
         g.appendChild(halo);
       }
       // 主圆
       const r=F(isMine?8.5:6.5);
       const c=document.createElementNS(NS,'circle');
-      c.setAttribute('cx',m.x);c.setAttribute('cy',m.y);c.setAttribute('r',r);
+      c.setAttribute('cx',mx);c.setAttribute('cy',my);c.setAttribute('r',r);
       c.setAttribute('fill','#0a1220f0');c.setAttribute('stroke',col);c.setAttribute('stroke-width',F(isMine?2.2:1.4));
       g.appendChild(c);
       // 图标
       const t1=document.createElementNS(NS,'text');
-      t1.setAttribute('x',m.x);t1.setAttribute('y',m.y+r*0.38);
+      t1.setAttribute('x',mx);t1.setAttribute('y',my+r*0.38);
       t1.setAttribute('text-anchor','middle');t1.setAttribute('font-size',F(isMine?9.5:7.8));
       t1.setAttribute('fill',col);t1.setAttribute('stroke','#050a12');t1.setAttribute('stroke-width',F(0.6));
       t1.setAttribute('paint-order','stroke');
@@ -809,27 +1038,28 @@ function drawMarkers(){
       if(m.d){
         const b=document.createElementNS(NS,'circle');
         const br=F(4);
-        b.setAttribute('cx',m.x+r*0.72);b.setAttribute('cy',m.y+r*0.72);b.setAttribute('r',br);
+        b.setAttribute('cx',mx+r*0.72);b.setAttribute('cy',my+r*0.72);b.setAttribute('r',br);
         b.setAttribute('fill',col);b.setAttribute('stroke','#0a1220');b.setAttribute('stroke-width',F(0.8));
         g.appendChild(b);
         const bt=document.createElementNS(NS,'text');
-        bt.setAttribute('x',m.x+r*0.72);bt.setAttribute('y',m.y+r*0.72+br*0.35);
+        bt.setAttribute('x',mx+r*0.72);bt.setAttribute('y',my+r*0.72+br*0.35);
         bt.setAttribute('text-anchor','middle');bt.setAttribute('font-size',F(br*0.9));
         bt.setAttribute('fill','#050a12');bt.textContent=Math.min(m.d,99);
         g.appendChild(bt);
       }
-      // 名称（缩小时隐藏）
-      if(m.l&&CAM&&CAM[2]<2400){
+      // 名称：默认只显示徽章，缩得足够近才展开番号，避免开局/移动端标签糊成一片
+      const showName=m.l&&CAM[2]<380;
+      if(showName){
         const tx=document.createElementNS(NS,'text');
-        tx.setAttribute('x',m.x+r+2);tx.setAttribute('y',m.y+r*0.4);
+        tx.setAttribute('x',mx+r+F(2));tx.setAttribute('y',my+r*0.4);
         tx.setAttribute('font-size',F(10.5));tx.setAttribute('fill',col);
         tx.setAttribute('stroke','#050a12');tx.setAttribute('stroke-width',F(1.2));
         tx.setAttribute('paint-order','stroke');
         tx.setAttribute('style','font-family:-apple-system,"PingFang SC",sans-serif');
         tx.textContent=m.l;g.appendChild(tx);
-        if(CAM[2]<1800){
+        if(CAM[2]<340){
           const sub=document.createElementNS(NS,'text');
-          sub.setAttribute('x',m.x+r+2);sub.setAttribute('y',m.y+r*0.4+F(12));
+          sub.setAttribute('x',mx+r+F(2));sub.setAttribute('y',my+r*0.4+F(12));
           sub.setAttribute('font-size',F(9));sub.setAttribute('fill','#98a7c2');
           sub.setAttribute('stroke','#050a12');sub.setAttribute('stroke-width',F(0.8));
           sub.setAttribute('paint-order','stroke');
@@ -846,22 +1076,81 @@ function drawMarkers(){
     }catch(e){console.warn('bad marker',m.id,e);}
   }
 }
-function setCam(v){CAM=v.slice();$('#map').setAttribute('viewBox',CAM.join(' '));if(gMark)drawMarkers();}
+function mapBounds(){
+  const vb=((VIEW&&VIEW.viewBox)||'100 60 2400 1410').split(/[\s,]+/).map(Number);
+  return {x:vb[0],y:vb[1],w:vb[2],h:vb[3]};
+}
+// 把视野限制在地图 viewBox 内，避免拖到空白处/露出底图边缘
+function clampCam([x,y,w,h]){
+  const b=mapBounds();
+  if(w<=b.w) x=Math.min(Math.max(x,b.x),b.x+b.w-w); else x=b.x+(b.w-w)/2;
+  if(h<=b.h) y=Math.min(Math.max(y,b.y),b.y+b.h-h); else y=b.y+(b.h-h)/2;
+  return [x,y,w,h];
+}
+function scheduleMarkers(){
+  if(_markerRaf)return;
+  _markerRaf=requestAnimationFrame(()=>{_markerRaf=0;drawMarkers();});
+}
+function setCam(v){
+  CAM=clampCam(v);
+  $('#map').setAttribute('viewBox',CAM.join(' '));
+  // 平移不改变比例，不必重建徽章；只有缩放/尺寸变化才重画
+  if(gMark){
+    const s=camScale(CAM);
+    if(!_markerScale||Math.abs(s-_markerScale)>_markerScale*0.002){_markerScale=s;scheduleMarkers();}
+  }
+}
 function zoom(k){
-  const [x,y,w,h]=CAM, nw=Math.min(3200,Math.max(120,w*k)), nh=nw*(h/w);
-  setCam([x+(w-nw)/2,y+(h-nh)/2,nw,nh]);
+  if(!CAM)return;
+  const r=mapRect();
+  const w=Math.min(3200,Math.max(120,CAM[2]*k)),h=w*(CAM[3]/CAM[2]);
+  pinTo(CAM[0]+CAM[2]/2,CAM[1]+CAM[3]/2,r.left+r.width/2,r.top+r.height/2,w,h);
+}
+function refitCam(){
+  if(!CAM)return;
+  const r=mapRect(); if(!r.width||!r.height)return;
+  if(_camFallback){_camFallback=false;setCam(defaultCam());return;}
+  const sc=Math.max(r.width/CAM[2],r.height/CAM[3])||1;
+  const w=r.width/sc,h=r.height/sc;
+  if(Math.abs(w-CAM[2])<0.5&&Math.abs(h-CAM[3])<0.5)return;
+  const cx=CAM[0]+CAM[2]/2,cy=CAM[1]+CAM[3]/2;
+  setCam([cx-w/2,cy-h/2,w,h]);
+}
+if(window.ResizeObserver){
+  new ResizeObserver(()=>{
+    if(_fitRaf)return;
+    _fitRaf=requestAnimationFrame(()=>{_fitRaf=0;refitCam();});
+  }).observe($('#map'));
 }
 function moveTip(e){
   const t=$('#tip'),b=$('#mapwrap').getBoundingClientRect();
-  t.style.left=Math.min(b.width-150,Math.max(4,e.clientX-b.left+13))+'px';
-  t.style.top=Math.max(4,e.clientY-b.top-28)+'px';
+  const tw=t.getBoundingClientRect().width||150;
+  t.style.left=Math.min(b.width-tw-8,Math.max(4,e.clientX-b.left+13))/UI_ZOOM+'px';
+  t.style.top=Math.max(4,e.clientY-b.top-28)/UI_ZOOM+'px';
 }
 $('#zin').onclick=()=>zoom(0.75);
 $('#zout').onclick=()=>zoom(1.33);
 $('#zreset').onclick=()=>setCam(defaultCam());
+function factionHome(fid){
+  const cap=CAPITALS[fid],cr=cap&&VIEW?.regions?.[cap];
+  if(cr&&cr.a&&(OWNERS[cap]||cr.owner)===fid)return cr.a;
+  let best=null,ba=-1;
+  for(const [id,r] of Object.entries(VIEW?.regions||{})){
+    if(!r||!r.a)continue;
+    if((OWNERS[id]||r.owner)!==fid)continue;
+    const a=r.b?r.b[2]*r.b[3]:0;
+    if(a>ba){ba=a;best=r.a;}
+  }
+  return best;
+}
 function defaultCam(){
-  const narrow=(window.innerWidth||800)<860;
-  return narrow?[1655,295,655,478]:(VIEW.startView||[1000,180,1500,720]);
+  const r=mapRect();
+  _camFallback=!(r.width>0&&r.height>0);
+  const ar=(r.width>0&&r.height>0)?r.width/r.height:1.5;
+  const home=factionHome(BOOT?.faction)||[1900,430];
+  const w=Math.max(420,Math.min(1200,(r.width||700)/0.78));
+  const h=w/ar;
+  return [home[0]-w/2,home[1]-h/2,w,h];
 }
 $('#zfull').onclick=()=>{
   const w=$('#mapwrap');
@@ -943,15 +1232,18 @@ async function loadBrief(id,force){
 }
 genBtn.onclick=(e)=>{e.stopPropagation();if(!selId)return;loadBrief(selId,true);};
 function closeSheet(){ $('#sheet').classList.remove('on'); selId=null;
-  document.querySelectorAll('path[data-id]').forEach(p=>p.setAttribute('stroke-width','0.4'));
+  document.querySelectorAll('path[data-id]').forEach(p=>{p.setAttribute('stroke-width','0.4');p.setAttribute('stroke','#060a13');});
 }
 $('#shClose').onclick=closeSheet;
 
 function bindPan(svg){
+  if(svg.dataset.panBound==='1')return;   // 避免语言切换重绘时重复绑定，导致拖拽/滚轮成倍生效
+  svg.dataset.panBound='1';
   svg.addEventListener('click',(e)=>{
     if(dragged)return;
     const t=e.target.closest('path[data-id]');
     if(!t)return;
+    $('#tip').style.opacity=0;
     const id=t.getAttribute('data-id');
     closeSheet();
     t.setAttribute('stroke-width','3');
@@ -960,12 +1252,19 @@ function bindPan(svg){
     if(window.onProvinceClick){window.onProvinceClick(id);window.onProvinceClick=null;}
   });
 
+  svg.addEventListener('pointerleave',()=>{$('#tip').style.opacity=0;});
   let st=null;
-  svg.addEventListener('pointerdown',e=>{dragged=false;st={x:e.clientX,y:e.clientY,c:CAM.slice(),moved:false};/* 不立即 capture —— 等确认是拖动再 capture，避免 click target 漂移 */});
+  svg.addEventListener('pointerdown',e=>{
+    dragged=false;
+    const r=svg.getBoundingClientRect();
+    st={x:e.clientX,y:e.clientY,c:CAM.slice(),sc:Math.max(r.width/CAM[2],r.height/CAM[3])||1,moved:false};
+    /* 不立即 capture —— 等确认是拖动再 capture，避免 click target 漂移 */
+  });
   svg.addEventListener('pointermove',e=>{
     if(pinch)return;
-    if(!st)return;const r=svg.getBoundingClientRect();
-    const dx=(e.clientX-st.x)*(st.c[2]/r.width), dy=(e.clientY-st.y)*(st.c[3]/r.height);
+    if(!st)return;
+    // 按实际渲染比例换算：slice 模式下缩放系数是 max(宽比, 高比)，不是简单的 w/容器宽
+    const dx=(e.clientX-st.x)/st.sc, dy=(e.clientY-st.y)/st.sc;
     if(Math.hypot(e.clientX-st.x,e.clientY-st.y)>4){
       if(!st.captured){svg.setPointerCapture(e.pointerId);st.captured=true;}  // 确认拖动后才 capture
       st.moved=true;dragged=true;svg.classList.add('drag');
@@ -974,22 +1273,16 @@ function bindPan(svg){
   });
   svg.addEventListener('pointerup',e=>{st=null;svg.classList.remove('drag');try{svg.releasePointerCapture(e.pointerId);}catch{}});
   svg.addEventListener('pointercancel',e=>{st=null;svg.classList.remove('drag');try{svg.releasePointerCapture(e.pointerId);}catch{}});
-  svg.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.18:0.85);},{passive:false});
+  // 滚轮缩放到鼠标位置，而不是固定容器中心
+  svg.addEventListener('wheel',e=>{
+    e.preventDefault();
+    if(!CAM)return;
+    const w=Math.min(3200,Math.max(120,CAM[2]*(e.deltaY>0?1.18:0.85)));
+    const h=w*(CAM[3]/CAM[2]);
+    const [wx,wy]=screenToWorld(e.clientX,e.clientY,CAM);
+    pinTo(wx,wy,e.clientX,e.clientY,w,h);
+  },{passive:false});
   // ---- 双指缩放（以两指中点为锚）+ 双指平移 ----
-  const rect=()=>svg.getBoundingClientRect();
-  function screenToWorld(sx,sy,cam){
-    const r=rect();
-    const sc=Math.max(r.width/cam[2],r.height/cam[3]);
-    const ox=(r.width-cam[2]*sc)/2, oy=(r.height-cam[3]*sc)/2;
-    return [cam[0]+(sx-r.left-ox)/sc, cam[1]+(sy-r.top-oy)/sc];
-  }
-  function pinTo(wx,wy,mx,my,w,h){
-    const r=rect();
-    const sc=Math.max(r.width/w,r.height/h);
-    const ox=(r.width-w*sc)/2, oy=(r.height-h*sc)/2;
-    const x=wx-(mx-r.left-ox)/sc, y=wy-(my-r.top-oy)/sc;
-    setCam([x,y,w,h]);
-  }
   let pinch=null;
   svg.addEventListener('touchstart',e=>{
     if(e.touches.length<2)return;
@@ -1030,7 +1323,9 @@ function renderStats(){
 
 function showOpening(){
   const o=document.createElement('div');o.className='ent open';
-  o.innerHTML=`<h3>${esc(BOOT.title||'战参 · War Room')}</h3>${esc(BOOT.opening||BOOT.tagline||'')}`;
+  // 开局白：优先取当前国家/语言的双语稿，其次服务端已解析的 opening
+  const txt=(BOOT.openings&&BOOT.openings[LANG])||BOOT.opening||BOOT.tagline||'';
+  o.innerHTML=`<h3>${esc(BOOT.title||'战参 · War Room')}</h3>${esc(txt)}`;
   $('#story').appendChild(o);
 }
 
@@ -1075,7 +1370,9 @@ $('#tabs').onclick=e=>{
   TAB=d.dataset.t;
   [...$('#tabs').children].forEach(x=>x.classList.toggle('on',x===d));
   const s=$('#story');s.innerHTML='';
-  if(TAB==='story'){const log=LOG;if(!log.length)showOpening();log.forEach(renderEntry);}
+  if(TAB==='story'){const log=LOG;if(!log.length)showOpening();log.forEach(renderEntry);
+    // 观战进行中：回到故事页也保留 AI 指挥横幅
+    if(typeof SPEC!=='undefined'&&SPEC.active) showSpecBanner({turn:SPEC.turn,clock:SPEC.clock,thought:'',action:'',result:polT('AI 自动对局进行中，可到「观战」页暂停/退出。','AI auto-game running; open Watch to pause or exit.')},0);}
   else if(TAB==='time'){const ev=LOG.filter(x=>x.t==='ev');
     ent(`<h3 style="color:var(--gold);margin:0 0 10px">${esc(BOOT.clock||'')}</h3>`,'open');
     if(!ev.length)ent('尚无事件。','sys');else ev.forEach(renderEntry);}
@@ -1092,14 +1389,158 @@ $('#tabs').onclick=e=>{
 // ===== 观战面板（全局后台轮询 + 故事tab自动注入横幅）=====
 let spectateTimer=null;
 let spectateLastCount=0;
+// ===== 观战模式（AI 自动对局）=====
+let SPEC={active:false,running:false,speed:2,turn:0,faction:null,clock:'',timer:null,busy:false};
+function specDelay(){return SPEC.speed===1?6000:SPEC.speed>=3?1500:3000;}
 async function renderSpectate(){
   const s=$('#story');s.innerHTML='';
   const header=document.createElement('div');
-  header.innerHTML=`<h3 style="color:var(--gold);margin:0 0 6px">🤖 Trae 正在代你指挥</h3>
-    <div style="color:var(--dim);font-size:11px;margin-bottom:12px">每 1.5 秒刷新 · 实时显示 AI 思考、决策和推演结果</div>
+  header.innerHTML=`<h3 style="color:var(--gold);margin:0 0 6px">🤖 AI 自动对局 · 看 AI 玩</h3>
+    <div style="color:var(--dim);font-size:11px;margin-bottom:10px">AI 以你的派系自动下令并推进回合。观战基于存档快照，退出后自动恢复原局。</div>
+    <div class="spec-ctl">
+      <span class="st" id="specStatus">—</span>
+      <button class="spec-btn pri" id="specStart">开始观战</button>
+      <button class="spec-btn" id="specToggle" disabled>⏸ 暂停</button>
+      <select id="specSpeed" title="推进速度" disabled><option value="1">慢速</option><option value="2">中速</option><option value="3">快速</option></select>
+      <button class="spec-btn danger" id="specExit" disabled>退出观战</button>
+    </div>
     <div id="specLog"></div>`;
   s.appendChild(header);
   spectateLastCount=0;
+  renderSpecStatus();
+  $('#specStart').onclick=specStart;
+  $('#specToggle').onclick=specToggle;
+  $('#specExit').onclick=specStop;
+  $('#specSpeed').onchange=(e)=>specSetSpeed(e.target.value);
+  // 补上服务端已有日志
+  fetch('/api/spectate').then(r=>r.json()).then(j=>{
+    const log=(j&&j.log)||[];
+    spectateLastCount=log.length;
+    const l=$('#specLog');
+    if(l){ for(const e of log) l.appendChild(renderSpecEntry(e)); l.scrollTop=l.scrollHeight; }
+  }).catch(()=>{});
+  // 若本地还没接管（例如直接刷新到了观战 tab），补拉一次模式
+  if(!SPEC.active){
+    fetch('/api/spectate/mode').then(r=>r.json()).then(m=>{
+      if(!m||!m.active)return;
+      SPEC.active=true; SPEC.running=!!m.running; SPEC.speed=m.speed||2;
+      SPEC.faction=m.faction; SPEC.turn=BOOT?.turn||0; SPEC.clock=BOOT?.clock||'';
+      renderSpecStatus();
+      if(SPEC.running)scheduleSpec();
+    }).catch(()=>{});
+  }
+}
+
+function renderSpecStatus(){
+  const st=$('#specStatus'); if(!st)return;
+  const color=!SPEC.active?'#6a7585':SPEC.running?'#ff6b6b':'#e8a93f';
+  const label=!SPEC.active?polT('未开始','Idle'):SPEC.running?polT('自动推进中','Auto-playing'):polT('已暂停','Paused');
+  st.innerHTML=`<span class="dot" style="background:${color}"></span>${label}${SPEC.active?` · ${esc(polT('第','Turn '))}${SPEC.turn}${polT(' 回合','')} · ${esc(SPEC.clock||'')}`:''}`;
+  const b=$('#specToggle'); if(b){b.textContent=SPEC.running?polT('⏸ 暂停','⏸ Pause'):polT('▶ 继续','▶ Resume'); b.disabled=!SPEC.active;}
+  const sd=$('#specSpeed'); if(sd){sd.value=String(SPEC.speed); sd.disabled=!SPEC.active;}
+  const stBtn=$('#specStart'); if(stBtn)stBtn.disabled=SPEC.active;
+  const ex=$('#specExit'); if(ex)ex.disabled=!SPEC.active;
+}
+
+async function initSpectate(){
+  try{
+    const m=await fetch('/api/spectate/mode').then(r=>r.json());
+    if(!m||!m.active)return;
+    SPEC.active=true; SPEC.running=!!m.running; SPEC.speed=m.speed||2;
+    SPEC.faction=m.faction; SPEC.turn=BOOT?.turn||0; SPEC.clock=BOOT?.clock||'';
+    showSpecBanner({turn:SPEC.turn,clock:SPEC.clock,thought:'',action:'',result:polT('AI 自动对局进行中：','AI auto-game: ')+(SPEC.running?polT('自动推进','running'):polT('已暂停','paused'))},0);
+    if(TAB==='spectate') renderSpectate();
+    if(SPEC.running) scheduleSpec();
+  }catch{}
+}
+function scheduleSpec(){
+  if(SPEC.timer){clearTimeout(SPEC.timer);SPEC.timer=null;}
+  if(SPEC.active&&SPEC.running) SPEC.timer=setTimeout(specTick,specDelay());
+}
+async function postSpecLog(item){
+  try{ await fetch('/api/spectate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(item)}); }catch{}
+}
+async function specTick(){
+  SPEC.timer=null;
+  if(!SPEC.active||!SPEC.running||SPEC.busy)return;
+  SPEC.busy=true; renderSpecStatus();
+  try{
+    // 1) AI 以玩家派系身份下令
+    let order='';
+    try{
+      const r=await fetch('/api/spectate/plan',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok&&j.order)order=j.order;
+    }catch{}
+    if(!SPEC.running){SPEC.busy=false;renderSpecStatus();return;}
+    if(order){
+      await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:order})}).catch(()=>{});
+      await postSpecLog({turn:SPEC.turn+1,clock:SPEC.clock,thought:polT('AI 最高统帅研判局势后下令','AI high command issues orders'),action:order});
+    }
+    // 2) 执行命令 + 自动推进一回合
+    const r=await fetch('/api/act',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:'【观战模式】最高统帅部命令已下达，请执行并推进一回合。'})});
+    const j=await r.json().catch(()=>({}));
+    if(r.status===409){
+      // 其它回合还在结算，稍后再试
+    } else if(!r.ok){
+      await postSpecLog({turn:SPEC.turn,clock:SPEC.clock,thought:'',action:'',result:'回合结算失败：'+(j.error||('HTTP '+r.status))});
+      SPEC.running=false;
+      fetch('/api/spectate/mode',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({running:false})}).catch(()=>{});
+      toast('观战已暂停：回合结算失败');
+    } else {
+      SPEC.turn=j.turn; SPEC.clock=j.clock;
+      if(BOOT){BOOT.turn=j.turn;BOOT.clock=j.clock;}
+      const ev=(j.events||[]).slice(-4).map(e=>typeof e==='string'?e:(e.text||'')).filter(Boolean).join('；');
+      const ch=(j.changes||[]).map(c=>`${c.label||''}→${c.toLabel||''}`).join('，');
+      const parts=[];
+      if(j.prose)parts.push(j.prose.length>180?j.prose.slice(0,180)+'…':j.prose);
+      if(ev)parts.push('📜 事件：'+ev);
+      if(ch)parts.push('🗺 版图：'+ch);
+      await postSpecLog({turn:j.turn,clock:j.clock,thought:polT('AI 结算完成','AI turn resolved'),action:polT('推进至 ','Advanced to ')+j.clock,result:parts.join('\n'),ai_options:(j.options&&j.options.length)?j.options:null});
+      // 地图 / 部队 / 内阁刷新
+      try{const m=await fetch('/api/map').then(x=>x.json());VIEW=m;OWNERS=m.owners||{};drawMap({skipFetch:true});}catch{}
+      try{CAB=await fetch('/api/cabinet').then(x=>x.json());}catch{}
+      const ck=$('#clock'); if(ck)ck.textContent=j.clock;
+      showSpecBanner({turn:j.turn,clock:j.clock,thought:'',action:polT('AI 已推进回合','AI advanced a turn'),result:(j.prose||'').slice(0,120)},0);
+    }
+  }catch(e){
+    await postSpecLog({turn:SPEC.turn,clock:SPEC.clock,thought:'',action:'',result:'请求异常：'+e.message});
+  }
+  SPEC.busy=false; renderSpecStatus(); scheduleSpec();
+}
+async function specStart(){
+  if(SPEC.active)return;
+  if(!BOOT.hasKey){toast(polT('请先配置模型 API Key，再启动观战','Configure an API key first'));return;}
+  const r=await fetch('/api/spectate/start',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){toast(polT('观战启动失败：','Failed to start: ')+(j.error||r.status));return;}
+  location.reload();
+}
+async function specToggle(){
+  if(!SPEC.active)return;
+  SPEC.running=!SPEC.running;
+  try{await fetch('/api/spectate/mode',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({running:SPEC.running})});}catch{}
+  renderSpecStatus();
+  if(SPEC.running)scheduleSpec();
+  else if(SPEC.timer){clearTimeout(SPEC.timer);SPEC.timer=null;}
+  toast(SPEC.running?polT('▶ 观战继续','▶ Resumed'):polT('⏸ 观战暂停','⏸ Paused'));
+}
+async function specSetSpeed(v){
+  SPEC.speed=Number(v)||2;
+  try{await fetch('/api/spectate/mode',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({speed:SPEC.speed})});}catch{}
+  renderSpecStatus();
+  if(SPEC.running&&!SPEC.busy)scheduleSpec();
+}
+async function specStop(){
+  if(!SPEC.active)return;
+  if(!confirm(polT('退出观战并恢复到观战前的存档？当前 AI 对局将被丢弃。','Exit spectating and restore your previous save? The AI game will be discarded.')))return;
+  SPEC.running=false;
+  if(SPEC.timer){clearTimeout(SPEC.timer);SPEC.timer=null;}
+  const r=await fetch('/api/spectate/stop',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){toast(polT('退出失败：','Exit failed: ')+(j.error||r.status));return;}
+  SPEC.active=false;
+  location.reload();
 }
 // 全局后台轮询（不管在哪个 tab，一直跑！）
 spectateTimer=setInterval(pollSpectate,1500);
@@ -1138,14 +1579,15 @@ function showSpecBanner(e, totalCount){
   if(!specBanner){
     specBanner=document.createElement('div');
     specBanner.id='specBanner';
-    s.prepend(specBanner);
   }
+  // 切 tab 会清空 #story，节点需重新挂回
+  if(!specBanner.isConnected) s.prepend(specBanner);
   const t=new Date(e.at);
   const time=`${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}:${String(t.getSeconds()).padStart(2,'0')}`;
   specBanner.innerHTML=`<div class="spec-banner">
     <div class="spec-banner-head">
       <span class="spec-banner-live">● LIVE</span>
-      <span class="spec-banner-title">Trae 正在代你指挥</span>
+      <span class="spec-banner-title">AI 正在代你指挥${SPEC.active?'（观战模式）':''}</span>
       <span class="spec-banner-turn">第 ${e.turn||'?'} 回合 · ${e.clock||''}</span>
       <span class="spec-banner-time">${time}</span>
       <span class="spec-banner-count">（共 ${totalCount} 条）</span>
@@ -1355,6 +1797,14 @@ function renderCabinet(){
 
   // 底部：只留动员讲话
   const rallyLabel=LANG==='en'?'📢 Rally Speech':'📢 动员讲话';
+  // 德国：内阁页顶部追加政治面板入口
+  if(BOOT.politics&&BOOT.politics.enabled){
+    const pc=BOOT.politics.political_capital;
+    ent(`<div class="cab-actions" style="margin:0 0 8px">
+      <button class="prim" id="cabPolBtn">🏛️ ${LANG==='en'?'German Politics':'德国政治'} · ${LANG==='en'?'Political Capital':'政治资本'} ${pc}</button>
+    </div>`,'');
+    const pb=$('#cabPolBtn'); if(pb) pb.onclick=openPolDrawer;
+  }
   ent(`<div class="cab-actions">
     <button class="prim" id="cabRallyBtn">${rallyLabel}</button>
   </div>`,'');
@@ -1755,6 +2205,7 @@ async function send(text0, advance){
       const e={t:'sys',text:`🗺 版图变动：${c.label} → ${c.toLabel}`};ent(esc(e.text),'sys');LOG.push(e);
       const f=BOOT.factions.find(x=>x.id===c.to);if(f)f.regions++;
     });
+    if((j.changes||[]).length){try{drawCountryLabels()}catch{}}
     if(j.strokes||j.markers){
       if(j.markers)VIEW.markers=j.markers;
       if(j.strokes)VIEW.strokes=(VIEW.strokes||[]).concat(j.strokes).slice(-14);
@@ -1915,6 +2366,185 @@ function closeMilDrawer(){
 $('#milBtn').onclick=()=>{$('#milDrawer').classList.contains('on')?closeMilDrawer():openMilDrawer();};
 $('#milX').onclick=closeMilDrawer;
 
+/* ========== 德国政治面板 ========== */
+let POL=null, POL_APPOINT=null, POL_ERR='';
+function polOn(){return !!(BOOT&&BOOT.politics&&BOOT.politics.enabled);}
+function polNm(o,cn='name',en='name_en'){
+  if(!o)return '';
+  return LANG==='en'?(o[en]||o[cn]||''):(o[cn]||o[en]||'');
+}
+function polBar(v,cls=''){
+  const w=Math.max(0,Math.min(100,Math.round(Number(v)||0)));
+  return `<span class="bar ${cls}"><i style="width:${w}%"></i></span>`;
+}
+
+async function openPolDrawer(){
+  if(!polOn())return;
+  POL_ERR=''; POL_APPOINT=null;
+  $('#polDrawer').classList.add('on');
+  $('#polBtn').classList.add('on');
+  await loadPol();
+}
+function closePolDrawer(){
+  const d=$('#polDrawer'); if(d)d.classList.remove('on');
+  const b=$('#polBtn'); if(b)b.classList.remove('on');
+}
+$('#polBtn').onclick=()=>{$('#polDrawer').classList.contains('on')?closePolDrawer():openPolDrawer();};
+$('#polX').onclick=closePolDrawer;
+
+async function loadPol(){
+  try{
+    const r=await fetch('/api/politics');
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.enabled){
+      POL=null;
+      POL_ERR=j.error||polT('政治机制未启用（仅德国可用）。','Politics is available only for Germany.');
+    } else {
+      POL=j; POL_ERR='';
+      BOOT.politics=j;
+      const pc=$('#polPc'); if(pc)pc.textContent=polT('政治资本','PC')+' '+j.political_capital;
+    }
+  }catch(e){
+    POL=null; POL_ERR=polT('加载失败：','Load failed: ')+e.message;
+  }
+  renderPol();
+}
+
+async function polAction(url,body,okMsg){
+  try{
+    const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.ok===false){
+      const why=(j.reasons||[]).join('；');
+      POL_ERR=(j.error||('HTTP '+r.status))+(why?'（'+why+'）':'');
+      if(j.politics){POL=j.politics;BOOT.politics=j.politics;}
+      renderPol(); toast('❌ '+POL_ERR);
+      return false;
+    }
+    if(j.politics){POL=j.politics;BOOT.politics=j.politics;}
+    POL_ERR=''; POL_APPOINT=null;
+    try{ const c=await fetch('/api/cabinet').then(x=>x.json()); if(c&&c.members)CAB=c; }catch{}
+    renderPol();
+    if(TAB==='cabinet'){try{renderCabinet()}catch{}}
+    toast('✅ '+okMsg);
+    return true;
+  }catch(e){
+    POL_ERR=polT('请求失败：','Request failed: ')+e.message;
+    renderPol(); toast('❌ '+POL_ERR);
+    return false;
+  }
+}
+
+function doPolDecision(id){
+  polAction('/api/politics/decision',{id},polT('决策已执行','Decision executed'));
+}
+function doPolAppoint(postKey){
+  const sel=$('#polSel');
+  const name=sel&&sel.value;
+  if(!name){toast(polT('请选择候选人','Pick a candidate'));return;}
+  polAction('/api/politics/appoint',{postKey,name},polT('任命完成','Appointment done'));
+}
+function doPolPurge(name,cost){
+  const ask=polT(`确认清洗 ${name}？消耗 ${cost} 政治资本并降低稳定度。`,`Purge ${name}? Costs ${cost} political capital and lowers stability.`);
+  if(!confirm(ask))return;
+  polAction('/api/politics/purge',{name},polT('清洗完成','Purge completed'));
+}
+
+function renderPol(){
+  const body=$('#polBody'); if(!body)return;
+  const pc=$('#polPc');
+  if(pc)pc.textContent=POL?polT('政治资本','PC')+' '+POL.political_capital:'—';
+  if(!polOn()){
+    body.innerHTML=`<div class="pol-err">${esc(polT('该面板仅对德国开放。','This panel is available only for the German Reich.'))}</div>`;
+    return;
+  }
+  if(!POL){
+    body.innerHTML=`${POL_ERR?`<div class="pol-err">${esc(POL_ERR)}</div>`:''}<div class="pol-hist">${esc(polT('加载中…','Loading…'))}</div>`;
+    return;
+  }
+  const p=POL;
+  const facName={};
+  for(const f of p.factions||[])facName[f.id]=polNm(f);
+  const postTitle=(k)=>{const s=(p.posts||[]).find(x=>x.key===k);return s?polNm(s,'title','title_en'):k;};
+  const eligibleFor=(k)=>(p.reserve||[]).filter(c=>(c.eligible||[]).includes(k));
+
+  const overview=[
+    [polT('政治资本','Political Capital'),p.political_capital],
+    [polT('国家稳定','Stability'),p.stability],
+    [polT('战争支持','War Support'),p.war_support],
+    [polT('内阁稳定','Cabinet Stability'),p.cabinet_stability],
+    [polT('清洗次数','Purges'),p.purges_used],
+  ].map(([k,v])=>`<div class="box"><b>${esc(k)}</b><div class="v">${v==null?'—':v}</div></div>`).join('');
+
+  const facs=(p.factions||[]).map(f=>`<div class="pol-fac">
+    <div class="fl"><b>${esc(polNm(f))}</b><span class="ld">${esc(polT('领袖','Leader'))} ${esc(f.leader||polT('无','none'))}</span></div>
+    <div class="pol-bars">
+      <span>${esc(polT('影响','Infl'))} ${polBar(f.influence)} ${f.influence}</span>
+      <span>${esc(polT('忠诚','Loyal'))} ${polBar(f.loyalty,'loy')} ${f.loyalty}</span>
+    </div>
+    <div class="pdesc">${esc(polNm(f,'desc','desc_en'))}</div>
+  </div>`).join('');
+
+  const posts=(p.posts||[]).map(s=>{
+    const cands=eligibleFor(s.key);
+    const canAppoint=s.key!=='fuehrer'&&cands.length>0;
+    const sel=POL_APPOINT===s.key;
+    const holder=s.holder?esc(LANG==='en'?(s.holder_name_en||s.holder):s.holder):esc(polT('空缺','Vacant'));
+    return `<div class="cab-row">
+      <span class="post">${esc(polNm(s,'title','title_en'))}</span>
+      <span class="nm" style="font-size:11.5px;${s.holder?'':'color:#7d8aa3'}">${holder}</span>
+      ${s.holder?`<span class="lnk">${esc(facName[s.holder_faction]||'')}</span>`:''}
+      <span class="btns">
+        ${canAppoint?`<button data-pol-app="${esc(s.key)}">${esc(polT('任命','Appoint'))}</button>`:''}
+        ${s.holder&&s.holder!=='希特勒'?`<button data-pol-purge="${esc(s.holder)}">${esc(polT('清洗','Purge'))}</button>`:''}
+      </span>
+      ${sel?`<div style="flex:1 1 100%;display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap">
+        <select id="polSel">${cands.map(c=>`<option value="${esc(c.name)}">${esc(polNm(c))} · ${c.perf}</option>`).join('')}</select>
+        <button class="pol-btn pri" data-pol-app-ok="${esc(s.key)}">${esc(polT('确认','Confirm'))}</button>
+        <button class="pol-btn" data-pol-app-no="1">${esc(polT('取消','Cancel'))}</button>
+      </div>`:''}
+    </div>`;
+  }).join('');
+
+  const reserve=(p.reserve||[]).map(c=>`<div class="pol-res">
+    <div><b>${esc(polNm(c))}</b> <span class="meta">${esc(polNm(c,'role','role_en'))} · ${esc(polT('绩效','Perf'))} ${c.perf} · ${esc(c.lean||'')} · ${esc(c.faction||'')}</span></div>
+    <div class="meta">${esc(polT('可任岗位','Eligible'))}: ${esc((c.eligible||[]).map(postTitle).join(' / '))}</div>
+    <div class="bf">${esc(polNm(c,'buff','buff_en'))}</div>
+  </div>`).join('');
+
+  const decisions=(p.decisions||[]).map(d=>`<div class="pol-dec ${d.available?'':'off'}">
+    <div class="dh"><b>${esc(polNm(d))}</b><span class="cost">${d.pc} PC${d.cooldown_left>0?` · CD ${d.cooldown_left}`:''}</span></div>
+    <div class="pdesc">${esc(polNm(d,'desc','desc_en'))}</div>
+    ${(d.reasons||[]).length?`<div class="rz">${d.reasons.map(esc).join('；')}</div>`:''}
+    <div style="margin-top:4px;text-align:right"><button class="pol-btn ${d.available?'pri':''}" data-pol-dec="${esc(d.id)}" ${d.available?'':'disabled'}>${esc(polT('执行','Execute'))}</button></div>
+  </div>`).join('');
+
+  const history=(p.history||[]).map(h=>`<div class="pol-hist">
+    <b>${esc(polNm(h,'title','title_en'))}</b><span style="float:right">${esc(h.clock||('T'+h.turn))}</span>
+    <div>${esc(polNm(h,'text','text_en'))}</div>
+  </div>`).join('')||`<div class="pol-hist">${esc(polT('暂无政治事件','No political events yet'))}</div>`;
+
+  body.innerHTML=`
+    ${POL_ERR?`<div class="pol-err">${esc(POL_ERR)}</div>`:''}
+    <div class="pol-sec">
+      <div class="pol-title">${esc(polT('总览','Overview'))}</div>
+      <div class="cab-stats" style="flex-wrap:wrap">${overview}</div>
+      <div class="pdesc">${esc(polT('主导派系','Dominant faction'))}: ${esc(p.dominant_faction?polNm(p.dominant_faction):'—')} · ${esc(polT('下次清洗成本','Next purge cost'))} ${p.purge_cost} PC${p.flags&&p.flags.crisis?' · <span style="color:#e86868">'+esc(polT('危机','Crisis'))+'</span>':''}</div>
+    </div>
+    <div class="pol-sec"><div class="pol-title">${esc(polT('党内派系','Party Factions'))}</div>${facs}</div>
+    <div class="pol-sec"><div class="pol-title">${esc(polT('内阁岗位','Cabinet Posts'))}</div>${posts}</div>
+    <div class="pol-sec"><div class="pol-title">${esc(polT('后备人选','Reserve Candidates'))}</div>${reserve}</div>
+    <div class="pol-sec"><div class="pol-title">${esc(polT('政治决策','Political Decisions'))}</div>${decisions}</div>
+    <div class="pol-sec"><div class="pol-title">${esc(polT('政治史','Political History'))}</div>${history}</div>`;
+
+  body.querySelectorAll('[data-pol-dec]').forEach(b=>{b.onclick=()=>doPolDecision(b.dataset.polDec);});
+  body.querySelectorAll('[data-pol-app]').forEach(b=>{b.onclick=()=>{POL_APPOINT=b.dataset.polApp;renderPol();};});
+  body.querySelectorAll('[data-pol-app-ok]').forEach(b=>{b.onclick=()=>doPolAppoint(b.dataset.polAppOk);});
+  body.querySelectorAll('[data-pol-app-no]').forEach(b=>{b.onclick=()=>{POL_APPOINT=null;renderPol();};});
+  body.querySelectorAll('[data-pol-purge]').forEach(b=>{b.onclick=()=>doPolPurge(b.dataset.polPurge,p.purge_cost);});
+}
+/* ========== 德国政治面板 END ========== */
+
 async function loadMil(){
   try{
     const fb=await fetch('/api/forces/block').then(r=>r.json());
@@ -1972,16 +2602,15 @@ async function loadMil(){
 let FORCE_PANEL=null;
 function showForceMenu(m){
   if(FORCE_PANEL) FORCE_PANEL.remove();
+  $('#tip').style.opacity=0;
   const FAC=VIEW.factions[m.o]||{};
   const F=(VIEW.forces||[]).find(x=>x.id===m.id)||{};
   const isMine=BOOT&&m.o===BOOT.faction;
-  // 屏幕坐标（marker 的 x/y 是 viewBox 坐标）
-  const vb=CAM;
-  const W=$('#map').clientWidth, H=$('#map').clientHeight;
-  const atX=Math.round((m.x-vb[0])/(vb[2]/W));
-  const atY=Math.round((m.y-vb[1])/(vb[3]/H));
+  // 屏幕坐标（marker 的 x/y 是 viewBox 坐标）：用实际渲染比例换算，fixed 定位需除以页面 zoom
+  const [sx,sy]=worldToScreen(m.x,m.y);
+  const atX=sx/UI_ZOOM, atY=sy/UI_ZOOM;
   const el=document.createElement('div');
-  el.style.cssText=`position:absolute;left:${atX+12}px;top:${atY+12}px;z-index:5;background:#0b1324ee;border:1px solid ${FAC.c||'#6f7f96'};border-radius:10px;padding:12px 14px;min-width:210px;max-width:280px;font-size:12px;color:#c9d6ea;box-shadow:0 8px 24px #000a;backdrop-filter:blur(8px)`;
+  el.style.cssText=`position:fixed;left:${Math.round(atX+12/UI_ZOOM)}px;top:${Math.round(atY+12/UI_ZOOM)}px;z-index:5;background:#0b1324ee;border:1px solid ${FAC.c||'#6f7f96'};border-radius:10px;padding:12px 14px;min-width:210px;max-width:280px;font-size:12px;color:#c9d6ea;box-shadow:0 8px 24px #000a;backdrop-filter:blur(8px)`;
   const kindIcon=m.c==='navy'?'⚓':m.c==='air'?'✈️':'⚔️';
   const kindName=m.c==='navy'?'海军':m.c==='air'?'空军':'陆军';
   el.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
@@ -2026,8 +2655,8 @@ function showForceMenu(m){
   // 自动定位（右侧溢出则左翻）
   requestAnimationFrame(()=>{
     const r=el.getBoundingClientRect();
-    if(r.right>window.innerWidth-10) el.style.left=Math.max(8,atX-r.width-12)+'px';
-    if(r.bottom>window.innerHeight-10) el.style.top=Math.max(8,atY-r.height-12)+'px';
+    if(r.right>window.innerWidth-10) el.style.left=Math.max(8,atX-r.width/UI_ZOOM-12/UI_ZOOM)+'px';
+    if(r.bottom>window.innerHeight-10) el.style.top=Math.max(8,atY-r.height/UI_ZOOM-12/UI_ZOOM)+'px';
   });
   // 全局点击关闭
   const closer=(ev)=>{

@@ -1,14 +1,15 @@
 {
-  "clock": "1936年1月1日",
-  "faction": null,
+  "clock": "1939年9月1日",
+  "faction": "russia",
   "stats": {
-    "世界紧张": 0,
-    "战争支持": 0,
-    "国家稳定": 0
+    "世界紧张": 75,
+    "国家稳定": 70,
+    "战争支持": 40
   },
   "owners": {},
+  "defense": {},
   "events": [],
   "messages": [],
   "relations": {},
-  "summary": ""
+  "summary": "二战爆发前夜，1939年9月1日。德军集结完毕，苏联严阵以待。"
 }

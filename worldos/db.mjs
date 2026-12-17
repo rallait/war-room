@@ -164,14 +164,21 @@ export function recentSaves(n = 10) {
 }
 
 // ========== 事务批量变更 ==========
+// 支持嵌套：已在外层事务里时直接执行（由外层统一提交/回滚）
+let txDepth = 0;
 export function transaction(fn) {
+  if (txDepth > 0) return fn();
+  txDepth++;
   db.exec('BEGIN');
   try {
-    fn();
+    const out = fn();
     db.exec('COMMIT');
+    return out;
   } catch (e) {
-    db.exec('ROLLBACK');
+    try { db.exec('ROLLBACK'); } catch {}
     throw e;
+  } finally {
+    txDepth--;
   }
 }
 

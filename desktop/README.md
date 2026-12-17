@@ -6,7 +6,7 @@
 
 ## 一、准备（只做一次）
 
-装 **Node.js 18 或更高版本**：<https://nodejs.org> 下载 LTS 版，一路下一步。
+装 **Node.js 22 或更高版本**：<https://nodejs.org> 下载 LTS 版，一路下一步。
 
 装完不用配任何环境变量，启动器会自己找。
 

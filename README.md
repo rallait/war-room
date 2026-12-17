@@ -82,7 +82,7 @@
 cd WorldOS
 
 # 2. 静默启动（无控制台窗口，自动开浏览器）
-.\启动-静默.vbs
+.\launch.vbs
 ```
 
 或者直接：
@@ -91,6 +91,8 @@ cd WorldOS
 node server.mjs
 # → http://127.0.0.1:8848
 ```
+
+首次启动时若 `state.db` 还是空库，服务会读取剧本目录下的 `state.seed.json` 自动播种 1939 年 9 月开局（领土 / 防御 / 22 个初始集群 / 内阁），无需手动调 `/api/reset`。
 
 ### 配置 API Key
 
@@ -117,10 +119,11 @@ WorldOS/
 │
 ├── worldos/                    # 核心模块
 │   ├── db.mjs                  # SQLite 数据层（WAL 模式，零依赖）
-│   ├── state.mjs               # 初始 forces + 新内阁数据（18人+buff）
+│   ├── initial-forces.mjs      # 1939 初始集群（state 自举 / init-forces 共用）
+│   ├── state.mjs               # 空库自举播种 + 内阁数据（18人+buff）
 │   ├── prompt.mjs              # System prompt + 内阁buff + 战争机器加成
 │   ├── parser.mjs              # TURN JSON 解析 + force_ratio 兜底变色
-│   ├── api.mjs                 # HTTP 路由（~960行：act/order/diplo/log/boot）
+│   ├── api.mjs                 # HTTP 路由（act/order/diplo/log/boot）
 │   ├── forces.mjs              # 部队池/FORCES_BLOCK/estimateCasualties
 │   └── adj.mjs                 # 邻接 + BFS 最短路径
 │
@@ -133,12 +136,13 @@ WorldOS/
 ├── worlds/
 │   └── zhan-zheng-xin-ji-yuan-2-ou-zhou-0f7t/
 │       ├── state.db            # SQLite 运行时状态
+│       ├── state.seed.json     # 空库自举用的显式种子
 │       ├── provinces.json      # 385 省定义
 │       ├── factions.json
 │       ├── fix1939.json        # 1939 初始领土覆盖
 │       └── apps/map.json       # 2.8MB 核心 SVG 地图（385省）
 │
-└── 启动.ps1 / 启动-静默.vbs    # Windows 一键静默启动
+└── 启动.ps1 / launch.vbs       # Windows 一键静默启动
 ```
 
 ### API 端点一览

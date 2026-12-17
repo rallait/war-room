@@ -1,0 +1,58 @@
+{
+  "_meta": {
+    "clock": "1939-09-01",
+    "note": "开局白：按玩家所选派系 + 语言取用。键为 factions.json 的派系 id；_default 为未覆盖派系的通用稿。仅供首屏展示，不进入 system prompt。"
+  },
+  "german_empire": {
+    "zh": "1939年9月1日，凌晨4时45分。西里西亚与波美拉尼亚一线的炮火把欧洲的沉默撕开了一道口子，装甲纵队已经开始越过边境；格莱维茨的电台还在反复播送那套注定写进教科书的说法。\n\n维也纳、布拉格、梅梅尔——十八个月里，你没有开一枪就改写了凡尔赛划下的地图。桌上压着两份文件：一份是8月23日在莫斯科签下的密约，斯大林把波兰的东半部装进了自己的口袋；另一份是伦敦与巴黎的照会草稿，措辞严厉，可它们身后没有一个师在动。谁先眨眼？",
+    "en": "1 September 1939, 04:45. Along the Silesian and Pomeranian frontier the guns have torn Europe's silence open; armoured columns are already crossing, and the radio station at Gleiwitz keeps repeating the version of events that will be printed in every textbook.\n\nVienna, Prague, Memel — in eighteen months you have redrawn the map of Versailles without firing a shot. Two papers lie on your desk: the protocol signed in Moscow on 23 August, which put the eastern half of Poland in Stalin's pocket, and the draft notes from London and Paris — severe in wording, with not one division moving behind them. Who blinks first?"
+  },
+  "united_kingdom": {
+    "zh": "1939年9月1日上午，下议院的表决钟还没敲完，消息已经穿过威斯敏斯特：德军越过波兰边境，轰炸机出现在华沙上空。三月里你亲笔签下的那份保证，今天正式从抽屉里被取了出来，并且开始计息。\n\n海军部说本土舰队已经起锚；空军参谋部承认，雷达链只覆盖了东南一隅；财政部提醒你，一个帝国的体面是每天用英镑结算的。伦敦还没有宣战，但走廊里的电话已经响了一整夜。那封最后通牒，发，还是再等一等？",
+    "en": "1 September 1939, morning. Before the division bells in the Commons had stopped ringing, the news was already running through Westminster: German troops across the Polish frontier, bombers over Warsaw. The guarantee you signed in March has been taken out of its drawer today, and it has begun to draw interest.\n\nTheir Lordships report the Home Fleet weighing anchor; the Air Staff admits the radar chain covers only a corner of the southeast; the Treasury reminds you that an empire's dignity is settled daily in sterling. London has not declared war yet, but the telephones in the corridor have rung all night. Send the ultimatum, or wait a little longer?"
+  },
+  "france": {
+    "zh": "1939年9月1日，巴黎的招贴栏上贴出了第一批动员通告，咖啡馆的露台上却还坐着不肯相信的人。马其诺防线深处的混凝土保持着恒温，而在波兰，骑兵正提着马刀冲向坦克。\n\n总司令部的两份报告并排摊开：工兵总监对边境堡垒的最后验收，外交部对三月那份保证的备忘录。上一次战争，你在西线埋掉了整整一代人——这一次，法兰西还要不要为但泽流最后一滴血？",
+    "en": "1 September 1939. In Paris the first mobilization notices are going up on the hoardings, while the café terraces still hold men who refuse to believe it. Deep inside the Maginot Line the concrete keeps an even temperature; in Poland, cavalry is riding at tanks with sabres drawn.\n\nThe staff lays out two reports side by side: the engineers' final survey of the frontier forts, and the Foreign Ministry's memorandum on the guarantee of March. In the last war you buried a whole generation on the Western Front — will France bleed its last drop for Danzig?"
+  },
+  "russia": {
+    "zh": "1939年9月1日，莫斯科的报纸头版是丰收，第二版才是战争。8月23日，里宾特洛甫在克里姆林宫签字时几乎掩不住笑意；而你的总参谋部正在重排西方面军的兵力表——从列宁格勒到黑海，防线有四千里长。\n\n远东的诺门罕刚刚教会日本人怎样后退，欧洲这边，德国人又亲手把波兰的东半部递到你面前。政治局的烟灰缸已经堆满了。同志，下一步，是先修工事，还是先谈边界？",
+    "en": "1 September 1939. Pravda's front page is the harvest; the war is on page two. On 23 August Ribbentrop signed in the Kremlin and could barely hide his grin, while your General Staff recalculated the Western Front's order of battle — four thousand kilometres of frontier from Leningrad to the Black Sea.\n\nAt Khalkhin Gol the Japanese have just been taught how to retreat; in Europe the Germans have handed you the eastern half of Poland themselves. The ashtrays in the Politburo room are overflowing. Comrade — fortify first, or talk borders first?"
+  },
+  "italy": {
+    "zh": "1939年9月1日，威尼斯宫的窗帘拉得很严。罗马刚刚向世界宣布了那个新造的词——「非交战国」：既不中立，也不参战，一种体面地等待的姿势。\n\n国防部的清单写得很直白：火炮还是1918年的口径，航空汽油只够三个月，而在西班牙与埃塞俄比亚烧掉的钱，正从里拉的汇率上找回来。柏林在电话里催你履行钢铁条约。领袖，你打算拿什么去换罗马的荣耀？",
+    "en": "1 September 1939. The curtains at the Palazzo Venezia are drawn tight. Rome has just given the world a new word — non-belligerence: neither neutral nor at war, a dignified way of waiting.\n\nThe Defence Ministry's list is blunt: artillery still of 1918 calibre, aviation fuel for three months, and the money burned in Spain and Ethiopia coming due in the exchange rate of the lira. Berlin is on the telephone, demanding the Pact of Steel be honoured. Duce, what will you trade for the glory of Rome?"
+  },
+  "faction_59": {
+    "zh": "1939年9月1日，破晓之前。但泽港内的「石勒苏益格-荷尔斯泰因」号把炮口对准了西盘半岛；5时45分，第一发炮弹落在兵营屋顶上——没有人投降。\n\n最高统帅部的地图上，三十五个师被摊在两千公里的国境线上：西面是德军的装甲师，东面是态度不明的苏联，伦敦与巴黎的保证只写在纸上，兑现需要时间。华沙电台还在播音，一支肖邦的玛祖卡在炮声里断断续续。阁下，你能让他们守多久？",
+    "en": "1 September 1939, before dawn. In Danzig harbour the Schleswig-Holstein has trained her guns on the Westerplatte; at 05:45 the first shell strikes the barracks roof — and nobody surrenders.\n\nOn the Supreme Command's map, thirty-five divisions are strung along two thousand kilometres of frontier: German armour in the west, an unreadable Soviet Union in the east, and the guarantees of London and Paris still on paper, needing time to be cashed. Warsaw Radio is still broadcasting — a Chopin mazurka, breaking up under the guns. How long can you hold them?"
+  },
+  "united_states": {
+    "zh": "1939年9月1日，华盛顿的夏天还没有过去。白宫的早餐桌上摊着三份报纸，头版是同一个词：开战。而国会走廊里，参议员们争论的仍然是中立法案能不能再撑一年。\n\n你有世界上最大的工业，有两洋作为壕沟，还有整整一代人记得凡尔赛的账单。底特律的流水线一个月就能转产，但密苏里的选民会先问一句：我们为什么要去欧洲？总统先生，卖军火，还是卖演讲？",
+    "en": "1 September 1939. Washington has not yet lost the summer. Three newspapers lie folded on the White House breakfast table, all with the same headline; in the Senate corridors the argument is still whether the Neutrality Act can last another year.\n\nYou have the largest industry on earth, two oceans for a moat, and a generation that remembers the bill for Versailles. Detroit could convert in a month — but Missouri will ask first why America should go to Europe at all. Mr President: sell arms, or sell speeches?"
+  },
+  "ottoman_empire": {
+    "zh": "1939年9月1日，安卡拉的暑气未消，海峡上的商船照常通行。你手里握着博斯普鲁斯与达达尼尔——那是1936年蒙特勒会议上，列强不得不签字承认的东西。\n\n6月，哈塔伊的最后一块土地刚刚并了进来；8月，莫斯科与柏林签下那份让整个巴尔干失眠的条约。英法的使团都在等你的答复，德国大使在隔壁房间喝到第三杯咖啡。总统先生，这一次，土耳其站在哪一边——或者谁都不站？",
+    "en": "1 September 1939. Ankara is still hot, and the merchantmen pass through the Straits as usual. In your hands lie the Bosphorus and the Dardanelles — what the powers were made to sign away at Montreux in 1936.\n\nIn June the last piece of Hatay came in; in August Moscow and Berlin signed the pact that has kept the whole Balkans awake. The British and French missions are waiting for an answer; the German ambassador is on his third coffee in the next room. Mr President, which side does Turkey take this time — or none?"
+  },
+  "faction_61": {
+    "zh": "1939年9月1日，贝尔格莱德的咖啡馆里，人们谈的还是8月底那份协议——克罗地亚终于拿到自治，南斯拉夫勉强把自己重新缝了起来。\n\n这个国家有五六个民族、三种信仰，还有两条随时可能被切断的铁路：北面是刚吞下奥地利的德国，东面是盯着比萨拉比亚的苏联，南面是墨索里尼越来越响的嗓门。摄政王殿下，柏林和伦敦的电报同时放在桌上，你先回哪一封？",
+    "en": "1 September 1939. In the cafés of Belgrade the talk is still of the agreement signed at the end of August — Croatia has autonomy at last, and Yugoslavia has stitched itself back together, barely.\n\nFive or six nations, three faiths, and two railways that can be cut at will: Germany, having swallowed Austria, to the north; a Soviet Union eyeing Bessarabia to the east; Mussolini's voice growing louder to the south. Prince Regent, telegrams from Berlin and London lie on the same desk — which do you answer first?"
+  },
+  "romania": {
+    "zh": "1939年9月1日，布加勒斯特的油井昼夜不停，普洛耶什蒂的井架在黑海的风里吐着灰烟——那是你手里最硬的一张牌，也是最容易被抢走的一张。\n\n去年冬天，铁卫团的领袖死在押送途中；今年春天，英法给了你一份边界保证；而匈牙利在3月吞下喀尔巴阡鲁塞尼亚之后，眼睛一直没有离开特兰西瓦尼亚。国王陛下，欧洲已经点着了，罗马尼亚是卖油、要价，还是筑墙？",
+    "en": "1 September 1939. The oilfields never stop; the derricks at Ploiești breathe soot into the Black Sea wind — your hardest card, and the one easiest to take from you.\n\nLast winter the Iron Guard's leader died on the road to prison; this spring Britain and France guaranteed your borders; and since Hungary swallowed Carpathian Ruthenia in March, her eyes have not left Transylvania. Your Majesty, Europe is alight: does Romania sell oil, name a price, or build walls?"
+  },
+  "spain": {
+    "zh": "1939年9月1日，马德里墙上的弹孔还没来得及补上。四个月前，内战随着最后一份公报结束；这个国家埋葬了五十万人，国库里几乎只剩一把钥匙，连重建的砖头都要赊账。\n\n柏林和罗马送来了账单——秃鹰军团、燃料、火炮，一笔一笔都记在册上。而大洋另一边，英法的封锁正在等着你的船队。领袖，这一次大战，西班牙要不要再一次把自己烧掉？",
+    "en": "1 September 1939. The bullet holes in Madrid have still not been patched. Four months ago the Civil War ended with a last communiqué; the country has buried half a million people, and the treasury holds little more than a key — even the bricks for rebuilding are bought on credit.\n\nBerlin and Rome have sent their bill: the Condor Legion, fuel, guns, every item entered in the ledger. Across the water, the British blockade is already waiting for your ships. Caudillo, must Spain burn itself again?"
+  },
+  "austro_hungarian_empire": {
+    "zh": "1939年9月1日，布达佩斯的歌剧院照常开演，多瑙河对岸的灯火里藏着一个二十年的旧念头：特里亚农的伤口。3月，你的军队开进喀尔巴阡鲁塞尼亚；去年，维也纳仲裁把南斯洛伐克还给了你。\n\n可是地图每补回一块，邻居就多一个敌人：罗马尼亚在特兰西瓦尼亚增兵，南斯拉夫刚拿到法国的保证，德国则把你当成一条通往巴尔干的走廊。摄政王殿下，这一次欧洲打仗，匈牙利是先收复旧土，还是先保住现有的？",
+    "en": "1 September 1939. The Budapest opera plays as usual, and across the Danube the lights hide a twenty-year-old thought: the wound of Trianon. In March your troops entered Carpathian Ruthenia; last year the Vienna Award returned southern Slovakia.\n\nBut every province restored buys another enemy: Romania is reinforcing Transylvania, Yugoslavia has just taken a French guarantee, and Germany treats you as a corridor to the Balkans. Prince Regent, now that Europe is at war — reclaim the old lands, or hold what you have?"
+  },
+  "_default": {
+    "zh": "1939年9月1日，但泽的炮声沿着电报线传遍了每一个首都。你的国家不在风暴中心，但风暴迟早会来敲门：粮价、石油、军火与海峡，没有哪一样能长久地保持中立。\n\n参谋部送来的第一份简报只有一页：边境平静，预算紧张，盟友不明。阁下，接下来的十四天，你先做什么？",
+    "en": "1 September 1939. The guns at Danzig have travelled down every telegraph line to every capital. Your country is not at the centre of the storm, but the storm will come knocking: grain prices, oil, munitions, straits — none of it stays neutral for long.\n\nThe first briefing from your staff is a single page: the frontier is quiet, the budget is not, and the allies are undecided. What do you do with the next fourteen days?"
+  }
+}

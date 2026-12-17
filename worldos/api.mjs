@@ -8,7 +8,8 @@ import * as state from './state.mjs';
 import * as prompt from './prompt.mjs';
 import { buildSystemPrompt, getCfg } from './prompt.mjs';
 import { parseAndApply } from './parser.mjs';
-import { buildForcesBlock, computeMove, computeSupplyDistance, computeBattleScore, clusterFirepower } from './forces.mjs';
+import { buildForcesBlock, computeMove, computeSupplyDistance, computeBattleScore, clusterFirepower, isAllied } from './forces.mjs';
+import * as politics from './politics.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -31,8 +32,93 @@ function urlPath(req) {
   const u = new URL(req.url, 'http://127.0.0.1');
   return { p: u.pathname, q: u.searchParams };
 }
-function _readOrders() {
-  try { return JSON.parse(db.getKV('orders') || '[]'); } catch { return []; }
+function _readArrayKV(key) {
+  const v = db.getKV(key);
+  if (Array.isArray(v)) return v;
+  if (typeof v === 'string') {
+    try { const a = JSON.parse(v); return Array.isArray(a) ? a : []; } catch { return []; }
+  }
+  return [];
+}
+function _readOrders() { return _readArrayKV('orders'); }
+
+// ========== 开局白（剧本数据 openings.json：按派系 × 语言）==========
+let OPENINGS_CACHE = null;
+function _openings() {
+  if (OPENINGS_CACHE) return OPENINGS_CACHE;
+  try {
+    const fp = path.join(state.getWorldDir(), 'openings.json');
+    if (fs.existsSync(fp)) OPENINGS_CACHE = JSON.parse(fs.readFileSync(fp, 'utf8'));
+  } catch {}
+  return OPENINGS_CACHE || {};
+}
+// 取某派系的开局白；缺稿时回落到 _default，再缺则给一句通用文案
+function _openingFor(factionId, lang = 'zh') {
+  const all = _openings();
+  const o = all[factionId] || all._default || {};
+  const fb = lang === 'en'
+    ? '1 September 1939. The guns at Danzig have reached every capital. Your country is not at the centre of the storm — yet.'
+    : '1939年9月1日，但泽的炮声已经传到每一个首都。你的国家不在风暴中心——暂时的。';
+  return o[lang] || o.zh || o.en || fb;
+}
+
+// ========== CORS / 敏感接口最小校验 ==========
+function isSameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // 非浏览器客户端（curl / 测试脚本）
+  try { return new URL(origin).host === req.headers.host; } catch { return false; }
+}
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin) return;
+  if (!isSameOrigin(req)) return; // 跨源不返回 ACAO，浏览器侧直接拒绝
+  res.setHeader('access-control-allow-origin', origin);
+  res.setHeader('vary', 'Origin');
+  res.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS');
+  res.setHeader('access-control-allow-headers', 'content-type');
+}
+
+function isLoopback(req) {
+  const a = req.socket?.remoteAddress || '';
+  return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+}
+
+// 会改状态/花钱的接口：仅允许本机同源调用，JSON 请求必须带正确 content-type
+function requireLocalJson(req, res) {
+  if (!isLoopback(req) || !isSameOrigin(req)) {
+    json(res, 403, { error: 'forbidden: cross-origin or non-local request' });
+    return false;
+  }
+  const ct = (req.headers['content-type'] || '').toLowerCase();
+  if (ct && !ct.includes('application/json')) {
+    json(res, 415, { error: 'content-type must be application/json' });
+    return false;
+  }
+  return true;
+}
+
+// 统一的 LLM 调用：超时 + HTTP 状态码 / 错误体校验
+async function callLLM(cfg, { messages, temperature = 0.85, maxTokens = 4000, timeoutMs = 120000 }) {
+  const url = `${cfg.baseURL.replace(/\/$/, '')}/chat/completions`;
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'authorization': `Bearer ${cfg.apiKey}` },
+    body: JSON.stringify({ model: cfg.model, temperature, max_tokens: maxTokens, messages }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!resp.ok) {
+    const detail = await resp.text().catch(() => '');
+    throw new Error(`LLM HTTP ${resp.status}: ${detail.slice(0, 300)}`);
+  }
+  const data = await resp.json();
+  if (data?.error) {
+    const msg = typeof data.error === 'string' ? data.error : (data.error.message || JSON.stringify(data.error));
+    throw new Error('LLM error: ' + String(msg).slice(0, 300));
+  }
+  const content = data?.choices?.[0]?.message?.content;
+  if (!content || typeof content !== 'string') throw new Error('LLM 返回内容为空');
+  return content;
 }
 
 // ========== CORS + 静态文件 ==========
@@ -57,11 +143,11 @@ function serveStatic(req, res, filePath, opts = {}) {
 }
 
 // ========== 主路由 ==========
+let ACT_IN_FLIGHT = false;
+
 export function createHandler() {
-  return async function handler(req, res) {
-    res.setHeader('access-control-allow-origin', '*');
-    res.setHeader('access-control-allow-methods', 'GET,POST,OPTIONS');
-    res.setHeader('access-control-allow-headers', 'content-type');
+  async function dispatch(req, res) {
+    applyCors(req, res);
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
     const { p, q } = urlPath(req);
@@ -107,6 +193,7 @@ export function createHandler() {
       return;
     }
     if (req.method === 'POST' && p === '/api/lang') {
+      if (!requireLocalJson(req, res)) return;
       const body = await readBody(req);
       const lang = (body.lang || body.text || 'zh').toLowerCase();
       if (lang !== 'zh' && lang !== 'en') { json(res, 400, { error: 'lang must be zh or en' }); return; }
@@ -153,6 +240,9 @@ export function createHandler() {
       const hasKey = !!cfg.apiKey;
       const hasState = db.getKV('turn') !== null;  // turn 在说明有状态
       const hasCabinet = ['russia','german_empire','united_kingdom','france'].includes(playerFac) || (s.cabinet && s.cabinet.members?.length);
+      // 开局白：跟随 UI 语言（KV lang 由前端切换时同步）；双语一并下发，前端切语言无需重拉
+      const uiLang = db.getKV('lang') === 'en' ? 'en' : 'zh';
+      const openingFac = hasState ? (s.faction || playerFac) : '_default';
 
       json(res, 200, {
         ...s,
@@ -164,8 +254,14 @@ export function createHandler() {
           { id: '战争支持', label: '战争支持', max: 100, color: '#e8a93f' },
         ],
         hasKey, hasState, hasCabinet,
+        politics: politics.snapshot(),
         tagline: '参谋部简报 · 战参 War Room',
-        opening: '1939年9月1日，德军越过但泽走廊。总参谋部收到里宾特洛甫的最新照会——战争已无法避免。同志，这是你收到的第一份战参简报。',
+        opening: _openingFor(openingFac, uiLang),
+        openingFaction: openingFac,
+        openings: {
+          zh: _openingFor(openingFac, 'zh'),
+          en: _openingFor(openingFac, 'en'),
+        },
         forces_block: fb,
       });
       return;
@@ -322,171 +418,168 @@ export function createHandler() {
 
     // ===== 结束回合（核心：调 LLM + 解析 + 保存）=====
     if (req.method === 'POST' && p === '/api/act') {
-      const body = await readBody(req);
-      const instructions = body.text || '';
-      const directive = body.directive || null;
-
-      const sys = buildSystemPrompt(db.getKV('lang') || 'zh');
-      const cfg = getCfg();
-      if (!cfg.apiKey) { json(res, 400, { error: 'API key 未配置' }); return; }
-
-      // 读取玩家下达的命令队列
-      let playerOrders = [];
-      try { playerOrders = JSON.parse(db.getKV('orders') || '[]'); } catch { playerOrders = []; }
-      const ordersText = playerOrders.length
-        ? `【玩家下达的命令】\n${playerOrders.map((o, i) => `${i+1}. ${o}`).join('\n')}\n\n请在本回合中执行/回应以上命令。`
-        : '';
-
-      const userContent = [
-        ordersText,
-        instructions ? `【玩家补充】${instructions}` : '',
-        directive ? `【指令】${directive}` : '',
-        (!ordersText && !instructions && !directive) ? '请按当前局势推进一回合。' : '',
-      ].filter(Boolean).join('\n\n') || '请按当前局势推进一回合。';
-
-      // 调 LLM
-      let raw = '';
+      if (!requireLocalJson(req, res)) return;
+      if (ACT_IN_FLIGHT) { json(res, 409, { error: '回合结算进行中，请稍候' }); return; }
+      ACT_IN_FLIGHT = true;
       try {
-        const resp = await fetch(`${cfg.baseURL.replace(/\/$/, '')}/chat/completions`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'authorization': `Bearer ${cfg.apiKey}` },
-          body: JSON.stringify({
-            model: cfg.model,
-            temperature: 0.85,
-            max_tokens: 4000,
+        const body = await readBody(req);
+        const instructions = body.text || '';
+        const directive = body.directive || null;
+
+        const sys = buildSystemPrompt(db.getKV('lang') || 'zh');
+        const cfg = getCfg();
+        if (!cfg.apiKey) { json(res, 400, { error: 'API key 未配置' }); return; }
+
+        // 读取玩家下达的命令队列（KV 里是数组）
+        const playerOrders = _readOrders();
+        const ordersText = playerOrders.length
+          ? `【玩家下达的命令】\n${playerOrders.map((o, i) => `${i+1}. ${o}`).join('\n')}\n\n请在本回合中执行/回应以上命令。`
+          : '';
+
+        const userContent = [
+          ordersText,
+          instructions ? `【玩家补充】${instructions}` : '',
+          directive ? `【指令】${directive}` : '',
+          (!ordersText && !instructions && !directive) ? '请按当前局势推进一回合。' : '',
+        ].filter(Boolean).join('\n\n') || '请按当前局势推进一回合。';
+
+        // 调 LLM（带超时 + 状态码校验）
+        let raw = '';
+        try {
+          raw = await callLLM(cfg, {
             messages: [
               { role: 'system', content: sys },
               { role: 'user', content: userContent },
             ],
-          }),
-        });
-        const data = await resp.json();
-        raw = data.choices?.[0]?.message?.content || JSON.stringify(data);
-        // DEBUG: 存原始 AI 输出
-        try { db.setKV('last_ai_raw', raw.slice(0, 8000)); } catch {}
-      } catch (e) {
-        json(res, 502, { error: 'LLM 调用失败', detail: e.message });
-        return;
-      }
-
-      const turn = db.getKV('turn') || 0;
-      const clock = db.getKV('clock') || '1939年9月1日';
-
-      const result = parseAndApply(raw, { clock, turn });
-
-      // 推 turn + 推进时间
-      const nextTurn = turn + 1;
-
-      // 推进日期（简单 +14 天）
-      let nextClock = clock;
-      try {
-        const d = new Date(clock.replace('年', '-').replace('月', '-').replace('日', '').split(' ')[0]);
-        if (!isNaN(d.getTime())) {
-          d.setDate(d.getDate() + 14);
-          nextClock = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
-        }
-      } catch {}
-
-      // 把 AI 写的新 defense（如果有）也应用到 DB
-      for (const [rid, val] of Object.entries(result.defenseDelta)) {
-        db.setDefense(rid, val);
-      }
-      for (const [rid, fac] of Object.entries(result.ownersDelta)) {
-        db.setOwner(rid, fac);
-      }
-
-      // 保存回合
-      const saveResult = state.saveAfterTurn({
-        clock: nextClock,
-        turn: nextTurn,
-        owners: result.ownersDelta,
-        defenseDelta: result.defenseDelta,
-        newEvents: result.eventsOut,  // [{date, text}] 干净格式
-        relationsDelta: result.relationsDelta,
-        statsDelta: result.statsDelta,
-        messagesDelta: result.messagesOut,
-        summary: result.summary,
-        options: result.options,
-      });
-
-      // 把 prose（回合叙事总结）也写入 events 表 —— 让前端 pollLog 能拿到
-      try {
-        const prose = result.summary || '';
-        if (prose && prose.trim()) {
-          db.insertEvent(nextTurn, nextClock, '📖 回合叙事：' + prose.trim());
-        }
-      } catch {}
-
-      // 清空命令队列（已经执行完了）
-      db.setKV('orders', '[]');
-
-      // 组包前端期望的字段
-      const prose = result.summary || raw.slice(0, 500);
-      const messages = (result.messagesOut || []).filter(m => m && m.text);
-      const relations = result.relationsDelta || {};
-      let stats = null;
-      if (result.statsDelta && Object.keys(result.statsDelta).length) {
-        try {
-          const curStats = JSON.parse(db.getKV('stats') || '{}');
-          stats = { ...curStats, ...result.statsDelta };
-        } catch { stats = result.statsDelta; }
-      }
-
-      // 更新 lastOptions（给下一次 boot 用）
-      if (result.options && result.options.length) {
-        db.setKV('lastOptions', JSON.stringify(result.options));
-      }
-
-      // strokes/markers —— 让前端刷新地图集群徽章
-      const strokes = db.getKV('strokes') || [];
-      // markers 需要 region anchor 坐标，从 state 里读 provinces + map
-      let markers = [];
-      try {
-        const mapRegions = JSON.parse(fs.readFileSync(path.join(state.getWorldDir(), 'apps', 'map.json'), 'utf8')).regions || [];
-        const regionsById = {};
-        for (const r of mapRegions) if (r.id) regionsById[r.id] = r;
-        const forcesAfter = db.listForces();
-        for (const f of forcesAfter) {
-          if (f.destroyed) continue;
-          const rid = f.region_id;
-          const r = regionsById[rid];
-          if (!r || !r.mapAnchor) continue;
-          let kind = 'army';
-          if (/航空|空军|air/i.test(f.name)) kind = 'air';
-          else if (/舰队|海军|fleet|navy/i.test(f.name)) kind = 'navy';
-          markers.push({
-            id: f.id, o: f.faction,
-            x: r.mapAnchor[0], y: r.mapAnchor[1],
-            l: f.name, d: f.divisions,
-            c: kind,
-            equip: Math.round(f.equipment * 100),
-            read: Math.round(f.readiness * 100),
+            temperature: 0.85,
+            maxTokens: 4000,
           });
+          try { db.setKV('last_ai_raw', raw.slice(0, 8000)); } catch {}
+        } catch (e) {
+          json(res, 502, { error: 'LLM 调用失败', detail: e.message });
+          return;
         }
-      } catch {}
 
-      json(res, 200, {
-        turn: nextTurn,
-        clock: nextClock,
-        prose,
-        summary: result.summary,
-        changes: result.changes,
-        events: result.eventsOut,
-        messages,
-        relations,
-        stats,
-        options: result.options,
-        orders: [],
-        strokes,
-        markers,
-        forces_delta: result.finalForcesDelta,
-        forces_block: result.forcesBlock,
-      });
-      return;
+        const turn = Number(db.getKV('turn')) || 0;
+        const clock = db.getKV('clock') || '1939年9月1日';
+
+        // 推 turn + 推进时间
+        const nextTurn = turn + 1;
+
+        // 推进日期（简单 +14 天）
+        let nextClock = clock;
+        try {
+          const d = new Date(clock.replace('年', '-').replace('月', '-').replace('日', '').split(' ')[0]);
+          if (!isNaN(d.getTime())) {
+            d.setDate(d.getDate() + 14);
+            nextClock = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+          }
+        } catch {}
+
+        // 解析 + 应用 + 保存放在同一个事务里：任何一步失败都整体回滚
+        let result;
+        let movesApplied = [];
+        db.transaction(() => {
+          result = parseAndApply(raw, { clock, turn });
+          state.applyTurnToDb({
+            clock: nextClock,
+            turn: nextTurn,
+            owners: result.ownersDelta,
+            defenseDelta: result.defenseDelta,
+            newEvents: result.eventsOut,  // [{date, text}] 干净格式
+            relationsDelta: result.relationsDelta,
+            statsDelta: result.statsDelta,
+            messagesDelta: result.messagesOut,
+            summary: result.summary,
+            options: result.options,
+          });
+          movesApplied = state.processPendingMoves(nextTurn);
+          // 命令队列已在事务内清空，避免崩溃后重复执行
+          db.setKV('orders', []);
+        });
+
+        // 事务提交后再落 JSON 快照；快照失败不应让已结算的回合报错
+        try { state.archiveSnapshot(nextTurn, nextClock); }
+        catch (e) { console.warn('⚠️ 回合快照写入失败:', e.message); }
+
+        // 德国政治结算：政治资本累积 + 自动政治事件（事件自行写入 story log）
+        let political = { enabled: false, events: [] };
+        try { political = politics.afterTurn({ turn: nextTurn, clock: nextClock }); }
+        catch (e) { console.warn('⚠️ 政治结算失败:', e.message); }
+
+        // 把 prose（回合叙事总结）也写入 events 表 —— 让前端 pollLog 能拿到
+        try {
+          const prose = result.summary || '';
+          if (prose && prose.trim()) {
+            db.insertEvent(nextTurn, nextClock, '📖 回合叙事：' + prose.trim());
+          }
+        } catch {}
+
+        // 组包前端期望的字段
+        const prose = result.summary || raw.slice(0, 500);
+        const messages = (result.messagesOut || []).filter(m => m && m.text);
+        const relations = result.relationsDelta || {};
+        // 政治结算已写入 KV，直接读最终统计，避免被本回合 AI 的旧 statsDelta 覆盖
+        let stats = null;
+        try { stats = db.getKV('stats') || result.statsDelta || null; } catch { stats = result.statsDelta || null; }
+
+        // strokes/markers —— 让前端刷新地图集群徽章
+        const strokes = db.getKV('strokes') || [];
+        // markers 需要 region anchor 坐标，从 state 里读 provinces + map
+        let markers = [];
+        try {
+          const mapRegions = JSON.parse(fs.readFileSync(path.join(state.getWorldDir(), 'apps', 'map.json'), 'utf8')).regions || [];
+          const regionsById = {};
+          for (const r of mapRegions) if (r.id) regionsById[r.id] = r;
+          const forcesAfter = db.listForces();
+          for (const f of forcesAfter) {
+            if (f.destroyed) continue;
+            const rid = f.region_id;
+            const r = regionsById[rid];
+            if (!r || !r.mapAnchor) continue;
+            let kind = 'army';
+            if (/航空|空军|air/i.test(f.name)) kind = 'air';
+            else if (/舰队|海军|fleet|navy/i.test(f.name)) kind = 'navy';
+            markers.push({
+              id: f.id, o: f.faction,
+              x: r.mapAnchor[0], y: r.mapAnchor[1],
+              l: f.name, d: f.divisions,
+              c: kind,
+              equip: Math.round(f.equipment * 100),
+              read: Math.round(f.readiness * 100),
+            });
+          }
+        } catch {}
+
+        json(res, 200, {
+          turn: nextTurn,
+          clock: nextClock,
+          prose,
+          summary: result.summary,
+          changes: result.changes,
+          events: [...(result.eventsOut || []), ...(political.events || [])],
+          political_events: political.events || [],
+          politics: political.snapshot || politics.snapshot(),
+          messages,
+          relations,
+          stats,
+          options: result.options,
+          orders: [],
+          moves: movesApplied,
+          strokes,
+          markers,
+          forces_delta: result.finalForcesDelta,
+          forces_block: result.forcesBlock,
+        });
+        return;
+      } finally {
+        ACT_IN_FLIGHT = false;
+      }
     }
 
     // ===== 下达命令（前端 queueOrder 调用）=====
     if (req.method === 'POST' && p === '/api/order') {
+      if (!requireLocalJson(req, res)) return;
       const body = await readBody(req);
       const text = (body.text || body.directive || '').toString().trim();
       if (!text) { json(res, 400, { ok: false, error: '命令不能为空', orders: _readOrders() }); return; }
@@ -495,7 +588,7 @@ export function createHandler() {
       orders.push(text);
       // 最多保留 10 条命令
       if (orders.length > 10) orders = orders.slice(-10);
-      db.setKV('orders', JSON.stringify(orders));
+      db.setKV('orders', orders);
       // 写进故事流 —— 让玩家下达的命令在故事 tab 可见
       try {
         const curTurn = parseInt(db.getKV('turn') || '0', 10);
@@ -508,7 +601,8 @@ export function createHandler() {
 
     // ===== 清空命令队列 =====
     if (req.method === 'POST' && p === '/api/orders/clear') {
-      db.setKV('orders', '[]');
+      if (!requireLocalJson(req, res)) return;
+      db.setKV('orders', []);
       json(res, 200, { ok: true, orders: [] });
       return;
     }
@@ -521,26 +615,29 @@ export function createHandler() {
 
     // ===== 撤销一条命令 =====
     if (req.method === 'POST' && p === '/api/unorder') {
+      if (!requireLocalJson(req, res)) return;
       const body = await readBody(req);
       const idx = Math.max(0, parseInt(body.index, 10) || 0);
       let orders = _readOrders();
       if (idx >= 0 && idx < orders.length) orders.splice(idx, 1);
-      db.setKV('orders', JSON.stringify(orders));
+      db.setKV('orders', orders);
       json(res, 200, { ok: true, orders });
       return;
     }
 
     // ===== 新档 =====
     if (req.method === 'POST' && (p === '/api/reset' || p === '/api/start')) {
+      if (!requireLocalJson(req, res)) return;
       const body = await readBody(req);
       const fid = body.faction || 'russia';
+      if (!state.getFac()?.[fid]) { json(res, 400, { error: '未知派系: ' + fid }); return; }
       // 干掉旧 state.json
       try {
         const sj = path.join(state.getWorldDir(), 'state.json');
         if (fs.existsSync(sj)) { fs.renameSync(sj, sj + '.old-' + Date.now()); }
       } catch {}
       // 清观战日志（freshStart 在 state.mjs 里已经清 dialogs 了）
-      try { db.setKV('spectate_log', '[]'); } catch {}
+      try { db.setKV('spectate_log', []); } catch {}
       state.freshStart('1939年9月1日', fid);
       json(res, 200, { ok: true, faction: fid });
       return;
@@ -566,21 +663,49 @@ export function createHandler() {
 
     // ===== 军事：调兵（玩家指令）=====
     if (req.method === 'POST' && p === '/api/forces/move') {
+      if (!requireLocalJson(req, res)) return;
       const body = await readBody(req);
       // 兼容两种方式：POST JSON body 或 query string
       const forceId = body?.forceId || q.get('forceId');
       const toRegion = body?.toRegion || q.get('toRegion');
       if (!forceId || !toRegion) { json(res, 400, { error: 'need forceId & toRegion' }); return; }
-      const f = db.listForces().find(x => x.id === forceId);
+
+      const playerFac = db.getKV('player_faction') || 'russia';
+      const f = db.listForces(null, true).find(x => x.id === forceId && !x.destroyed);
       if (!f) { json(res, 404, { error: 'force not found: ' + forceId }); return; }
+      if (f.faction !== playerFac) { json(res, 403, { error: '只能调动本方（' + playerFac + '）的集群' }); return; }
+      if (!state.getProv()?.[toRegion]) { json(res, 400, { error: '未知省份: ' + toRegion }); return; }
+      if (f.region_id === toRegion) { json(res, 400, { error: '集群已在目标省份' }); return; }
+
       const mv = computeMove(f.region_id, toRegion, f.faction);
       if (mv.steps < 0) { json(res, 400, { error: 'not reachable' }); return; }
+
+      const turn = Number(db.getKV('turn')) || 0;
+      const owner = db.getOwner(toRegion);
+      const hostile = !!owner && owner !== f.faction && !isAllied(f.faction, owner);
+
+      // eta_turns 由服务端计算：需要跨回合的调动（或进入敌方省份）不瞬移，登记为待到达
+      if (mv.turns > 1 || hostile) {
+        const dueTurn = turn + Math.max(1, mv.turns);
+        state.queueMove({
+          forceId, fromRegion: f.region_id, toRegion,
+          queuedTurn: turn, dueTurn, etaTurns: mv.turns, hostile,
+        });
+        json(res, 200, {
+          ok: true, pending: true, from: f.region_id, toRegion,
+          movedTo: null, eta_turns: mv.turns, arrive_turn: dueTurn,
+        });
+        return;
+      }
+
       db.moveForce(forceId, toRegion);
       db.updateForce(forceId, { supply_distance: computeSupplyDistance(toRegion, f.faction) });
-      // 守备提升（到达新省）
-      const curDef = db.getDefense(toRegion);
-      db.setDefense(toRegion, Math.min(100, curDef + Math.round(f.divisions * 4)));
-      json(res, 200, { ok: true, movedTo: toRegion, eta_turns: mv.turns });
+      // 守备提升（只在本方/盟国省份）
+      if (!owner || owner === f.faction || isAllied(f.faction, owner)) {
+        const curDef = db.getDefense(toRegion);
+        db.setDefense(toRegion, Math.min(100, curDef + Math.round(f.divisions * 4)));
+      }
+      json(res, 200, { ok: true, pending: false, from: f.region_id, movedTo: toRegion, eta_turns: mv.turns });
       return;
     }
 
@@ -588,8 +713,13 @@ export function createHandler() {
     if (req.method === 'GET' && p === '/api/forces/list') {
       const fac = q.get('faction') || null;
       const raw = db.listForces(fac, true);
+      const pending = state.listPendingMoves();
       // 前端读 .region，但 SQLite 字段是 region_id → 加别名
-      const forces = raw.map(f => ({ ...f, region: f.region_id }));
+      const forces = raw.map(f => ({
+        ...f,
+        region: f.region_id,
+        pending_move: pending.find(m => m.forceId === f.id) || null,
+      }));
       json(res, 200, forces);
       return;
     }
@@ -611,6 +741,7 @@ export function createHandler() {
       return;
     }
     if (req.method === 'POST' && p === '/api/key') {
+      if (!requireLocalJson(req, res)) return;
       const body = await readBody(req);
       prompt.setCfg(body);
       json(res, 200, { ok: true });
@@ -638,6 +769,7 @@ export function createHandler() {
 
     // ===== 省份简报（AI 生成的省情研判）=====
     if (req.method === 'POST' && p === '/api/brief') {
+      if (!requireLocalJson(req, res)) return;
       const body = await readBody(req);
       const regionId = body.region;
       if (!regionId) { json(res, 400, { error: 'need region' }); return; }
@@ -680,21 +812,15 @@ export function createHandler() {
         const forceLines = forces.map(f => `  - ${f.name}: ${f.divisions}师, 装备率${Math.round(f.equipment*100)}%, 准备度${Math.round(f.readiness*100)}%`).join('\n');
         const userPrompt = `【${pdata.zh || pdata.label}】\n归属: ${ownerLabel} (${owner})\n防御值: ${defense ?? '未知'}\n驻军:\n${forceLines || '  (无)'}\n${pdata.country ? '历史归属: ' + pdata.country : ''}\n\n请给出研判简报。`;
 
-        const resp = await fetch(`${cfg.baseURL.replace(/\/$/, '')}/chat/completions`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'authorization': `Bearer ${cfg.apiKey}` },
-          body: JSON.stringify({
-            model: cfg.model,
-            temperature: 0.7,
-            max_tokens: 500,
-            messages: [
-              { role: 'system', content: sys },
-              { role: 'user', content: userPrompt },
-            ],
-          }),
+        briefText = await callLLM(cfg, {
+          messages: [
+            { role: 'system', content: sys },
+            { role: 'user', content: userPrompt },
+          ],
+          temperature: 0.7,
+          maxTokens: 500,
+          timeoutMs: 60000,
         });
-        const data = await resp.json();
-        briefText = data.choices?.[0]?.message?.content || '(AI 无返回)';
       } catch (e) {
         briefText = `（AI 调用失败: ${e.message}）`;
       }
@@ -729,28 +855,108 @@ export function createHandler() {
 
     // ===== 内阁 GET =====
     if (req.method === 'GET' && p === '/api/cabinet') {
-      const cab = db.getKV('cabinet');
-      json(res, 200, cab || { members: [], stability: 70, efficiency: 50, purges_used: 0 });
+      const cab = db.getKV('cabinet') || {};
+      json(res, 200, {
+        members: [], stability: 70, efficiency: 50, purges_used: 0,
+        ...cab,
+      });
       return;
     }
 
-    // ===== 内阁 POST（改组/清洗/动员）=====
+    // ===== 内阁 POST（动员/清洗/任命）=====
     if (req.method === 'POST' && p === '/api/cabinet/act') {
+      if (!requireLocalJson(req, res)) return;
       const body = await readBody(req);
-      let cab = db.getKV('cabinet') || { members: [], stability: 70, efficiency: 50 };
+      let cab = db.getKV('cabinet') || { members: [], stability: 70, efficiency: 50, purges_used: 0 };
       const action = body.action || body.act;
 
-      // 只允许 rally（改组/清洗/任命全部移除）
+      // 清洗/任命：德国走政治模块，保持旧端点兼容
+      if (action === 'purge' || action === 'appoint') {
+        if (!politics.isEnabled()) {
+          json(res, 409, { ok: false, error: '清洗/任命当前仅对德国开放' });
+          return;
+        }
+        const r = action === 'purge'
+          ? politics.purge(body.name)
+          : politics.appoint(body.postKey, body.name);
+        if (!r.ok) {
+          json(res, r.status || 400, { ok: false, error: r.error, reasons: r.reasons || [] });
+          return;
+        }
+        const fresh = db.getKV('cabinet');
+        json(res, 200, {
+          ...fresh, cabinet: fresh,
+          note: action === 'purge' ? '清洗完成' : '任命完成',
+          politics: r.politics,
+        });
+        return;
+      }
+
       if (action === 'rally') {
         cab.stability = Math.min(100, cab.stability + 5);
         cab.efficiency = Math.min(100, cab.efficiency + 3);
+        // 动员讲话同时为德国政治机制补充政治资本
+        politics.grantCapital(4);
       } else {
-        json(res, 400, { error: '未知操作：改组/清洗功能已移除，只支持 rally（动员讲话）' });
+        json(res, 400, { error: '未知操作：支持 rally（动员讲话）；德国另支持 purge / appoint' });
         return;
       }
 
       db.setKV('cabinet', cab);
       json(res, 200, cab);
+      return;
+    }
+
+    // ===== 德国政治机制 =====
+    if (req.method === 'GET' && p === '/api/politics') {
+      json(res, 200, politics.snapshot());
+      return;
+    }
+    if (req.method === 'GET' && p === '/api/politics/factions') {
+      const s = politics.snapshot();
+      json(res, 200, { enabled: s.enabled, faction: s.faction, factions: s.factions || [], posts: s.posts || [] });
+      return;
+    }
+    if (req.method === 'GET' && p === '/api/politics/decisions') {
+      const s = politics.snapshot();
+      json(res, 200, {
+        enabled: s.enabled, faction: s.faction,
+        political_capital: s.political_capital,
+        decisions: s.decisions || [],
+      });
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/politics/decision') {
+      if (!requireLocalJson(req, res)) return;
+      const body = await readBody(req);
+      const r = politics.applyDecision(body.id || body.decision);
+      if (!r.ok) {
+        json(res, r.status || 400, { ok: false, error: r.error, reasons: r.reasons || [], politics: r.politics });
+        return;
+      }
+      json(res, 200, r);
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/politics/purge') {
+      if (!requireLocalJson(req, res)) return;
+      const body = await readBody(req);
+      const r = politics.purge(body.name);
+      if (!r.ok) {
+        json(res, r.status || 400, { ok: false, error: r.error, reasons: r.reasons || [], politics: r.politics });
+        return;
+      }
+      json(res, 200, r);
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/politics/appoint') {
+      if (!requireLocalJson(req, res)) return;
+      const body = await readBody(req);
+      const r = politics.appoint(body.postKey || body.post, body.name);
+      if (!r.ok) {
+        json(res, r.status || 400, { ok: false, error: r.error, reasons: r.reasons || [], politics: r.politics });
+        return;
+      }
+      json(res, 200, r);
       return;
     }
 
@@ -776,6 +982,7 @@ export function createHandler() {
 
     // ===== 内阁成员对话 POST =====
     if (req.method === 'POST' && p === '/api/member/send') {
+      if (!requireLocalJson(req, res)) return;
       const body = await readBody(req);
       const { name, text } = body;
       if (!name || !text) { json(res, 400, { error: 'need name & text' }); return; }
@@ -793,29 +1000,23 @@ export function createHandler() {
         united_kingdom: '战时内阁',
         france: '第三共和国内阁',
       };
-      const fac = db.getKV('faction') || 'russia';
+      const fac = db.getKV('player_faction') || 'russia';
       const facZh = facNames[fac] || fac;
       const facRole = facRoles[fac] || '内阁';
       const sysPrompt = `你是${facZh}${facRole}成员 ${name}。用你的身份风格和玩家对话。回复要像真人，可以带点情绪。可以在回复里写上 PERF_DELTA: N 表示绩效变动（+/-5）。`;
 
       let reply = '';
       try {
-        const resp = await fetch(`${cfg.baseURL.replace(/\/$/, '')}/chat/completions`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'authorization': `Bearer ${cfg.apiKey}` },
-          body: JSON.stringify({
-            model: cfg.model,
-            temperature: 0.75,
-            max_tokens: 400,
-            messages: [
-              { role: 'system', content: sysPrompt },
-              { role: 'user', content: text },
-            ],
-          }),
+        reply = await callLLM(cfg, {
+          messages: [
+            { role: 'system', content: sysPrompt },
+            { role: 'user', content: text },
+          ],
+          temperature: 0.75,
+          maxTokens: 400,
+          timeoutMs: 60000,
         });
-        const data = await resp.json();
-        reply = data.choices?.[0]?.message?.content || '';
-      } catch (e) { json(res, 502, { error: 'LLM fail' }); return; }
+      } catch (e) { json(res, 502, { error: 'LLM fail', detail: e.message }); return; }
 
       // 解析 PERF_DELTA
       const perfMatch = reply.match(/PERF_DELTA:\s*(-?\d+)/);
@@ -877,6 +1078,7 @@ export function createHandler() {
 
     // ===== 派系外交对话 POST =====
     if (req.method === 'POST' && p === '/api/diplo/send') {
+      if (!requireLocalJson(req, res)) return;
       const body = await readBody(req);
       const { to, text } = body;
       if (!to || !text) { json(res, 400, { error: 'need to & text' }); return; }
@@ -885,22 +1087,16 @@ export function createHandler() {
 
       let reply = '';
       try {
-        const resp = await fetch(`${cfg.baseURL.replace(/\/$/, '')}/chat/completions`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'authorization': `Bearer ${cfg.apiKey}` },
-          body: JSON.stringify({
-            model: cfg.model,
-            temperature: 0.85,
-            max_tokens: 400,
-            messages: [
-              { role: 'system', content: `你是 ${to} 派系的外交发言人。用派系风格回复苏联（russia）的外交消息。可以在回复末尾写 REL_JSON:{"status":"中立","note":"..."} 来更新关系。` },
-              { role: 'user', content: text },
-            ],
-          }),
+        reply = await callLLM(cfg, {
+          messages: [
+            { role: 'system', content: `你是 ${to} 派系的外交发言人。用派系风格回复苏联（russia）的外交消息。可以在回复末尾写 REL_JSON:{"status":"中立","note":"..."} 来更新关系。` },
+            { role: 'user', content: text },
+          ],
+          temperature: 0.85,
+          maxTokens: 400,
+          timeoutMs: 60000,
         });
-        const data = await resp.json();
-        reply = data.choices?.[0]?.message?.content || '';
-      } catch (e) { json(res, 502, { error: 'LLM fail' }); return; }
+      } catch (e) { json(res, 502, { error: 'LLM fail', detail: e.message }); return; }
 
       // 解析 REL_JSON
       const relMatch = reply.match(/REL_JSON:\s*(\{[\s\S]*?\})/);
@@ -950,13 +1146,73 @@ export function createHandler() {
       return;
     }
 
+    // ===== 观战模式（AI 自动对局：快照隔离） =====
+    if (req.method === 'GET' && p === '/api/spectate/mode') {
+      const meta = state.spectateMeta();
+      json(res, 200, meta ? { ...meta, active: true } : { active: false });
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/spectate/start') {
+      if (!requireLocalJson(req, res)) return;
+      if (ACT_IN_FLIGHT) { json(res, 409, { error: '回合结算进行中，请稍候' }); return; }
+      const existing = state.spectateMeta();
+      if (existing) { json(res, 409, { error: '观战对局已在进行', mode: existing }); return; }
+      const body = await readBody(req);
+      const faction = body.faction || db.getKV('player_faction') || 'russia';
+      if (!state.getFac()?.[faction]) { json(res, 400, { error: '未知派系: ' + faction }); return; }
+      const meta = state.beginSpectate(faction, '1939年9月1日');
+      try { db.setKV('spectate_log', []); } catch {}
+      json(res, 200, { ok: true, mode: meta });
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/spectate/mode') {
+      if (!requireLocalJson(req, res)) return;
+      const body = await readBody(req);
+      const patch = {};
+      if (body.running !== undefined) patch.running = !!body.running;
+      if (body.speed !== undefined) patch.speed = Math.max(1, Math.min(3, Number(body.speed) || 2));
+      const meta = state.updateSpectateMeta(patch);
+      if (!meta) { json(res, 409, { error: '当前不在观战模式' }); return; }
+      json(res, 200, { ok: true, mode: meta });
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/spectate/stop') {
+      if (!requireLocalJson(req, res)) return;
+      if (ACT_IN_FLIGHT) { json(res, 409, { error: '回合结算进行中，请稍候' }); return; }
+      if (!state.spectateMeta()) { json(res, 409, { error: '当前不在观战模式' }); return; }
+      state.restoreSpectate();
+      json(res, 200, { ok: true, restored: true });
+      return;
+    }
+    // AI 替玩家派系下一条命令（观战 tick 用，独立于回合结算）
+    if (req.method === 'POST' && p === '/api/spectate/plan') {
+      if (!requireLocalJson(req, res)) return;
+      const cfg = getCfg();
+      if (!cfg.apiKey) { json(res, 400, { error: 'API key 未配置' }); return; }
+      const s = state.getFullState();
+      const st = s.stats || {};
+      const ask = `你是《战参 · War Room 1939》中「${s.faction}」的最高统帅。
+当前 ${s.clock}（第 ${s.turn} 回合）。国家稳定 ${st['国家稳定']}，战争支持 ${st['战争支持']}，世界紧张 ${st['世界紧张']}。
+请结合当前局势，用一句中文（不超过 40 字）下达本回合的军事/外交命令。只输出命令本身，不要解释。`;
+      try {
+        const text = await callLLM(cfg, {
+          messages: [{ role: 'user', content: ask }],
+          temperature: 0.9, maxTokens: 120, timeoutMs: 60000,
+        });
+        const order = String(text).trim().replace(/^[“"'「]+|[”"'」]+$/g, '').split('\n')[0].slice(0, 80);
+        json(res, 200, { ok: true, order });
+      } catch (e) {
+        json(res, 502, { error: 'AI 下令失败', detail: e.message });
+      }
+      return;
+    }
+
     // ===== 观战面板：Trae 写日志 / 前端读日志 =====
     if (p === '/api/spectate') {
       if (req.method === 'POST') {
+        if (!requireLocalJson(req, res)) return;
         const body = await readBody(req);
-        const entry = body.entry || body;
-        let log = [];
-        try { log = JSON.parse(db.getKV('spectate_log') || '[]'); } catch { log = []; }
+        let log = _readArrayKV('spectate_log');
         const item = {
           at: Date.now(),
           turn: body.turn || null,
@@ -969,14 +1225,14 @@ export function createHandler() {
         };
         log.push(item);
         if (log.length > 200) log = log.slice(-200);
-        db.setKV('spectate_log', JSON.stringify(log));
+        db.setKV('spectate_log', log);
         json(res, 200, { ok: true, count: log.length, latest: item });
         return;
       }
       if (req.method === 'GET') {
-        let log = [];
-        try { log = JSON.parse(db.getKV('spectate_log') || '[]'); } catch { log = []; }
-        if (q.get('clear')) { db.setKV('spectate_log', '[]'); log = []; }
+        if (q.get('clear') && !requireLocalJson(req, res)) return;
+        let log = _readArrayKV('spectate_log');
+        if (q.get('clear')) { db.setKV('spectate_log', []); log = []; }
         json(res, 200, { log });
         return;
       }
@@ -984,6 +1240,19 @@ export function createHandler() {
 
     // ===== 404 =====
     json(res, 404, { error: 'not found', path: p });
+  }
+
+  return async function handler(req, res) {
+    try {
+      await dispatch(req, res);
+    } catch (e) {
+      console.error('[HTTP] 未捕获异常:', e);
+      if (!res.headersSent) {
+        json(res, 500, { error: '内部错误', detail: e.message });
+      } else {
+        try { res.end(); } catch {}
+      }
+    }
   };
 }
 
