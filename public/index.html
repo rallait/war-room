@@ -308,6 +308,47 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
 #bgmPanel .bgm-ctrl{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
 #bgmPanel input[type=range]{flex:1;accent-color:var(--gold)}
 #bgmPanel .bgm-close{position:absolute;top:2px;right:4px;color:var(--dim);cursor:pointer;font-size:12px;background:none;border:none}
+/* ========== 德国政治抽屉 ========== */
+#polDrawer{position:fixed;top:0;right:0;width:460px;height:100%;background:#0d1017;border-left:2px solid var(--gold);z-index:48;transform:translateX(105%);transition:transform .3s ease;display:flex;flex-direction:column;box-shadow:-12px 0 30px #000a}
+#polDrawer.on{transform:translateX(0) !important}
+#polDrawer .dd-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#2a1a1a,#1a1020);flex-shrink:0}
+#polDrawer .dd-head .nm{font-weight:700;color:var(--gold);font-size:13px;letter-spacing:2px;text-transform:uppercase}
+#polDrawer .dd-head .pc{margin-left:auto;font-size:11px;color:#c9d6ea;font-variant-numeric:tabular-nums}
+#polDrawer .dd-head .x{background:none;border:none;color:#6f7f96;font-size:22px;cursor:pointer;line-height:1;padding:0 0 0 4px}
+#polDrawer .dd-body{flex:1;overflow-y:auto;padding:10px 12px}
+#polDrawer .pol-sec{margin-bottom:12px}
+#polDrawer .pol-title{font-size:11px;color:var(--gold);letter-spacing:1.5px;text-transform:uppercase;font-weight:700;margin:0 0 6px;padding:4px 8px;background:#0f1318;border-left:3px solid var(--gold)}
+#polDrawer .pol-err{border:1px solid var(--danger);background:#2a1414;color:#f0a0a0;padding:6px 8px;font-size:11px;margin-bottom:8px;line-height:1.5}
+#polDrawer .pol-fac{padding:6px 8px;margin-bottom:3px;background:#12161e;border:1px solid var(--line);font-size:11.5px}
+#polDrawer .pol-fac .fl{display:flex;align-items:center;gap:6px}
+#polDrawer .pol-fac .fl b{color:#e0e4eb;font-size:12px}
+#polDrawer .pol-fac .fl .ld{margin-left:auto;color:#8c95a3;font-size:10px}
+#polDrawer .pol-bars{display:flex;gap:12px;margin-top:3px;color:#7d8aa3;font-size:10px}
+#polDrawer .pol-bars span{display:flex;align-items:center;gap:4px}
+#polDrawer .pol-bars .bar{width:64px;height:4px;background:#1c2230;overflow:hidden}
+#polDrawer .pol-bars .bar i{display:block;height:100%;background:var(--gold)}
+#polDrawer .pol-bars .bar.loy i{background:var(--ok)}
+#polDrawer .pdesc{color:#7d8aa3;font-size:10px;margin-top:2px;line-height:1.45}
+#polDrawer .pol-dec{padding:7px 8px;margin-bottom:4px;background:#12161e;border:1px solid var(--line);border-left:3px solid var(--ok);font-size:11.5px}
+#polDrawer .pol-dec.off{border-left-color:#3a4354;opacity:.72}
+#polDrawer .pol-dec .dh{display:flex;align-items:center;gap:6px}
+#polDrawer .pol-dec .dh b{color:#e0e4eb;font-size:12px}
+#polDrawer .pol-dec .dh .cost{margin-left:auto;color:var(--gold);font-size:10.5px;white-space:nowrap}
+#polDrawer .pol-dec .rz{color:#d08a8a;font-size:10px;margin-top:2px}
+#polDrawer .pol-btn{background:#151922;border:1px solid var(--line);color:#b8c0cc;padding:2px 8px;font-size:10px;cursor:pointer;letter-spacing:.3px}
+#polDrawer .pol-btn:hover{border-color:var(--gold);color:var(--gold)}
+#polDrawer .pol-btn.pri{border-color:var(--gold);color:var(--gold)}
+#polDrawer .pol-btn:disabled{opacity:.35;cursor:not-allowed}
+#polDrawer .pol-hist{padding:5px 8px;margin-bottom:3px;background:#12161e;border-left:2px solid var(--iron);font-size:10.5px;color:#8c95a3;line-height:1.5}
+#polDrawer .pol-hist b{color:#b8c0cc;font-size:11px}
+#polDrawer .pol-res{padding:6px 8px;margin-bottom:3px;background:#12161e;border:1px solid var(--line);font-size:11px;line-height:1.45}
+#polDrawer .pol-res b{color:#e0e4eb}
+#polDrawer .pol-res .meta{color:#7d8aa3;font-size:10px}
+#polDrawer .pol-res .bf{color:#5a7a90;font-size:10px;margin-top:2px}
+#polDrawer select{background:#0d1017;border:1px solid var(--line);color:#b8c0cc;font-size:10.5px;padding:2px 4px;max-width:150px}
+#polDrawer .cab-row{flex-wrap:wrap}
+#polDrawer .cab-row .post{white-space:normal;flex:1 1 40%}
+@media(max-width:520px){#polDrawer{width:100%}}
 </style>
 </head>
 <body>
@@ -320,6 +361,7 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
     <button id="install" class="hidden" title="装到桌面">＋桌面</button>
     <button id="bgmBtn" title="音乐" style="background:#151922;border:1px solid var(--line);color:#8c95a3;border-radius:0;width:28px;height:28px;font-size:12px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;letter-spacing:.3px">🎵</button>
     <button id="milBtn" title="军事" style="background:#151922;border:1px solid var(--line);color:#8c95a3;border-radius:0;width:28px;height:28px;font-size:12px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;letter-spacing:.3px">⚔️</button>
+    <button id="polBtn" class="hidden" title="政治" style="background:#151922;border:1px solid var(--line);color:#8c95a3;border-radius:0;width:28px;height:28px;font-size:12px;cursor:pointer;flex:0 0 auto;display:flex;align-items:center;justify-content:center;letter-spacing:.3px">🏛️</button>
     <span class="date" id="clock">—</span>
     <div id="bgmPanel">
       <button class="bgm-close" title="关闭">✕</button>
@@ -400,6 +442,12 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
   </div>
 </div>
 
+<!-- ===== 德国政治抽屉 ===== -->
+<div id="polDrawer">
+  <div class="dd-head"><i class="dot" style="width:12px;height:12px;background:#c89a3f;flex-shrink:0;box-shadow:0 0 8px #c89a3f"></i><b class="nm">🏛️ 德国政治</b><span class="pc" id="polPc">—</span><span class="x" id="polX">×</span></div>
+  <div class="dd-body" id="polBody"></div>
+</div>
+
 <div class="overlay hidden" id="pick">
   <div class="card">
     <h2>选择你要执掌的国家</h2>
@@ -426,14 +474,34 @@ const $ = (s) => document.querySelector(s);
 
 /* ========= 语音识别模块 =========
    用浏览器 Web Speech API，Chrome/Edge 原生支持，零依赖
-   每个 .mic 按钮绑定 data-for 属性指向对应 textarea ========= */
+   每个 .mic 按钮绑定 data-for 属性指向对应 textarea
+   语言跟随 UI 语言（LANG）；不支持/被拒绝时给出降级提示，且不改动原输入 ========= */
 (function(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { console.warn('语音识别不支持，请用 Chrome/Edge'); return; }
+  const micBtns = Array.from(document.querySelectorAll('.mic'));
+  if (!SR) {
+    // 降级：按钮弱化但保留点击提示，不影响手动输入
+    micBtns.forEach(btn=>{
+      btn.style.opacity = '.45';
+      btn.title = '当前浏览器不支持语音识别，请用 Chrome/Edge 或手动输入';
+      btn.addEventListener('click', () => toast('当前浏览器不支持语音识别，请使用 Chrome / Edge，或直接手动输入。'));
+    });
+    console.warn('语音识别不支持，请用 Chrome/Edge');
+    return;
+  }
 
   const active = new Map(); // micEl -> recognition instance
+  const voiceLang = () => (typeof LANG !== 'undefined' && LANG === 'en') ? 'en-US' : 'zh-CN';
+  const langLabel = () => (typeof LANG !== 'undefined' && LANG === 'en') ? 'English' : '中文';
+  const failMsg = {
+    'not-allowed': '麦克风权限被拒绝：请在地址栏允许麦克风后重试。原输入已保留。',
+    'service-not-allowed': '语音服务被浏览器禁用：请检查权限设置。原输入已保留。',
+    'audio-capture': '未检测到可用麦克风：请检查设备。原输入已保留。',
+    'network': '语音服务不可用（需要联网）：请检查网络。原输入已保留。',
+    'no-speech': '没有听到语音：请再说一次或手动输入。原输入已保留。',
+  };
 
-  document.querySelectorAll('.mic').forEach(btn => {
+  micBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       const targetId = btn.dataset.for;
       const ta = document.getElementById(targetId);
@@ -444,16 +512,19 @@ const $ = (s) => document.querySelector(s);
         const rec = active.get(btn);
         if (rec) rec.stop();
         btn.classList.remove('active');
+        active.delete(btn);
         return;
       }
 
       // 开始新识别
       const rec = new SR();
-      rec.lang = 'zh-CN';
+      rec.lang = voiceLang();
       rec.interimResults = true; // 实时显示中间结果
       rec.continuous = true;     // 持续监听直到手动停
+      btn.title = `语音输入（${langLabel()}，点击开始/停止）`;
 
-      let finalText = ta.value; // 保留原来的文本
+      const baseText = ta.value; // 保留原来的文本：识别只在其后追加
+      let gotAny = false;
 
       rec.onresult = (e) => {
         let interim = '';
@@ -463,7 +534,8 @@ const $ = (s) => document.querySelector(s);
           if (e.results[i].isFinal) finals += t;
           else interim += t;
         }
-        ta.value = finalText + finals + interim;
+        gotAny = gotAny || !!(finals || interim);
+        ta.value = baseText + finals + interim;
         ta.scrollTop = ta.scrollHeight;
       };
 
@@ -471,20 +543,15 @@ const $ = (s) => document.querySelector(s);
         console.warn('语音识别错误:', e.error);
         btn.classList.remove('active');
         active.delete(btn);
-        // 静默/无权限错误不打扰用户
-        if (e.error !== 'not-allowed' && e.error !== 'service-not-allowed') {
-          // 自动重启（浏览器有时候会自己断）
-          setTimeout(() => {
-            if (btn.classList.contains('active')) {
-              try { rec.start(); } catch {}
-            }
-          }, 500);
-        }
+        const msg = failMsg[e.error];
+        if (msg) toast('🎤 ' + msg);
+        else toast('🎤 语音识别失败（' + e.error + '），原输入已保留，可手动修改。');
       };
 
       rec.onend = () => {
         btn.classList.remove('active');
         active.delete(btn);
+        if (gotAny && ta.value.trim()) toast('🎤 识别结束，可编辑后按「下达」发送');
       };
 
       try {
@@ -492,7 +559,11 @@ const $ = (s) => document.querySelector(s);
         btn.classList.add('active');
         active.set(btn, rec);
         ta.focus();
+        toast('🎤 开始识别（' + langLabel() + '）… 再次点击停止');
       } catch (e) {
+        btn.classList.remove('active');
+        active.delete(btn);
+        toast('🎤 启动语音识别失败：' + e.message + '。原输入已保留。');
         console.warn('启动语音识别失败:', e.message);
       }
     });
@@ -575,6 +646,15 @@ async function boot(){
   if(BOOT.hasState) $('#restart').classList.remove('hidden');
   // 苏联内阁
   if(BOOT.hasCabinet){ $('#cabTab').classList.remove('hidden'); CAB = BOOT.cabinet; }
+  // 德国政治入口（仅德国玩家可见）
+  syncPolEntry();
+}
+
+// 政治入口显隐：只对启用政治机制的派系（当前为德国）展示
+function syncPolEntry(){
+  const on=!!(BOOT&&BOOT.politics&&BOOT.politics.enabled);
+  $('#polBtn').classList.toggle('hidden', !on);
+  if(!on) closePolDrawer();
 }
 
 const show=(id)=>$(id).classList.remove('hidden');
@@ -1555,6 +1635,14 @@ function renderCabinet(){
 
   // 底部：只留动员讲话
   const rallyLabel=LANG==='en'?'📢 Rally Speech':'📢 动员讲话';
+  // 德国：内阁页顶部追加政治面板入口
+  if(BOOT.politics&&BOOT.politics.enabled){
+    const pc=BOOT.politics.political_capital;
+    ent(`<div class="cab-actions" style="margin:0 0 8px">
+      <button class="prim" id="cabPolBtn">🏛️ ${LANG==='en'?'German Politics':'德国政治'} · ${LANG==='en'?'Political Capital':'政治资本'} ${pc}</button>
+    </div>`,'');
+    const pb=$('#cabPolBtn'); if(pb) pb.onclick=openPolDrawer;
+  }
   ent(`<div class="cab-actions">
     <button class="prim" id="cabRallyBtn">${rallyLabel}</button>
   </div>`,'');
@@ -2115,6 +2203,186 @@ function closeMilDrawer(){
 }
 $('#milBtn').onclick=()=>{$('#milDrawer').classList.contains('on')?closeMilDrawer():openMilDrawer();};
 $('#milX').onclick=closeMilDrawer;
+
+/* ========== 德国政治面板 ========== */
+let POL=null, POL_APPOINT=null, POL_ERR='';
+function polOn(){return !!(BOOT&&BOOT.politics&&BOOT.politics.enabled);}
+const polT=(zh,en)=>LANG==='en'?en:zh;
+function polNm(o,cn='name',en='name_en'){
+  if(!o)return '';
+  return LANG==='en'?(o[en]||o[cn]||''):(o[cn]||o[en]||'');
+}
+function polBar(v,cls=''){
+  const w=Math.max(0,Math.min(100,Math.round(Number(v)||0)));
+  return `<span class="bar ${cls}"><i style="width:${w}%"></i></span>`;
+}
+
+async function openPolDrawer(){
+  if(!polOn())return;
+  POL_ERR=''; POL_APPOINT=null;
+  $('#polDrawer').classList.add('on');
+  $('#polBtn').classList.add('on');
+  await loadPol();
+}
+function closePolDrawer(){
+  const d=$('#polDrawer'); if(d)d.classList.remove('on');
+  const b=$('#polBtn'); if(b)b.classList.remove('on');
+}
+$('#polBtn').onclick=()=>{$('#polDrawer').classList.contains('on')?closePolDrawer():openPolDrawer();};
+$('#polX').onclick=closePolDrawer;
+
+async function loadPol(){
+  try{
+    const r=await fetch('/api/politics');
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.enabled){
+      POL=null;
+      POL_ERR=j.error||polT('政治机制未启用（仅德国可用）。','Politics is available only for Germany.');
+    } else {
+      POL=j; POL_ERR='';
+      BOOT.politics=j;
+      const pc=$('#polPc'); if(pc)pc.textContent=polT('政治资本','PC')+' '+j.political_capital;
+    }
+  }catch(e){
+    POL=null; POL_ERR=polT('加载失败：','Load failed: ')+e.message;
+  }
+  renderPol();
+}
+
+async function polAction(url,body,okMsg){
+  try{
+    const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.ok===false){
+      const why=(j.reasons||[]).join('；');
+      POL_ERR=(j.error||('HTTP '+r.status))+(why?'（'+why+'）':'');
+      if(j.politics){POL=j.politics;BOOT.politics=j.politics;}
+      renderPol(); toast('❌ '+POL_ERR);
+      return false;
+    }
+    if(j.politics){POL=j.politics;BOOT.politics=j.politics;}
+    POL_ERR=''; POL_APPOINT=null;
+    try{ const c=await fetch('/api/cabinet').then(x=>x.json()); if(c&&c.members)CAB=c; }catch{}
+    renderPol();
+    if(TAB==='cabinet'){try{renderCabinet()}catch{}}
+    toast('✅ '+okMsg);
+    return true;
+  }catch(e){
+    POL_ERR=polT('请求失败：','Request failed: ')+e.message;
+    renderPol(); toast('❌ '+POL_ERR);
+    return false;
+  }
+}
+
+function doPolDecision(id){
+  polAction('/api/politics/decision',{id},polT('决策已执行','Decision executed'));
+}
+function doPolAppoint(postKey){
+  const sel=$('#polSel');
+  const name=sel&&sel.value;
+  if(!name){toast(polT('请选择候选人','Pick a candidate'));return;}
+  polAction('/api/politics/appoint',{postKey,name},polT('任命完成','Appointment done'));
+}
+function doPolPurge(name,cost){
+  const ask=polT(`确认清洗 ${name}？消耗 ${cost} 政治资本并降低稳定度。`,`Purge ${name}? Costs ${cost} political capital and lowers stability.`);
+  if(!confirm(ask))return;
+  polAction('/api/politics/purge',{name},polT('清洗完成','Purge completed'));
+}
+
+function renderPol(){
+  const body=$('#polBody'); if(!body)return;
+  const pc=$('#polPc');
+  if(pc)pc.textContent=POL?polT('政治资本','PC')+' '+POL.political_capital:'—';
+  if(!polOn()){
+    body.innerHTML=`<div class="pol-err">${esc(polT('该面板仅对德国开放。','This panel is available only for the German Reich.'))}</div>`;
+    return;
+  }
+  if(!POL){
+    body.innerHTML=`${POL_ERR?`<div class="pol-err">${esc(POL_ERR)}</div>`:''}<div class="pol-hist">${esc(polT('加载中…','Loading…'))}</div>`;
+    return;
+  }
+  const p=POL;
+  const facName={};
+  for(const f of p.factions||[])facName[f.id]=polNm(f);
+  const postTitle=(k)=>{const s=(p.posts||[]).find(x=>x.key===k);return s?polNm(s,'title','title_en'):k;};
+  const eligibleFor=(k)=>(p.reserve||[]).filter(c=>(c.eligible||[]).includes(k));
+
+  const overview=[
+    [polT('政治资本','Political Capital'),p.political_capital],
+    [polT('国家稳定','Stability'),p.stability],
+    [polT('战争支持','War Support'),p.war_support],
+    [polT('内阁稳定','Cabinet Stability'),p.cabinet_stability],
+    [polT('清洗次数','Purges'),p.purges_used],
+  ].map(([k,v])=>`<div class="box"><b>${esc(k)}</b><div class="v">${v==null?'—':v}</div></div>`).join('');
+
+  const facs=(p.factions||[]).map(f=>`<div class="pol-fac">
+    <div class="fl"><b>${esc(polNm(f))}</b><span class="ld">${esc(polT('领袖','Leader'))} ${esc(f.leader||polT('无','none'))}</span></div>
+    <div class="pol-bars">
+      <span>${esc(polT('影响','Infl'))} ${polBar(f.influence)} ${f.influence}</span>
+      <span>${esc(polT('忠诚','Loyal'))} ${polBar(f.loyalty,'loy')} ${f.loyalty}</span>
+    </div>
+    <div class="pdesc">${esc(polNm(f,'desc','desc_en'))}</div>
+  </div>`).join('');
+
+  const posts=(p.posts||[]).map(s=>{
+    const cands=eligibleFor(s.key);
+    const canAppoint=s.key!=='fuehrer'&&cands.length>0;
+    const sel=POL_APPOINT===s.key;
+    const holder=s.holder?esc(LANG==='en'?(s.holder_name_en||s.holder):s.holder):esc(polT('空缺','Vacant'));
+    return `<div class="cab-row">
+      <span class="post">${esc(polNm(s,'title','title_en'))}</span>
+      <span class="nm" style="font-size:11.5px;${s.holder?'':'color:#7d8aa3'}">${holder}</span>
+      ${s.holder?`<span class="lnk">${esc(facName[s.holder_faction]||'')}</span>`:''}
+      <span class="btns">
+        ${canAppoint?`<button data-pol-app="${esc(s.key)}">${esc(polT('任命','Appoint'))}</button>`:''}
+        ${s.holder&&s.holder!=='希特勒'?`<button data-pol-purge="${esc(s.holder)}">${esc(polT('清洗','Purge'))}</button>`:''}
+      </span>
+      ${sel?`<div style="flex:1 1 100%;display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap">
+        <select id="polSel">${cands.map(c=>`<option value="${esc(c.name)}">${esc(polNm(c))} · ${c.perf}</option>`).join('')}</select>
+        <button class="pol-btn pri" data-pol-app-ok="${esc(s.key)}">${esc(polT('确认','Confirm'))}</button>
+        <button class="pol-btn" data-pol-app-no="1">${esc(polT('取消','Cancel'))}</button>
+      </div>`:''}
+    </div>`;
+  }).join('');
+
+  const reserve=(p.reserve||[]).map(c=>`<div class="pol-res">
+    <div><b>${esc(polNm(c))}</b> <span class="meta">${esc(polNm(c,'role','role_en'))} · ${esc(polT('绩效','Perf'))} ${c.perf} · ${esc(c.lean||'')} · ${esc(c.faction||'')}</span></div>
+    <div class="meta">${esc(polT('可任岗位','Eligible'))}: ${esc((c.eligible||[]).map(postTitle).join(' / '))}</div>
+    <div class="bf">${esc(polNm(c,'buff','buff_en'))}</div>
+  </div>`).join('');
+
+  const decisions=(p.decisions||[]).map(d=>`<div class="pol-dec ${d.available?'':'off'}">
+    <div class="dh"><b>${esc(polNm(d))}</b><span class="cost">${d.pc} PC${d.cooldown_left>0?` · CD ${d.cooldown_left}`:''}</span></div>
+    <div class="pdesc">${esc(polNm(d,'desc','desc_en'))}</div>
+    ${(d.reasons||[]).length?`<div class="rz">${d.reasons.map(esc).join('；')}</div>`:''}
+    <div style="margin-top:4px;text-align:right"><button class="pol-btn ${d.available?'pri':''}" data-pol-dec="${esc(d.id)}" ${d.available?'':'disabled'}>${esc(polT('执行','Execute'))}</button></div>
+  </div>`).join('');
+
+  const history=(p.history||[]).map(h=>`<div class="pol-hist">
+    <b>${esc(polNm(h,'title','title_en'))}</b><span style="float:right">${esc(h.clock||('T'+h.turn))}</span>
+    <div>${esc(polNm(h,'text','text_en'))}</div>
+  </div>`).join('')||`<div class="pol-hist">${esc(polT('暂无政治事件','No political events yet'))}</div>`;
+
+  body.innerHTML=`
+    ${POL_ERR?`<div class="pol-err">${esc(POL_ERR)}</div>`:''}
+    <div class="pol-sec">
+      <div class="pol-title">${esc(polT('总览','Overview'))}</div>
+      <div class="cab-stats" style="flex-wrap:wrap">${overview}</div>
+      <div class="pdesc">${esc(polT('主导派系','Dominant faction'))}: ${esc(p.dominant_faction?polNm(p.dominant_faction):'—')} · ${esc(polT('下次清洗成本','Next purge cost'))} ${p.purge_cost} PC${p.flags&&p.flags.crisis?' · <span style="color:#e86868">'+esc(polT('危机','Crisis'))+'</span>':''}</div>
+    </div>
+    <div class="pol-sec"><div class="pol-title">${esc(polT('党内派系','Party Factions'))}</div>${facs}</div>
+    <div class="pol-sec"><div class="pol-title">${esc(polT('内阁岗位','Cabinet Posts'))}</div>${posts}</div>
+    <div class="pol-sec"><div class="pol-title">${esc(polT('后备人选','Reserve Candidates'))}</div>${reserve}</div>
+    <div class="pol-sec"><div class="pol-title">${esc(polT('政治决策','Political Decisions'))}</div>${decisions}</div>
+    <div class="pol-sec"><div class="pol-title">${esc(polT('政治史','Political History'))}</div>${history}</div>`;
+
+  body.querySelectorAll('[data-pol-dec]').forEach(b=>{b.onclick=()=>doPolDecision(b.dataset.polDec);});
+  body.querySelectorAll('[data-pol-app]').forEach(b=>{b.onclick=()=>{POL_APPOINT=b.dataset.polApp;renderPol();};});
+  body.querySelectorAll('[data-pol-app-ok]').forEach(b=>{b.onclick=()=>doPolAppoint(b.dataset.polAppOk);});
+  body.querySelectorAll('[data-pol-app-no]').forEach(b=>{b.onclick=()=>{POL_APPOINT=null;renderPol();};});
+  body.querySelectorAll('[data-pol-purge]').forEach(b=>{b.onclick=()=>doPolPurge(b.dataset.polPurge,p.purge_cost);});
+}
+/* ========== 德国政治面板 END ========== */
 
 async function loadMil(){
   try{
