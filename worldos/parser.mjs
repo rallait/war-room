@@ -268,10 +268,22 @@ export function parseAndApply(rawText, opts = {}) {
     }
   }
 
+  // ========== surrender — AI 明确宣告某国投降（后续由服务端确定性划归）==========
+  const surrenders = [];
+  const rawSurrender = t.surrender ?? t.surrenders;
+  if (rawSurrender) {
+    const list = Array.isArray(rawSurrender) ? rawSurrender : [rawSurrender];
+    for (const s of list) {
+      const id = typeof s === 'string' ? s : (s && (s.faction || s.id));
+      if (id && fac[id] && !surrenders.includes(id)) surrenders.push(id);
+    }
+  }
+
   return {
     ownersDelta, defenseDelta, eventsOut, messagesOut,
     relationsDelta, statsDelta, summary, options,
     finalForcesDelta, changes, forcesApplied,
+    surrenders,
     raw: t,
     forcesBlock,  // 把 FORCES_BLOCK 回传，前端可能要用
   };

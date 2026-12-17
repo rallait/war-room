@@ -2,6 +2,7 @@
 import * as db from './db.mjs';
 import { INITIAL_FORCES } from './initial-forces.mjs';
 import { computeSupplyDistance } from './forces.mjs';
+import * as capitulation from './capitulation.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -266,6 +267,7 @@ export function getFullState() {
 // 只写数据库，供 /api/act 与解析结果放在同一个事务里
 export function applyTurnToDb(turnResult) {
   const { clock, turn, owners, defenseDelta, newEvents, relationsDelta } = turnResult;
+  const surrendered = [];
 
   db.transaction(() => {
     // 更新 owners
@@ -307,7 +309,26 @@ export function applyTurnToDb(turnResult) {
     }
     if (turnResult.summary) db.setKV('summary', turnResult.summary);
     if (turnResult.options) db.setKV('lastOptions', turnResult.options);
+
+    // 投降处置：先处理 AI 明确宣告的，再自动判定首都失守 / 领土过少的国家
+    try {
+      const playerFaction = db.getKV('player_faction') || DEFAULT_FACTION;
+      for (const fid of turnResult.surrenders || []) {
+        if (fid === playerFaction) continue;
+        const r = capitulation.surrender(fid, { mode: 'partition', by: 'ai', turn, clock },
+          { owners: capitulation.snapshotOwners(), fac: FAC });
+        if (r && !r.error) surrendered.push(r);
+      }
+      const auto = capitulation.autoSurrender({
+        owners: capitulation.snapshotOwners(),
+        fac: FAC, playerFaction, turn, clock,
+      });
+      for (const r of auto) if (!surrendered.some(x => x.faction === r.faction)) surrendered.push(r);
+    } catch (e) {
+      console.warn('⚠️ 投降处置失败:', e.message);
+    }
   });
+  return { surrenders: surrendered };
 }
 
 // 事务提交后再落一份完整 JSON 存档（文件 + saves 表）
@@ -387,12 +408,16 @@ export function freshStart(clock, playerFaction, initialDefense = null) {
     // 清 KV 里的游戏状态（保留系统字段）
     db.rawExec("DELETE FROM kv WHERE k NOT IN ('db_version','migrated_from_json','migrated_from_json_ts','api_cfg')");
 
-    // 建初始 owners（fix1939 覆盖）
+    // 初始 owners（fix1939 覆盖）
+    const baseCounts = {};
     for (const [rid, pv] of Object.entries(PROV)) {
       let owner = pv.owner;
       if (FIX1939 && FIX1939[rid]) owner = FIX1939[rid];
       db.setOwner(rid, owner, Date.now());
+      baseCounts[owner] = (baseCounts[owner] || 0) + 1;
     }
+    // 投降判定基线：开局各省份数
+    db.setKV('owner_baseline', baseCounts);
 
     // 初始 forces（1939.9.1）
     const now = Date.now();

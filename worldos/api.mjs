@@ -9,6 +9,7 @@ import * as prompt from './prompt.mjs';
 import { buildSystemPrompt, getCfg } from './prompt.mjs';
 import { parseAndApply } from './parser.mjs';
 import { buildForcesBlock, computeMove, computeSupplyDistance, computeBattleScore, clusterFirepower, isAllied } from './forces.mjs';
+import * as capitulation from './capitulation.mjs';
 import * as politics from './politics.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -255,6 +256,7 @@ export function createHandler() {
         ],
         hasKey, hasState, hasCabinet,
         politics: politics.snapshot(),
+        capitulations: capitulation.candidates(s.owners || {}, facRaw, playerFac),
         tagline: '参谋部简报 · 战参 War Room',
         opening: _openingFor(openingFac, uiLang),
         openingFaction: openingFac,
@@ -277,6 +279,7 @@ export function createHandler() {
 
       const facRaw = state.getFac();
       const provRaw = state.getProv();
+      const playerFac = db.getKV('player_faction') || 'russia';
       const worldPath = state.getWorldDir();
 
       // ===== 关键：读 map.json 的 regions（有真实 d/path 数据）=====
@@ -412,6 +415,7 @@ export function createHandler() {
         provinces: provRaw,
         markers: forceMarkers,
         strokes: db.getKV('strokes') || [],
+        surrender: capitulation.candidates(owners, facRaw, playerFac),
       });
       return;
     }
@@ -479,9 +483,10 @@ export function createHandler() {
         // 解析 + 应用 + 保存放在同一个事务里：任何一步失败都整体回滚
         let result;
         let movesApplied = [];
+        let capit = { surrenders: [] };
         db.transaction(() => {
           result = parseAndApply(raw, { clock, turn });
-          state.applyTurnToDb({
+          capit = state.applyTurnToDb({
             clock: nextClock,
             turn: nextTurn,
             owners: result.ownersDelta,
@@ -492,6 +497,7 @@ export function createHandler() {
             messagesDelta: result.messagesOut,
             summary: result.summary,
             options: result.options,
+            surrenders: result.surrenders,
           });
           movesApplied = state.processPendingMoves(nextTurn);
           // 命令队列已在事务内清空，避免崩溃后重复执行
@@ -556,7 +562,19 @@ export function createHandler() {
           clock: nextClock,
           prose,
           summary: result.summary,
-          changes: result.changes,
+          changes: [
+            ...(result.changes || []),
+            ...(capit.surrenders || []).flatMap(s => (s.moves || []).map(m => ({
+              region: m.region,
+              label: state.getProv()?.[m.region]?.zh || m.region,
+              from: m.from,
+              fromLabel: state.getFac()?.[m.from]?.label || m.from,
+              to: m.to,
+              toLabel: state.getFac()?.[m.to]?.label || m.to,
+              by: 'surrender',
+            }))),
+          ],
+          surrender: capit.surrenders || [],
           events: [...(result.eventsOut || []), ...(political.events || [])],
           political_events: political.events || [],
           politics: political.snapshot || politics.snapshot(),
@@ -1142,6 +1160,48 @@ export function createHandler() {
         relation: fullRel[to] || null,
         history: hist.slice(-40),
         incomingCount: 0,
+      });
+      return;
+    }
+
+    // ===== 投降处置 / 确定性领土划归（幂等）=====
+    if (req.method === 'GET' && p === '/api/capitulation') {
+      const owners = capitulation.snapshotOwners();
+      json(res, 200, {
+        candidates: capitulation.candidates(owners, state.getFac(), db.getKV('player_faction') || 'russia'),
+        surrendered: capitulation.surrenderState(),
+      });
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/capitulate') {
+      if (!requireLocalJson(req, res)) return;
+      const body = await readBody(req);
+      const faction = (body.faction || '').toString();
+      const mode = body.mode === 'negotiate' ? 'negotiate' : 'partition';
+      const playerFaction = db.getKV('player_faction') || 'russia';
+      if (!state.getFac()?.[faction]) { json(res, 400, { error: '未知派系: ' + faction }); return; }
+      if (faction === playerFaction) { json(res, 400, { error: '不能处置玩家自己的派系' }); return; }
+      const owners = capitulation.snapshotOwners();
+      // 幂等：已处置过的国家（哪怕已无领土）直接返回既有结果
+      const done = capitulation.surrenderState()[faction];
+      if (done) {
+        json(res, 200, {
+          ok: true, already: true, faction,
+          label: done.label, mode: done.mode, moves: done.moves || [],
+          candidates: capitulation.candidates(owners, state.getFac(), playerFaction),
+        });
+        return;
+      }
+      if (!Object.values(owners).includes(faction)) { json(res, 400, { error: '该国已无领土' }); return; }
+      const ret = capitulation.surrender(faction, {
+        mode, by: 'player',
+        turn: Number(db.getKV('turn')) || 0,
+        clock: db.getKV('clock') || '',
+      }, { owners, fac: state.getFac() });
+      if (ret.error) { json(res, 400, ret); return; }
+      json(res, 200, {
+        ok: true, ...ret,
+        candidates: capitulation.candidates(capitulation.snapshotOwners(), state.getFac(), playerFaction),
       });
       return;
     }
