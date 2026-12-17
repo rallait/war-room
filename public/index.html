@@ -62,6 +62,12 @@ body.nomap #side{flex:1 1 100%}
 #tabs div{flex:1;text-align:center;padding:8px 4px;font-size:11px;color:var(--dim);cursor:pointer;border-bottom:2px solid transparent;letter-spacing:1px;text-transform:uppercase}
 #tabs div.on{color:var(--gold);border-bottom-color:var(--gold);background:#151922}
 #story{flex:1 1 0;min-height:0;overflow-y:auto;padding:14px 15px 4px;-webkit-overflow-scrolling:touch}
+#storyFilter{display:flex;gap:6px;flex:0 0 auto;padding:7px 10px;border-bottom:1px solid var(--line);background:#0d1017;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#storyFilter::-webkit-scrollbar{display:none}
+#storyFilter button{flex:0 0 auto;background:#151922;border:1px solid var(--line);color:#8a94a6;font-size:11px;line-height:1.5;padding:3px 9px;cursor:pointer;letter-spacing:.5px;border-radius:0}
+#storyFilter button.on{border-color:var(--gold);color:var(--gold);background:#1a1d26}
+.ent .cat-tag{display:inline-block;font-size:9px;line-height:1.5;color:#7f8da3;border:1px solid #2a3444;padding:0 5px;margin-right:6px;vertical-align:1px;letter-spacing:.5px}
+.ent.story-hide{display:none}
 .ent{margin-bottom:12px;animation:in .22s ease}
 @keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .ent.me{text-align:right}
@@ -405,6 +411,7 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
     </div>
     <div id="side">
       <div id="tabs"><div class="on" data-t="story">故事</div><div data-t="spectate">观战🤖</div><div data-t="diplo">外交</div><div data-t="time">时间</div><div data-t="land">版图</div><div data-t="cabinet" class="hidden" id="cabTab">⚙ 内阁</div><div id="langBtn" title="Language / 语言">中</div><div id="mapToggle" title="收起/展开地图">▤</div></div>
+      <div id="storyFilter"></div>
       <div id="story"></div>
       <div id="queue"></div>
       <div id="adv"></div>
@@ -707,7 +714,54 @@ applyMapVis((sessionStorage.getItem('ws-nomap')||'0')==='1');
 
 // ========== 国际化（zh / en）==========
 let LANG=(localStorage.getItem('ws-lang')||'zh');
-// 中英双语取词（供政治/观战等面板共用，需在 boot() 之前初始化）
+// 故事流分类（中英关键词规则；纯前端，仅影响展示）
+let CAT_FILTER='all';
+const CATS=[
+  {id:'mil',zh:'军事',en:'Military',re:/进攻|战役|伤亡|调动|部队|军队|陆军|海军|空军|装甲|炮兵|空袭|轰炸|前线|作战|战斗|兵力|防线|占领|包围|撤退|投降|瓜分|attack|offensive|battle|casualt|troop|division|armor|artillery|airstrike|bomb|front|combat|siege|retreat|mobiliz|surrend/i},
+  {id:'dip',zh:'外交',en:'Diplomacy',re:/条约|谈判|宣战|外交|照会|同盟|停战|大使|媾和|协议|会晤|treaty|negotiat|declare war|diplomat|alliance|armistice|ambassador|pact|summit/i},
+  {id:'dom',zh:'内政',en:'Domestic',re:/内阁|清洗|任命|稳定|宣传|选举|议会|政变|罢免|政治|派系|cabinet|purge|appoint|stability|propaganda|election|parliament|coup|domestic/i},
+  {id:'eco',zh:'经济',en:'Economy',re:/工业|资源|配给|经济|预算|生产|工厂|石油|钢铁|粮食|贸易|财政|industr|resource|ration|econom|budget|production|factory|oil|steel|grain|trade|financ/i},
+  {id:'sys',zh:'系统/叙事',en:'System/Narrative',re:/系统|叙事|解析失败|错误|警告|异常|system|narrative|parse fail|error|warning|exception/i},
+];
+const CAT_OTHER={id:'oth',zh:'其他',en:'Other'};
+function catLabel(id){
+  const c=CATS.find(x=>x.id===id)||CAT_OTHER;
+  return LANG==='en'?c.en:c.zh;
+}
+function typeLabel(tp){
+  const m=LANG==='en'
+    ?{ev:'Event',mail:'Mail',gm:'Narrative',sys:'System',me:'Order',order:'Order'}
+    :{ev:'事件',mail:'来信',gm:'叙事',sys:'系统',me:'命令',order:'命令'};
+  return m[tp]||(LANG==='en'?'Entry':'条目');
+}
+function classifyStory(e){
+  if(e.cat)return e.cat;
+  if(e.t==='gm'||e.t==='sys')return (e.cat='sys');
+  const text=(e.text||'')+' '+(e.from||'');
+  for(const c of CATS) if(c.re.test(text)) return (e.cat=c.id);
+  return (e.cat='oth');
+}
+function renderStoryFilter(){
+  const w=$('#storyFilter'); if(!w)return;
+  w.innerHTML='';
+  for(const c of [{id:'all',zh:'全部',en:'All'},...CATS,CAT_OTHER]){
+    const b=document.createElement('button');
+    b.dataset.cat=c.id;
+    b.textContent=LANG==='en'?c.en:c.zh;
+    b.classList.toggle('on',CAT_FILTER===c.id);
+    b.onclick=()=>{
+      CAT_FILTER=c.id;
+      w.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+      applyStoryFilter();
+    };
+    w.appendChild(b);
+  }
+}
+function applyStoryFilter(){
+  document.querySelectorAll('#story .ent[data-cat]').forEach(n=>{
+    n.classList.toggle('story-hide',CAT_FILTER!=='all'&&n.dataset.cat!==CAT_FILTER);
+  });
+}
 const polT=(zh,en)=>LANG==='en'?en:zh;
 // t(obj, cnKey, enKey, fallback) — 从 obj 取中/英文字段
 function t(o, cn='name', en='name_en', fb=''){
@@ -740,10 +794,15 @@ $('#langBtn').onclick=async()=>{
   try{renderCabinet()}catch{}
   try{renderForces()}catch{}
   try{drawMap({skipFetch:true})}catch{}
+  // 分类筛选条与标签跟随语言
+  try{renderStoryFilter();}catch{}
+  if(TAB==='story'&&LOG.length){$('#story').innerHTML='';LOG.forEach(renderEntry);applyStoryFilter();}
   // 尚无战报时，开场白也跟着切语言
   if(TAB==='story'&&!LOG.length){$('#story').innerHTML='';showOpening();}
 };
 applyTabLang();
+renderStoryFilter();
+$('#storyFilter').style.display=(TAB==='story')?'flex':'none';
 
 $('#restart').onclick=()=>{
   if(!BOOT.hasState){showPick();return;}
@@ -1367,27 +1426,34 @@ function ent(html,cls){
   $('#story').appendChild(d);$('#story').scrollTop=$('#story').scrollHeight;return d;
 }
 function renderEntry(e){
-  if(TAB==='story'){
-    if(e.t==='sys')ent(esc(e.text),'sys');
-    else if(e.t==='me')ent(`<span>${esc(e.text)}</span>`,'me');
-    else if(e.t==='gm')ent(esc(e.text),'gm');
-    else if(e.t==='ev')ent(`<em>${esc(e.date||'')}</em>${esc(e.text)}`,'ev');
-    else if(e.t==='order')ent(`<span style="color:#8ea1bb">▸ ${esc(e.text)}</span>`,'me');
-    else if(e.t==='mail'){
-      const d=document.createElement('div');d.className='ent mail';
-      const fac=BOOT.factions?.find(f=>f.id===e.fromId);
-      const color=fac?.color||'#555';
-      d.innerHTML=`<b>✉ <i style="display:inline-block;width:8px;height:8px;border-radius:99px;background:${color};margin-right:6px"></i>${esc(e.from)}</b>
-        <div style="margin:4px 0 8px;color:#9fb0c8;font-size:12px">${esc(e.text.slice(0,80))}${e.text.length>80?'…':''}</div>
-        ${e.fromId?`<button class="opt" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:4px 10px">💬 点此回信 / 查看完整对话 →</button>`:''}`;
-      if(e.fromId){
-        d.querySelector('button').onclick=()=>openDiploDrawer(e.fromId,fac||{label:e.from,color});
-        d.style.cursor='pointer';
-        d.onclick=(ev)=>{if(ev.target.tagName!=='BUTTON')openDiploDrawer(e.fromId,fac||{label:e.from,color});};
-      }
-      $('#story').appendChild(d);
+  if(TAB!=='story')return;
+  classifyStory(e);
+  const tag=`<span class="cat-tag">${esc(typeLabel(e.t)+' · '+catLabel(e.cat))}</span>`;
+  let node=null;
+  if(e.t==='sys')node=ent(tag+esc(e.text),'sys');
+  else if(e.t==='me')node=ent(tag+`<span>${esc(e.text)}</span>`,'me');
+  else if(e.t==='gm')node=ent(tag+esc(e.text),'gm');
+  else if(e.t==='ev')node=ent(tag+`<em>${esc(e.date||'')}</em>${esc(e.text)}`,'ev');
+  else if(e.t==='order')node=ent(tag+`<span style="color:#8ea1bb">▸ ${esc(e.text)}</span>`,'me');
+  else if(e.t==='mail'){
+    const d=document.createElement('div');d.className='ent mail';
+    const fac=BOOT.factions?.find(f=>f.id===e.fromId);
+    const color=fac?.color||'#555';
+    d.innerHTML=`${tag}<b>✉ <i style="display:inline-block;width:8px;height:8px;border-radius:99px;background:${color};margin-right:6px"></i>${esc(e.from)}</b>
+      <div style="margin:4px 0 8px;color:#9fb0c8;font-size:12px">${esc(e.text.slice(0,80))}${e.text.length>80?'…':''}</div>
+      ${e.fromId?`<button class="opt" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:4px 10px">💬 点此回信 / 查看完整对话 →</button>`:''}`;
+    if(e.fromId){
+      d.querySelector('button').onclick=()=>openDiploDrawer(e.fromId,fac||{label:e.from,color});
+      d.style.cursor='pointer';
+      d.onclick=(ev)=>{if(ev.target.tagName!=='BUTTON')openDiploDrawer(e.fromId,fac||{label:e.from,color});};
     }
-    return;
+    $('#story').appendChild(d);
+    node=d;
+  }
+  if(node){
+    node.dataset.cat=e.cat;
+    node.dataset.type=e.t;
+    node.classList.toggle('story-hide',CAT_FILTER!=='all'&&e.cat!==CAT_FILTER);
   }
 }
 function setOpts(list){
@@ -1401,9 +1467,10 @@ function setOpts(list){
 $('#tabs').onclick=e=>{
   const d=e.target.closest('div[data-t]');if(!d)return;
   TAB=d.dataset.t;
+  $('#storyFilter').style.display=(TAB==='story')?'flex':'none';
   [...$('#tabs').children].forEach(x=>x.classList.toggle('on',x===d));
   const s=$('#story');s.innerHTML='';
-  if(TAB==='story'){const log=LOG;if(!log.length)showOpening();log.forEach(renderEntry);
+  if(TAB==='story'){const log=LOG;if(!log.length)showOpening();log.forEach(renderEntry);renderStoryFilter();applyStoryFilter();
     // 观战进行中：回到故事页也保留 AI 指挥横幅
     if(typeof SPEC!=='undefined'&&SPEC.active) showSpecBanner({turn:SPEC.turn,clock:SPEC.clock,thought:'',action:'',result:polT('AI 自动对局进行中，可到「观战」页暂停/退出。','AI auto-game running; open Watch to pause or exit.')},0);}
   else if(TAB==='time'){const ev=LOG.filter(x=>x.t==='ev');
@@ -1658,8 +1725,12 @@ function addStory(e,extraKeys){
   for(const k of extraKeys||[]) keys.push(k);
   if(keys.some(k=>logSeenKeys.has(k))) return false;
   keys.forEach(k=>logSeenKeys.add(k));
-  LOG.push(e);
-  renderEntry(e);
+  // 落库的“📖 回合叙事”事件按叙事类型展示（key 仍按事件计算，避免刷新重复）
+  const item=(e.t==='ev'&&/^📖 回合叙事：/.test(e.text||''))
+    ?{...e,t:'gm',text:e.text.replace(/^📖 回合叙事：/,'')}
+    :e;
+  LOG.push(item);
+  renderEntry(item);
   return true;
 }
 let logPollTimer=null;
