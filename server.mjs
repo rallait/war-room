@@ -32,7 +32,7 @@ async function start() {
   世界: ${WORLD_DIR}
   派系: ${db.getKV('player_faction') || 'russia'}
   SQLite 已就绪（监听 ${HOST}:${PORT}）
-  SQL.js 零依赖，全 Node 内置模块
+  SQLite（node:sqlite）已就绪，全 Node 内置模块
 `);
   });
 

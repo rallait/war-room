@@ -2,7 +2,7 @@
 
 > 1939年9月1日，德军越过但泽走廊。总参谋部收到里宾特洛甫的最新照会——战争已无法避免。同志，这是你收到的第一份战参简报。
 
-一款基于 LLM 的二战欧洲战略模拟引擎。玩家选择一个主要大国（苏联 / 德国 / 英国 / 法国），在 AI 叙事裁判的主持下，以回合制做出军事、外交、内阁决策。完整军事系统 + 内阁双层结构 + 实时故事流。
+一款基于 LLM 的二战欧洲战略模拟引擎。玩家选择一个主要大国（苏联 / 德国 / 英国 / 法国等），在 AI 叙事裁判的主持下，以回合制做出军事、外交、内阁决策。完整军事系统 + 德国政治机制 + 12 国中英开场白 + 实时故事流 + AI 自动对局观战。
 
 ---
 
@@ -14,11 +14,16 @@
 - **force_ratio 自动领土变更**：AI 给的 owners 字段缺失时，后端按兵力比强制兜底
 - **邻接图 + BFS 最短路径**：152/385 省跨国界邻接
 
-### 🏛️ 内阁双层结构（苏联专属）
-- **政治局**（最高决策层）：10 人，每人带专属 buff（如"双工业集群"+20% 生产）
-- **人民委员会**（执行层）：8 人，含外交、国防、内务、财经等人民委员
-- **6 条全局战争机器加成**：指挥梯队 / 双工业集群 / 通信优势 / 战略储备 / 科研环境 / 动员体系
+### 🏛️ 内阁与政治
+- **苏联内阁双层结构**：政治局 10 人 + 人民委员会 8 人，每人带专属 buff
+- **德国内阁 16 人双层**：纳粹核心 + 帝国部长，对应 17 个政治岗位
+- **德国政治机制**：6 个党内派系（影响力 / 忠诚）、8 项政治决策、8 名后备人选、任命与清洗（消耗政治资本、写入政治史）
+- **德国政治面板**：仅德国玩家可见入口，展示政治资本、派系、岗位、决策成本/冷却/前置条件，可直接执行决策、任命、清洗
 - 点击任意成员可进入私信抽屉，AI 会以该角色的口吻回复并更新绩效
+
+### 🌍 12 国中英开场白
+- 德、英、法、苏、意、波、美、奥斯曼、南斯拉夫、罗马尼亚、西班牙、奥匈共 12 个派系各有专属开局叙事
+- 中英双语稿由剧本 `openings.json` 提供，语言切换即时生效
 
 ### 🤖 AI 叙事裁判
 - 强制 JSON 输出契约（`events` / `owners` / `relations` / `messages` / `options`）
@@ -29,7 +34,13 @@
 ### 🗺️ 385 省欧洲地图
 - 2400×1410 viewBox SVG 矢量地图
 - 覆盖欧洲 + 中东 + 北非（含波兰、波罗的海、巴尔干、高加索）
-- 拖动 / 缩放 / 点击省份弹军事简报
+- 拖动 / 滚轮缩放 / 点击省份弹军事简报；集群徽章显示兵力，点击可查看/调动
+- 国名标签、工具条缩放、移动端自适应布局
+
+### 🎙️ 语音输入
+- 命令输入框旁麦克风按钮，基于浏览器 Web Speech API（Chrome / Edge）
+- 识别语言跟随界面语言（中文 / 英文），中间结果实时回填，停止后可编辑再发送
+- 浏览器不支持或麦克风权限被拒绝时给出降级提示，且不改动已输入内容
 
 ### 🎨 钢铁雄心 HUD 美术风
 - 切角金属面板 + 琥珀数据色 + 铁蓝辅助线
@@ -44,20 +55,25 @@
 - **✨ 故事流全量注入**：玩家命令、外交收发、AI 回合叙事 **全部自动写入故事 tab**，手动 act 或脚本 act 效果一致
 - **2 秒实时轮询**：前端 `pollLog` 自动同步，脚本调用 act 后浏览器无需刷新
 
-### 👀 观战 AI（可选）
-- 内置观战面板，可让 AI 自动思考/决策/旁白，玩家纯观看
-- `spectate_log` 缓存（上限 200 条），故事 tab 有 LIVE banner 指示
+### 👀 看 AI 玩（自动对局观战）
+- 「观战」页可启动一局 AI 自动对局：AI 以玩家派系身份下令并自动推进回合
+- 支持暂停 / 继续、慢/中/快三档速度、退出观战；地图、部队、战报随回合刷新
+- **存档隔离**：启动时把当前 `state.db` 快照到 `state.db.bak`，AI 在独立新档里玩；退出时还原快照，玩家原局不受影响
+- 观战期间不写入玩家 `saves/` 与 `dialogs/`；服务异常重启会自动检测并恢复玩家存档
+- `spectate_log` 缓存（上限 200 条），故事 tab 有 LIVE 横幅指示
 
 ---
 
-## 🎮 四国可玩
+## 🎮 可选国家
 
 | 国家 | 初始省份 | 内阁规模 | 特色 |
 |---|---|---|---|
 | 🇷🇺 苏联 | 38 | 政治局 10 + 人民委员会 8 | 双工业集群 / 动员体系 / 战略储备 |
-| 🇩🇪 德国 | 32 | 5 人 | 装甲闪击 / 工业优势 |
+| 🇩🇪 德国 | 32 | 纳粹核心 + 帝国部长共 16 人 | 装甲闪击 / 政治机制（派系·决策·清洗） |
 | 🇬🇧 英国 | 48 | 5 人 | 海上霸权 / 情报优势 |
 | 🇫🇷 法国 | 42 | 5 人 | 马奇诺防线 / 陆军传统 |
+
+其余主要派系（意、波、美、奥斯曼、南斯拉夫、罗马尼亚、西班牙、奥匈等）同样可开局，并有专属中英开场白；内阁深化仍在进行中。
 
 ### 开场时间线
 **1939年9月1日** — 德军越过但泽走廊闪击波兰，里宾特洛甫刚签完《苏德互不侵犯条约》。但此时：
@@ -72,77 +88,88 @@
 ## 🚀 快速启动
 
 ### 前置条件
-- **Node.js ≥ 22**（需要内置 `node:sqlite`）
+- **Node.js ≥ 22**（依赖内置 `node:sqlite`；无需 npm install，无构建步骤）
 - **一个 LLM API Key**（任何 OpenAI 兼容端点）
 
-### 一键启动（Windows）
+### 启动
 
-```powershell
-# 1. 进入项目目录
-cd WorldOS
-
-# 2. 静默启动（无控制台窗口，自动开浏览器）
-.\launch.vbs
-```
-
-或者直接：
-
-```powershell
+```bash
 node server.mjs
 # → http://127.0.0.1:8848
 ```
 
-首次启动时若 `state.db` 还是空库，服务会读取剧本目录下的 `state.seed.json` 自动播种 1939 年 9 月开局（领土 / 防御 / 22 个初始集群 / 内阁），无需手动调 `/api/reset`。
+常用参数与环境变量：
+- `node server.mjs worlds/xxx`：指定剧本目录（默认 `worlds/zhan-zheng-xin-ji-yuan-2-ou-zhou-0f7t`）
+- `PORT=8849 node server.mjs`：换端口（默认 8848）
+- `HOST=0.0.0.0 node server.mjs`：监听局域网（**默认只监听 127.0.0.1**）
+- `WORLDOS_HOME=/path node server.mjs`：指定 `.worldos-key` 所在目录
+- `WORLDOS_LLM_BASE` / `WORLDOS_LLM_MODEL`：临时覆盖模型端点和模型名
+
+桌面快捷启动（脚本均在仓库内）：
+- Windows：`launch.vbs`（静默、自动开浏览器）、`启动.ps1`、`desktop\启动-Windows.bat`
+- macOS：`desktop/启动-macOS.command`
+- Linux：`desktop/start.sh`
+
+**空库首次启动会自动播种**：服务读取剧本目录下的 `state.seed.json`，自动生成 1939-09-01 开局（385 省归属 / 防御 / 22 个初始集群 / 内阁 / 政治状态），不需要手动调 `/api/reset`。
+
+`init-forces.mjs` 不是首次启动的必需步骤，它用于**把 forces 表重置回 1939-09-01 的初始编制**（例如集群被改乱后想恢复），数据源与开局播种共用 `worldos/initial-forces.mjs`：
+
+```bash
+node init-forces.mjs                    # 默认剧本
+node init-forces.mjs worlds/xxx         # 指定剧本
+```
 
 ### 配置 API Key
 
-启动后访问 `http://127.0.0.1:8848/#key` 输入：
-- API Base URL（如 `https://api.openai.com/v1` 或本地 Ollama）
+首次打开若未配置 Key，页面会弹出「接入你的模型」对话框，填写：
+- API Base URL（如 `https://api.deepseek.com/v1`、`https://api.openai.com/v1` 或本地 Ollama）
 - API Key
 - 模型名
 
-配置保存在用户目录的 `.worldos-key`，下次启动自动加载。
-
-### 桌面快捷方式
-
-双击桌面上的 **"战参 War Room 1939"** 图标即可。图标为深底金色剑十字。
+配置保存在 `$WORLDOS_HOME`（默认用户目录）的 `.worldos-key` 和剧本目录的 `config.json`，下次启动自动加载。
 
 ---
 
 ## 📦 项目结构
 
 ```
-WorldOS/
-├── server.mjs                  # 入口：HTTP server
-├── config.json                 # 端口 / 默认世界 / API endpoint
-├── .gitignore
+war-room/
+├── server.mjs                  # 入口：HTTP server（默认 127.0.0.1:8848）
+├── config.json                 # 默认模型 endpoint / 模型名
+├── fullcheck.mjs               # 全链路自检（临时世界，108 项）
+├── init-forces.mjs             # 把 forces 重置回 1939-09-01 编制
+├── build1939.mjs               # 由 fix1939 生成剧本版图数据
+├── launch.vbs / 启动.ps1        # Windows 静默启动
+├── desktop/                    # 各平台启动脚本
 │
 ├── worldos/                    # 核心模块
-│   ├── db.mjs                  # SQLite 数据层（WAL 模式，零依赖）
-│   ├── initial-forces.mjs      # 1939 初始集群（state 自举 / init-forces 共用）
-│   ├── state.mjs               # 空库自举播种 + 内阁数据（18人+buff）
-│   ├── prompt.mjs              # System prompt + 内阁buff + 战争机器加成
-│   ├── parser.mjs              # TURN JSON 解析 + force_ratio 兜底变色
-│   ├── api.mjs                 # HTTP 路由（act/order/diplo/log/boot）
-│   ├── forces.mjs              # 部队池/FORCES_BLOCK/estimateCasualties
+│   ├── db.mjs                  # SQLite 数据层（node:sqlite，WAL，零依赖）
+│   ├── initial-forces.mjs      # 1939 初始集群（自举 / init-forces 共用）
+│   ├── state.mjs               # 空库自举播种 + 内阁 + 观战快照隔离
+│   ├── prompt.mjs              # System prompt + 内阁/政治注入 + 双语
+│   ├── parser.mjs              # TURN JSON 解析 + force_ratio 兜底
+│   ├── api.mjs                 # HTTP 路由（act/order/diplo/politics/spectate）
+│   ├── politics.mjs            # 德国政治机制（派系/决策/任命/清洗）
+│   ├── forces.mjs              # 部队池 / FORCES_BLOCK / 战斗推演
 │   └── adj.mjs                 # 邻接 + BFS 最短路径
 │
-├── public/                     # 纯静态前端（单文件 index.html ~1940行，内嵌所有 CSS+JS）
-│   ├── index.html              # 所有 CSS + JS 内嵌
+├── public/                     # 纯静态前端（单文件 index.html，内嵌 CSS+JS）
+│   ├── index.html              # 地图 / 故事 / 内阁 / 政治 / 观战 / 语音
 │   ├── manifest.webmanifest
 │   ├── sw.js
-│   └── music/                  # HOI4 主题 BGM（ogg）
+│   └── music/                  # BGM（ogg）
 │
 ├── worlds/
 │   └── zhan-zheng-xin-ji-yuan-2-ou-zhou-0f7t/
-│       ├── state.db            # SQLite 运行时状态
+│       ├── state.db            # SQLite 运行时状态（自动生成，不入库）
 │       ├── state.seed.json     # 空库自举用的显式种子
 │       ├── provinces.json      # 385 省定义
 │       ├── factions.json
 │       ├── fix1939.json        # 1939 初始领土覆盖
-│       └── apps/map.json       # 2.8MB 核心 SVG 地图（385省）
+│       ├── openings.json       # 12 国中英开场白
+│       └── apps/map.json       # 核心 SVG 地图（385 省）
 │
-└── 启动.ps1 / launch.vbs       # Windows 一键静默启动
+└── macros/                     # 提示词宏
 ```
 
 ### API 端点一览
@@ -154,21 +181,30 @@ WorldOS/
 | GET | `/api/forces/block` | FORCES_BLOCK（当前所有 battle 双方兵力比） |
 | GET | `/api/forces/list` | 全量部队列表 |
 | GET | `/api/forces/move-preview` | 调动预览（最短路径 + 可通过性） |
-| GET | `/api/cabinet` | 完整内阁对象（含 politburo + snk） |
+| GET | `/api/cabinet` | 完整内阁对象（苏联双层 / 德国双层 / 通用 members） |
 | GET | `/api/log` | 故事流 events + messages |
 | GET | `/api/state` | 轻量状态快照（20s 轮询用） |
+| GET | `/api/politics` | 德国政治快照（政治资本/派系/岗位/决策/历史） |
+| GET | `/api/politics/decisions` · `/api/politics/factions` | 政治决策与派系列表 |
 | POST | `/api/act` | **核心端点**：结束回合，AI 输出解析 |
 | POST | `/api/brief` | 省份简报（peek 静态 / AI 研判） |
 | POST | `/api/order` | 下达命令（进队列，回合结束自动执行） |
 | POST | `/api/diplo/send` | 给其他派系写信，AI 以对方口吻回复 |
 | POST | `/api/member/send` | 给内阁成员私信，AI 以该角色口吻回复 |
+| POST | `/api/cabinet/act` | 内阁操作（动员讲话；德国另支持 purge / appoint） |
+| POST | `/api/politics/decision` · `/appoint` · `/purge` | 德国政治：执行决策 / 任命 / 清洗 |
+| GET/POST | `/api/spectate/mode` | 观战状态：读取 / 暂停续播 / 调速 |
+| POST | `/api/spectate/start` · `/stop` | 启动 AI 自动对局 / 退出并恢复玩家存档 |
+| POST | `/api/spectate/plan` | AI 以玩家派系身份生成一条回合命令 |
+
+> 所有会改状态的接口仅接受本机同源请求，并要求 `content-type: application/json`。
 
 ---
 
 ## 🧠 技术栈
 
 - **后端**：Node.js 22+（`node:sqlite` + `node:http` + `node:fs`，**零 npm 依赖**）
-- **前端**：原生 HTML/CSS/JS 单文件（~1700 行内嵌）
+- **前端**：原生 HTML/CSS/JS 单文件 `public/index.html`（约 2700 行内嵌，无构建步骤）
 - **数据库**：SQLite WAL 模式（单机文件，无外部服务）
 - **LLM**：任何 OpenAI 兼容端点（Ollama / OpenAI / DeepSeek / 自建）
 - **地图**：SVG viewBox 2400×1410，385 省，纯矢量可无限缩放
@@ -176,8 +212,21 @@ WorldOS/
 
 ### 为什么零依赖？
 - 单机部署，不需要 Express/Koa 这种重框架
-- Node 22 内置 `node:sqlite`（比 better-sqlite3 快且跨平台）
-- 前端纯原生，不需要 React/Vue — 动态界面全部 `document.createElement`
+- Node 22 内置 `node:sqlite`，无需安装原生模块
+- 前端纯原生，不需要 React/Vue，也没有打包/编译步骤，改完刷新即生效
+
+---
+
+## ✅ 测试
+
+```bash
+node fullcheck.mjs
+```
+
+- 需先启动服务（脚本默认连 `127.0.0.1:8848`，内部会自行拉起临时服务）
+- **108 项断言**：自举、地图、部队、内阁、外交、命令队列、安全校验、德国政治、12 国开场白
+- 使用**临时世界目录 + 显式 seed**，跑完自动清理，**不会 reset 或污染玩家存档**
+- 输出 `结果: 108 ✅ 0 ❌` 即全链路通过
 
 ---
 
@@ -216,10 +265,6 @@ AI 被强制禁止引用 **1939年10月及以后**的真实历史事件（比如
 
 ---
 
-## 📄 License
-
-MIT — 代码零依赖自由使用。BGM 音乐资源请自行处理版权。
-
 ## 🙋 问题
 
 提 Issue 就行。战参 War Room 参谋部感谢你的反馈。
@@ -245,7 +290,7 @@ MIT — 代码零依赖自由使用。BGM 音乐资源请自行处理版权。
 
 | 项目 | 史实 | 游戏里 | 理由 |
 |---|---|---|---|
-| **内阁成员数量** | 德国约 15 人、英国约 20 人、法国约 12 人 | 德/英/法各 5 人（苏联 18 人） | 苏联有政治局双层结构值得还原，其他三国先做简化 |
+| **内阁成员数量** | 德国约 15 人、英国约 20 人、法国约 12 人 | 德国 16 人双层（核心 + 部长），英/法各 5 人，苏联 18 人 | 德国政治机制需要完整内阁支撑，英法先做简化 |
 | **buff 系统** | 历史上没有"人物→全局加成"这种机制 | 每人带一句 buff（如"双工业集群"+20%），注入 AI prompt 影响剧情 | 游戏机制需要，让每个人有存在感 |
 | **苏联政治局成员** | 1939 年政治局委员共 12 人（含已故的古比雪夫） | 选了 10 个最有剧情张力的（加了图哈切夫斯基——1937 年已被清洗） | 图哈切夫斯基是大清洗核心人物，对 1939 剧情有戏剧性意义 |
 | **内务人民委员贝利亚** | 1938 年底刚接任，清洗机器还在运转 | buff 写的是"铁腕镇压 +25% 稳定" | 简化角色定位，让玩家一眼看懂 |
