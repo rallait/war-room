@@ -443,6 +443,59 @@ async function main() {
     }
     await t('12 国开场白各不相同', () => { if (seenZh.size !== 12) throw new Error('unique=' + seenZh.size); });
 
+    // ============== 16. 投降处置 / 领土划归 ==============
+    console.log('\n=== 16. 投降处置 / 领土划归 ===');
+    const countOwner = (m, f) => Object.values(m.owners || {}).filter(x => x === f).length;
+    await t('reset german_empire（准备瓜分波兰）', async () => {
+      await postOk('/api/reset', { faction: 'german_empire' });
+    });
+    const m0 = await get('/api/map');
+    await t('开局波兰 13 省 / 德国 27 省 / 苏联 38 省', () => {
+      if (countOwner(m0, 'faction_59') !== 13) throw new Error('poland=' + countOwner(m0, 'faction_59'));
+      if (countOwner(m0, 'german_empire') !== 27) throw new Error('de=' + countOwner(m0, 'german_empire'));
+      if (countOwner(m0, 'russia') !== 38) throw new Error('su=' + countOwner(m0, 'russia'));
+    });
+    const cap1 = await postOk('/api/capitulate', { faction: 'faction_59' });
+    await t('波兰投降 → 按剧本一次划归 13 省', () => {
+      if (cap1.already) throw new Error('不应是 already');
+      if ((cap1.moves || []).length !== 13) throw new Error('moves=' + (cap1.moves || []).length);
+    });
+    const m1 = await get('/api/map');
+    await t('波兰全境消失（0 省）', () => {
+      if (countOwner(m1, 'faction_59') !== 0) throw new Error('poland=' + countOwner(m1, 'faction_59'));
+    });
+    await t('德国获得西波兰（32 省）', () => {
+      if (countOwner(m1, 'german_empire') !== 32) throw new Error('de=' + countOwner(m1, 'german_empire'));
+    });
+    await t('苏联获得东波兰（46 省）', () => {
+      if (countOwner(m1, 'russia') !== 46) throw new Error('su=' + countOwner(m1, 'russia'));
+    });
+    const capState = await get('/api/capitulation');
+    await t('投降状态可查询（mode=partition）', () => {
+      const s = capState.surrendered?.faction_59;
+      if (!s) throw new Error('缺少 surrender_state');
+      if (s.mode !== 'partition') throw new Error('mode=' + s.mode);
+    });
+    const cap2 = await postOk('/api/capitulate', { faction: 'faction_59' });
+    await t('重复处置幂等（already=true，0 新变更）', () => {
+      if (!cap2.already) throw new Error('already=' + cap2.already);
+    });
+    const m2 = await get('/api/map');
+    await t('重复处置后领土不变', () => {
+      if (countOwner(m2, 'german_empire') !== 32 || countOwner(m2, 'russia') !== 46) throw new Error('owners drifted');
+    });
+    const other = await postOk('/api/capitulate', { faction: 'faction_61' });
+    await t('其他国家可手动划归（接壤分配）', () => {
+      if (!(other.moves || []).length) throw new Error('moves=0');
+      if (other.mode !== 'partition') throw new Error('mode=' + other.mode);
+    });
+    const other2 = await postOk('/api/capitulate', { faction: 'faction_61' });
+    await t('其他国家处置同样幂等', () => { if (!other2.already) throw new Error('already=' + other2.already); });
+    const self = await post('/api/capitulate', { faction: 'german_empire' });
+    await t('不能处置玩家派系 → 400', () => { if (self.status !== 400) throw new Error('status=' + self.status); });
+    const unknown = await post('/api/capitulate', { faction: 'no_such_faction' });
+    await t('未知派系 → 400', () => { if (unknown.status !== 400) throw new Error('status=' + unknown.status); });
+
     // ============== 汇总 ==============
     console.log(`\n${'='.repeat(40)}`);
     console.log(`结果: ${$.ok} ✅  ${$.fail} ❌`);

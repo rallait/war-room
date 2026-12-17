@@ -593,7 +593,7 @@ const $ = (s) => document.querySelector(s);
 })();
 /* ========= 语音识别模块 END ========= */
 
-let BOOT=null, VIEW=null, OWNERS={}, CAM=null, busy=false, TAB='story', gMark=null, gLab=null, CAB=null;
+let BOOT=null, VIEW=null, OWNERS={}, CAPIT={}, CAM=null, busy=false, TAB='story', gMark=null, gLab=null, CAB=null;
 const LOG=[];
 const esc=(s)=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
@@ -608,6 +608,7 @@ async function boot(){
   drawMap.__view = mapR; // 把 map 数据塞到 drawMap 里（避免二次 fetch）
   VIEW=mapR;
   OWNERS=VIEW.owners;
+  syncCapituations();
   // 初始化名字映射
   REGION_NAMES={};
   for(const[k,v]of Object.entries(VIEW.regions||{}))REGION_NAMES[k]=v.zh||k;
@@ -810,11 +811,31 @@ function facShortName(fid){
   return s.length>6?s.slice(0,6):s;
 }
 
+function syncCapituations(){
+  const list=(VIEW&&Array.isArray(VIEW.surrender))?VIEW.surrender:((BOOT&&BOOT.capitulations)||[]);
+  CAPIT={};
+  for(const c of list) if(c&&c.id) CAPIT[c.id]=c;
+}
+async function capitulate(owner){
+  const c=CAPIT[owner]; if(!c)return;
+  const how=c.hasPlan?'德国/苏联按历史分界线瓜分':`按接壤关系划归剩余 ${c.owned} 省`;
+  if(!confirm(`处置「${c.label}」：${how}。是否继续？`))return;
+  try{
+    const r=await fetch('/api/capitulate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({faction:owner,mode:'partition'})});
+    const j=await r.json();
+    if(!r.ok){toast(j.error||'处置失败');return;}
+    toast(j.already?`${c.label} 已完成处置`:`${j.label}：${(j.moves||[]).length} 省已划归`);
+    closeSheet();
+    const m=await (await fetch('/api/map')).json();
+    VIEW=m;OWNERS=m.owners||{};syncCapituations();drawMap({skipFetch:true});
+  }catch(e){toast('处置失败：'+e.message);}
+}
+
 async function drawMap(opts){
-  const keepCam=(opts?.skipFetch&&CAM)?CAM.slice():null;
-  if(!opts?.skipFetch){
+  const keepCam=(opts?.skipFetch&&CAM)?CAM.slice():null;  if(!opts?.skipFetch){
     VIEW=await (await fetch('/api/map')).json();
     OWNERS=VIEW.owners;
+    syncCapituations();
     // 初始化名字映射
     REGION_NAMES={};
     for(const[k,v]of Object.entries(VIEW.regions||{}))REGION_NAMES[k]=v.zh||k;
@@ -1196,6 +1217,14 @@ function openSheet(id){
     b.onclick=()=>{closeSheet(); send(cmd);};
     box.appendChild(b);
   });
+  // 战败国处置入口：仅当该派系已达投降条件且尚未处置
+  if(CAPIT[owner] && CAPIT[owner].canSurrender && !CAPIT[owner].surrendered){
+    const b=document.createElement('button');
+    b.textContent='⚑ 投降处置：'+(f.l||owner);
+    b.style.borderColor='var(--danger)'; b.style.color='#e07070';
+    b.onclick=()=>capitulate(owner);
+    box.appendChild(b);
+  }
   peekBrief(id);
   $('#sheet').classList.add('on');
 }
@@ -1498,7 +1527,7 @@ async function specTick(){
       if(ch)parts.push('🗺 版图：'+ch);
       await postSpecLog({turn:j.turn,clock:j.clock,thought:polT('AI 结算完成','AI turn resolved'),action:polT('推进至 ','Advanced to ')+j.clock,result:parts.join('\n'),ai_options:(j.options&&j.options.length)?j.options:null});
       // 地图 / 部队 / 内阁刷新
-      try{const m=await fetch('/api/map').then(x=>x.json());VIEW=m;OWNERS=m.owners||{};drawMap({skipFetch:true});}catch{}
+      try{const m=await fetch('/api/map').then(x=>x.json());VIEW=m;OWNERS=m.owners||{};syncCapituations();drawMap({skipFetch:true});}catch{}
       try{CAB=await fetch('/api/cabinet').then(x=>x.json());}catch{}
       const ck=$('#clock'); if(ck)ck.textContent=j.clock;
       showSpecBanner({turn:j.turn,clock:j.clock,thought:'',action:polT('AI 已推进回合','AI advanced a turn'),result:(j.prose||'').slice(0,120)},0);

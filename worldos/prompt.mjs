@@ -262,6 +262,7 @@ Read all instructions and battlefield data, write narrative events, then **STRIC
 {
   "events": [{"date":"1939-09-01","text":"Narrative description..."}],
   "owners": {"provinceId": "factionId", ...},
+  "surrender": ["factionId"],
   "defense": {"provinceId": number, ...},
   "forces_delta": {"factionId": {"casualties": number, "equipment_loss": 0-1, "readiness_loss": 0-1}},
   "stats": {"world_tension": 0-100, "national_stability": 0-100, "war_support": 0-100},
@@ -271,6 +272,8 @@ Read all instructions and battlefield data, write narrative events, then **STRIC
   "options": ["Option A...", "Option B...", "Option C...", "Option D..."]
 }
 \`\`\`
+
+If a country capitulates (capital lost / government flees), put its factionId in "surrender" — the server applies the historical/deterministic partition, so you do NOT need to enumerate every province in "owners".
 
 ## CRITICAL RULES (MUST FOLLOW!)
 
@@ -334,6 +337,7 @@ ${expand('system_prompt_extra')}
 {
   "events": [{"date":"1939-09-01","text":"叙事描述..."}],
   "owners": {"省id": "派系id", ...},
+  "surrender": ["派系id"],
   "defense": {"省id": 数值, ...},
   "forces_delta": {"派系id": {"casualties": 数字, "equipment_loss": 0-1, "readiness_loss": 0-1}},
   "stats": {"世界紧张": 0-100, "国家稳定": 0-100, "战争支持": 0-100},
@@ -343,6 +347,8 @@ ${expand('system_prompt_extra')}
   "options": ["选项A...", "选项B...", "选项C...", "选项D..."]
 }
 \`\`\`
+
+如某国投降（首都失守 / 政府流亡），把其派系 id 放进 "surrender" 即可——服务端会按剧本确定性划归，不需要在 "owners" 里逐省列举。
 
 ## 关键约束（必须遵守！）
 
