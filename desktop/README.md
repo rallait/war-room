@@ -41,7 +41,7 @@ node server.mjs
 
 默认只监听 `127.0.0.1`。需要局域网访问时用 `HOST=0.0.0.0 node server.mjs`（注意：服务没有账号体系，仅建议在可信网络使用）。
 
-**空库首次启动会自动播种** 1939-09-01 开局（385 省归属 / 防御 / 22 个初始集群 / 内阁 / 政治状态），不需要手动点重置。
+**空库首次启动会自动播种** 1939-09-01 开局（385 省归属 / 防御 / 22 个初始集群 / 内阁；德国政治状态在首次打开政治面板时初始化），不需要手动点重置。
 
 ---
 
@@ -86,7 +86,7 @@ key 存在 `$WORLDOS_HOME/.worldos-key`（Windows 默认 `C:\Users\你的名字\
 ```
 worlds/zhan-zheng-xin-ji-yuan-2-ou-zhou-0f7t/
   state.db          当前存档（SQLite，WAL 模式，自动生成）
-  saves/            每回合自动快照（JSON，最近若干份）
+  saves/            每回合快照（JSON，不自动清理，可手动删除）
   dialogs/          内阁 / 外交私信记录
   state.seed.json   空库自举用的显式种子
   openings.json     12 国中英开场白
