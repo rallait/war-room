@@ -136,7 +136,7 @@ node init-forces.mjs worlds/xxx         # 指定剧本
 war-room/
 ├── server.mjs                  # 入口：HTTP server（默认 127.0.0.1:8848）
 ├── config.json                 # 默认模型 endpoint / 模型名
-├── fullcheck.mjs               # 全链路自检（临时世界，108 项）
+├── fullcheck.mjs               # 全链路自检（临时世界，141 项）
 ├── init-forces.mjs             # 把 forces 重置回 1939-09-01 编制
 ├── build1939.mjs               # 由 fix1939 生成剧本版图数据
 ├── launch.vbs / 启动.ps1        # Windows 静默启动
@@ -150,6 +150,8 @@ war-room/
 │   ├── parser.mjs              # TURN JSON 解析 + force_ratio 兜底
 │   ├── api.mjs                 # HTTP 路由（act/order/diplo/politics/spectate）
 │   ├── politics.mjs            # 德国政治机制（派系/决策/任命/清洗）
+│   ├── capitulation.mjs        # 投降处置与确定性领土划归（含波兰瓜分）
+│   ├── power.mjs               # 国力评分 / 外交层级 / 施压裁定
 │   ├── forces.mjs              # 部队池 / FORCES_BLOCK / 战斗推演
 │   └── adj.mjs                 # 邻接 + BFS 最短路径
 │
@@ -189,7 +191,11 @@ war-room/
 | POST | `/api/act` | **核心端点**：结束回合，AI 输出解析 |
 | POST | `/api/brief` | 省份简报（peek 静态 / AI 研判） |
 | POST | `/api/order` | 下达命令（进队列，回合结束自动执行） |
-| POST | `/api/diplo/send` | 给其他派系写信，AI 以对方口吻回复 |
+| POST | `/api/diplo/send` | 给其他派系写信，AI 以对方口吻回复（受国力层级约束） |
+| GET | `/api/power` | 国力评分与层级（超级大国 / 大国 / 地区强国 / 小国） |
+| GET | `/api/diplo/context` | 对某派系的外交语境（双方层级 + 语气规则） |
+| GET | `/api/diplo/pressure/preview` | 施压结果预览（不写库、不占冷却） |
+| POST | `/api/diplo/pressure` | 大国对弱国施压（后端裁定 accept / counter / refuse，含冷却） |
 | POST | `/api/member/send` | 给内阁成员私信，AI 以该角色口吻回复 |
 | POST | `/api/cabinet/act` | 内阁操作（动员讲话；德国另支持 purge / appoint） |
 | POST | `/api/politics/decision` · `/appoint` · `/purge` | 德国政治：执行决策 / 任命 / 清洗 |
@@ -224,9 +230,9 @@ node fullcheck.mjs
 ```
 
 - 无需预先启动服务：脚本会在临时世界目录自行拉起服务（随机空闲端口），跑完自动关闭
-- **108 项断言**：自举、地图、部队、内阁、外交、命令队列、安全校验、德国政治、12 国开场白
+- **141 项断言**：自举、地图、部队、内阁、外交、国力层级与施压、命令队列、安全校验、德国政治、12 国开场白、投降划归
 - 使用**临时世界目录 + 显式 seed**，跑完自动清理，**不会 reset 或污染玩家存档**
-- 输出 `结果: 108 ✅ 0 ❌` 即全链路通过
+- 输出 `结果: 141 ✅ 0 ❌` 即全链路通过
 
 ---
 

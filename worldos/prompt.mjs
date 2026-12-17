@@ -6,6 +6,7 @@ import * as db from './db.mjs';
 import { getProv, getFac } from './state.mjs';
 import { buildForcesBlock, computeSupplyDistance } from './forces.mjs';
 import * as politics from './politics.mjs';
+import * as power from './power.mjs';
 
 let MAC = {}; // macros: [[XXX]] → macros/XXX.md 内容
 let DIR = null;
@@ -243,6 +244,7 @@ export function buildSystemPrompt(lang = 'zh') {
   const turn = db.getKV('turn') || 0;
   const cabinet = renderCabinetPrompt(lang);
   const politicsBlock = politics.renderPrompt(lang);
+  const powerBlock = power.powerPrompt(lang);
   const forces = forcesBlockJSON();
   const factions = factionsPrompt(lang);
 
@@ -317,6 +319,7 @@ This scenario is **September 1939**. WWII just broke out.
 
 ${cabinet}
 ${politicsBlock}
+${powerBlock}
 
 ## Narrative Style
 - Like Hearts of Iron IV narrator but more literary
@@ -392,6 +395,7 @@ FORCES_BLOCK 里的师数、火力、装备率、补给距离都是真实的。�
 
 ${cabinet}
 ${politicsBlock}
+${powerBlock}
 
 ## 叙事要求
 - 风格要像《钢铁雄心4》的旁白，但更文学化

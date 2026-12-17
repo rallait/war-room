@@ -311,6 +311,23 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
 
 /* diploDrawer 专属 */
 #diploDrawer .dd-head .rel-badge{font-size:9.5px;color:#7a9ab0;background:#12161e;border:1px solid var(--iron);padding:2px 7px;border-radius:0;letter-spacing:.5px;text-transform:uppercase}
+/* 国力层级徽标 */
+.tier-badge{display:inline-block;font-size:9px;line-height:1.5;color:#8a94a6;border:1px solid #2a3444;padding:0 5px;margin-left:6px;vertical-align:1px;letter-spacing:.5px;white-space:nowrap}
+.tier-badge.tier-super{color:#e8b64c;border-color:#7a5a20;background:#1c1508}
+.tier-badge.tier-great{color:#cfa452;border-color:#5e4a22}
+.tier-badge.tier-regional{color:#7fa9c9;border-color:#2f4a60}
+.tier-badge.tier-minor{color:#7d8896;border-color:#2a3444}
+/* 施压面板 */
+#pressSheet{position:fixed;left:0;right:0;bottom:0;z-index:52;background:#151922;border-top:2px solid var(--gold);padding:12px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -18px 40px #000a;transform:translateY(110%);transition:transform .2s ease;max-width:1180px;margin:0 auto}
+#pressSheet.on{transform:none}
+#pressSheet .ph{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gold);margin-bottom:10px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+#pressSheet .ph .nm{color:#d4d9e0;font-weight:600;letter-spacing:.5px;text-transform:none}
+#pressSheet .ph .x{margin-left:auto;background:none;border:none;color:var(--dim);font-size:18px;line-height:1;cursor:pointer;padding:0 4px}
+#pressSheet .pdem{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#pressSheet .pdem button{background:#12161e;border:1px solid var(--line);border-left:3px solid var(--iron);color:#c0c8d2;padding:9px 10px;font-size:12px;text-align:left;cursor:pointer;letter-spacing:.3px}
+#pressSheet .pdem button:active{border-color:var(--gold);border-left-color:var(--gold)}
+#pressSheet .psub{font-size:10.5px;color:var(--dim);margin-top:8px;line-height:1.5}
+@media(min-width:900px){#pressSheet{left:auto;width:420px;bottom:0;padding:14px 16px}}
 
 /* 打字动画 */
 #diploDrawer .typing, #memberDrawer .typing{align-self:flex-start;background:#151922;border:1px solid var(--line);border-radius:0;padding:10px 16px;color:var(--dim);font-size:12px;border-right:2px solid var(--iron)}
@@ -438,6 +455,13 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
   <div class="dd-head"><i class="dot" id="ddDot"></i><b class="nm" id="ddNm">—</b><span class="st" id="ddSt">中立</span><span class="x" id="ddX">×</span></div>
   <div class="dd-body" id="ddBody"><div class="dd-hint">点击外交 tab 里的派系开始对话</div></div>
   <div class="dd-input"><textarea id="ddIn" placeholder="给对方外交代表写封信…（Enter 发送）"></textarea><button class="mic" data-for="ddIn" title="语音输入">🎤</button><button id="ddSend">发送</button></div>
+</div>
+
+<!-- 外交施压面板（大国对弱国） -->
+<div id="pressSheet">
+  <div class="ph"><span>⚡ 外交施压</span><span class="nm" id="psTarget">—</span><button class="x" id="psX">×</button></div>
+  <div class="pdem" id="psDem"></div>
+  <div class="psub" id="psSub">选择诉求向弱国施压。后端按国力差、关系、靠山、距离与战时状态裁定结果，并写入故事流。</div>
 </div>
 
 <!-- 内阁成员对话抽屉（复用 diploDrawer 的 CSS） -->
@@ -1970,7 +1994,74 @@ async function cabAct(action, body){
   busy=false;
 }
 
+/* ========== 国力层级（外交面板用） ========== */
+const TIER_ZH={super:'超级大国',great:'大国',regional:'地区强国',minor:'小国'};
+const TIER_EN={super:'Superpower',great:'Great Power',regional:'Regional',minor:'Minor'};
+function tierName(t){return LANG==='en'?(TIER_EN[t]||t):(TIER_ZH[t]||t);}
+function powerFor(fid){
+  const list=(BOOT&&BOOT.power&&BOOT.power.factions)||[];
+  return list.find(x=>x.id===fid)||null;
+}
+function playerPower(){return powerFor(BOOT&&BOOT.faction);}
+function canPress(fid){
+  const pf=playerPower(),p=powerFor(fid);
+  return !!(pf&&p&&pf.rank>=3&&fid!==BOOT.faction&&p.score<pf.score);
+}
+
+/* ========== 外交施压面板 ========== */
+let PRESS_STATE=null;
+const PRESS_DEMANDS=[['territory','割让领土','Territorial concession'],['resource','资源让渡','Resource concession'],['passage','军事通行','Military transit'],['alignment','外交转向','Diplomatic realignment'],['government','政府人事调整','Government reshuffle']];
+function openPressSheet(fid){
+  const p=powerFor(fid);
+  if(!p||!canPress(fid))return;
+  PRESS_STATE={to:fid};
+  $('#psTarget').textContent=FAC_LABEL(fid)+' · '+tierName(p.tier);
+  const box=$('#psDem');box.innerHTML='';
+  PRESS_DEMANDS.forEach(([k,zh,en])=>{
+    const b=document.createElement('button');
+    b.textContent=LANG==='en'?en:zh;
+    b.onclick=()=>doPress(k);
+    box.appendChild(b);
+  });
+  $('#pressSheet').classList.add('on');
+}
+function closePressSheet(){
+  $('#pressSheet').classList.remove('on');
+  PRESS_STATE=null;
+}
+async function doPress(demand){
+  if(!PRESS_STATE||busy)return;
+  busy=true;
+  const {to}=PRESS_STATE;
+  const label=FAC_LABEL(to);
+  try{
+    const r=await fetch('/api/diplo/pressure',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({to,demand})});
+    const j=await r.json();
+    if(!r.ok){
+      toast(j.error||('施压失败 '+r.status));
+      return;
+    }
+    if(BOOT.relations&&j.relation)BOOT.relations[to]=j.relation;
+    toast(label+' · '+(j.outcomeLabel||j.outcome)+'：'+String(j.reply||'').slice(0,36));
+    // 若正开着同一国的对话抽屉，补一条对方回复气泡
+    if(DIPLO_STATE&&DIPLO_STATE.faction===to){
+      DIPLO_STATE.history=DIPLO_STATE.history||[];
+      DIPLO_STATE.history.push({role:'incoming',text:j.reply,at:Date.now()});
+      DIPLO_STATE.currentRel=j.relation||DIPLO_STATE.currentRel;
+      renderDiploHistory();
+      const _pw3=powerFor(to);
+      $('#ddSt').innerHTML=`<span class="rel-badge">${(DIPLO_STATE.currentRel||{}).status||'中立'}</span>${_pw3?`<span class="tier-badge tier-${_pw3.tier}">${esc(tierName(_pw3.tier))}</span>`:''}`;
+    }
+    if(TAB==='diplo'){$('#story').innerHTML='';renderDiplo();}
+  }catch(e){toast('施压失败：'+e.message);}
+  finally{busy=false;closePressSheet();}
+}
+
 function renderDiplo(){
+  // 国力层级：优先用 bootstrap 下发，缺失时补拉一次
+  if(!BOOT.power){
+    fetch('/api/power').then(r=>r.json()).then(j=>{BOOT.power=j;if(TAB==='diplo'){$('#story').innerHTML='';renderDiplo();}}).catch(()=>{});
+  }
   const R=BOOT.relations||{};
   const rows=(BOOT.factions||[]).map(f=>({f,st:(R[f.id]||{}).status||'中立',note:(R[f.id]||{}).note||''}))
     .filter(x=>x.f.id!==BOOT.faction)
@@ -2000,13 +2091,16 @@ function renderDiplo(){
   $('#story').appendChild(head);
   rows.slice(0,40).forEach(r=>{
     const d=document.createElement('div');d.className='ent';
-    d.innerHTML=`<div class="dip"><i class="dot" style="background:${r.f.color||'#4b5563'}"></i><span class="nm">${esc(r.f.label)}</span><span class="st ${ST_CLS[r.st]||''}">${esc(r.st)}</span></div>${r.note?`<div class="note" style="margin:0 0 8px 2px">${esc(r.note)}</div>`:''}<div class="acts" style="display:flex;gap:6px;flex-wrap:wrap;padding:0 0 10px 2px">
+    const pw=powerFor(r.f.id);
+    d.innerHTML=`<div class="dip"><i class="dot" style="background:${r.f.color||'#4b5563'}"></i><span class="nm">${esc(r.f.label)}${pw?`<span class="tier-badge tier-${pw.tier}">${esc(tierName(pw.tier))}</span>`:''}</span><span class="st ${ST_CLS[r.st]||''}">${esc(r.st)}</span></div>${r.note?`<div class="note" style="margin:0 0 8px 2px">${esc(r.note)}</div>`:''}<div class="acts" style="display:flex;gap:6px;flex-wrap:wrap;padding:0 0 10px 2px">
       <button class="opt" data-dip="${r.f.id}">💬 直接对话</button>
+      ${canPress(r.f.id)?`<button class="opt" data-press="${r.f.id}">⚡ 施压</button>`:''}
       <button class="opt" data-in="${esc('向'+r.f.label+'派出使节')}">派使节试探</button>
       <button class="opt" data-in="${esc('提议与'+r.f.label+'签订互不侵犯条约')}">互不侵犯</button>
       <button class="opt" data-in="${esc('向'+r.f.label+'提供军援与贷款换取支持')}">军援换支持</button>
     </div>`;
     d.querySelectorAll('button[data-dip]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();openDiploDrawer(b.dataset.dip,r.f);});
+    d.querySelectorAll('button[data-press]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();openPressSheet(b.dataset.press);});
     d.querySelectorAll('button[data-in]').forEach(b=>b.onclick=(e)=>{e.stopPropagation();$('#in').value=b.dataset.in;send();});
     $('#story').appendChild(d);
   });
@@ -2020,7 +2114,8 @@ async function openDiploDrawer(factionId, faction){
   $('#ddDot').style.background=DIPLO_STATE.color;
   $('#ddDot').style.color=DIPLO_STATE.color;
   $('#ddNm').textContent=DIPLO_STATE.label;
-  $('#ddSt').innerHTML=`<span class="rel-badge">${DIPLO_STATE.currentRel.status||'中立'}</span>`;
+  const _pw=powerFor(factionId);
+  $('#ddSt').innerHTML=`<span class="rel-badge">${DIPLO_STATE.currentRel.status||'中立'}</span>${_pw?`<span class="tier-badge tier-${_pw.tier}">${esc(tierName(_pw.tier))}</span>`:''}`;
   $('#ddBody').innerHTML='<div class="dd-hint">加载对话历史…</div>';
   $('#diploDrawer').classList.add('on');
   // 清掉旧的轮询
@@ -2237,7 +2332,8 @@ async function sendDiplo(){
     // relation 既可能是 j.relation（单个完整关系）也可能是 j.relations（AI 给的增量更新）
     DIPLO_STATE.currentRel = j.relation || j.relations || DIPLO_STATE.currentRel;
     renderDiploHistory();
-    $('#ddSt').innerHTML=`<span class="rel-badge">${DIPLO_STATE.currentRel.status||'中立'}</span>`;
+    const _pw2=powerFor(DIPLO_STATE.faction);
+    $('#ddSt').innerHTML=`<span class="rel-badge">${DIPLO_STATE.currentRel.status||'中立'}</span>${_pw2?`<span class="tier-badge tier-${_pw2.tier}">${esc(tierName(_pw2.tier))}</span>`:''}`;
     BOOT.relations=BOOT.relations||{};
     BOOT.relations[DIPLO_STATE.faction]=DIPLO_STATE.currentRel;
     if(BOOT.messages){
@@ -2274,6 +2370,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(msend)msend.onclick=sendMember;
   const mta=$('#mdIn');
   if(mta)mta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMember();}});
+  // 外交施压面板
+  const psX=$('#psX');
+  if(psX)psX.onclick=closePressSheet;
 });
 
 $('#send').onclick=()=>send();   // 必须包一层：直接挂 send 会把事件对象当成文本参数

@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.dirname(fileURLToPath(import.meta.url));
@@ -448,8 +448,128 @@ async function main() {
     }
     await t('12 国开场白各不相同', () => { if (seenZh.size !== 12) throw new Error('unique=' + seenZh.size); });
 
-    // ============== 16. 投降处置 / 领土划归 ==============
-    console.log('\n=== 16. 投降处置 / 领土划归 ===');
+    // ============== 16. 外交国力层级 / 施压 ==============
+    console.log('\n=== 16. 外交国力层级 / 施压 ===');
+    await t('reset german_empire（外交测试）', async () => { await postOk('/api/reset', { faction: 'german_empire' }); });
+    const powerRes = await get('/api/power');
+    const powById = Object.fromEntries((powerRes.factions || []).map(f => [f.id, f]));
+    await t('/api/power 六大国至少为大国', () => {
+      for (const fid of ['german_empire', 'russia', 'united_kingdom', 'france', 'italy', 'united_states']) {
+        if ((powById[fid]?.rank || 0) < 3) throw new Error(fid + '=' + JSON.stringify(powById[fid] || null));
+      }
+    });
+    await t('德国超级大国 / 罗马尼亚小国 / 波兰地区强国', () => {
+      if (powById.german_empire?.tier !== 'super') throw new Error('de=' + powById.german_empire?.tier);
+      if (powById.romania?.rank !== 1) throw new Error('ro=' + powById.romania?.rank);
+      if (powById.faction_59?.rank !== 2) throw new Error('pl=' + powById.faction_59?.rank);
+    });
+    await t('bootstrap 携带 power 快照', async () => {
+      const bb = await get('/api/bootstrap');
+      if (!bb.power?.factions?.length) throw new Error('power 缺失');
+      if (bb.power.player !== 'german_empire') throw new Error('player=' + bb.power.player);
+    });
+    await t('大国对弱国 tone=dominant（德国→罗马尼亚）', async () => {
+      const c = await get('/api/diplo/context?to=romania');
+      if (c.tone !== 'dominant') throw new Error('tone=' + c.tone);
+      if (!c.mustObey) throw new Error('mustObey 缺失');
+      if (!/可以施压/.test(c.guidance || '')) throw new Error('guidance=' + c.guidance);
+    });
+    await t('德国压罗马尼亚 → 接受或讨价还价（不辱骂）', async () => {
+      const r = await postOk('/api/diplo/pressure', { to: 'romania', demand: 'territory', seed: 3 });
+      if (!['accept', 'counter'].includes(r.outcome)) throw new Error('outcome=' + r.outcome);
+      if (!r.reply) throw new Error('无回复');
+      if (/辱骂|白痴|废物|下贱/.test(r.reply)) throw new Error('回复出现辱骂：' + r.reply);
+      if (!r.relation?.note) throw new Error('关系未记录');
+    });
+    await t('施压结果写入故事流（外交文案）', async () => {
+      const log = await get('/api/log');
+      const evs = (log.events || []).map(e => e.text);
+      if (!evs.some(x => x.includes('外交施压'))) throw new Error('缺少施压事件');
+      if (!evs.some(x => x.includes('外交回应'))) throw new Error('缺少外交回应事件');
+      if (!evs.some(x => x.includes('罗马尼亚'))) throw new Error('缺少目标国名');
+    });
+    await t('同一目标施压冷却 → 429', async () => {
+      const r = await post('/api/diplo/pressure', { to: 'romania', demand: 'resource' });
+      if (r.status !== 429) throw new Error('status=' + r.status);
+      if (!(r.data?.retryAfterMs > 0)) throw new Error('retryAfterMs=' + r.data?.retryAfterMs);
+    });
+    await t('苏联压芬兰 → 可能拒绝（seed 扫描出现 refuse）', async () => {
+      await postOk('/api/reset', { faction: 'russia' });
+      const outs = [];
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        const v = await get(`/api/diplo/pressure/preview?to=faction_58&demand=territory&seed=${seed}`);
+        outs.push(v.outcome);
+      }
+      if (!outs.includes('refuse')) throw new Error(outs.join(','));
+    });
+    await t('无靠山小国拒绝率低（德国→荷兰）', async () => {
+      await postOk('/api/reset', { faction: 'german_empire' });
+      const outs = [];
+      for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        const v = await get(`/api/diplo/pressure/preview?to=netherlands&demand=territory&seed=${seed}`);
+        outs.push(v.outcome);
+      }
+      const refuse = outs.filter(x => x === 'refuse').length;
+      if (refuse > 1) throw new Error('refuse=' + refuse + ' ' + outs.join(','));
+    });
+    await t('英国对德可强硬（预览恒拒绝 + tone=equal）', async () => {
+      await postOk('/api/reset', { faction: 'united_kingdom' });
+      for (const seed of [0, 1, 2, 3]) {
+        const v = await get(`/api/diplo/pressure/preview?to=german_empire&demand=territory&seed=${seed}`);
+        if (v.outcome !== 'refuse') throw new Error('seed' + seed + '=' + v.outcome);
+      }
+      const c = await get('/api/diplo/context?to=german_empire');
+      if (c.tone !== 'equal') throw new Error('tone=' + c.tone);
+    });
+    await t('罗马尼亚主动对德 → 克制（deferential）', async () => {
+      await postOk('/api/reset', { faction: 'romania' });
+      const c = await get('/api/diplo/context?to=german_empire');
+      if (c.tone !== 'deferential') throw new Error('tone=' + c.tone);
+      if (!/不得辱骂/.test(c.guidance || '')) throw new Error('guidance=' + c.guidance);
+    });
+    await t('非大国施压 → 403', async () => {
+      const r = await post('/api/diplo/pressure', { to: 'german_empire', demand: 'territory' });
+      if (r.status !== 403) throw new Error('status=' + r.status);
+    });
+    await t('自我目标 / 无效目标 / 无效诉求 → 400', async () => {
+      await postOk('/api/reset', { faction: 'german_empire' });
+      const a = await post('/api/diplo/pressure', { to: 'german_empire', demand: 'territory' });
+      const b = await post('/api/diplo/pressure', { to: 'no_such_faction', demand: 'territory' });
+      const c = await post('/api/diplo/pressure', { to: 'romania', demand: 'nonsense' });
+      if (a.status !== 400 || b.status !== 400 || c.status !== 400) {
+        throw new Error(`self=${a.status} unknown=${b.status} demand=${c.status}`);
+      }
+    });
+    await t('系统提示注入国力层级与外交规则', () => {
+      const script = `
+        import('./worldos/state.mjs').then(async (s) => {
+          s.initState(${JSON.stringify(world)});
+          const p = await import('./worldos/prompt.mjs');
+          p.initPrompt(${JSON.stringify(world)}, null);
+          const zh = p.buildSystemPrompt('zh');
+          const en = p.buildSystemPrompt('en');
+          console.log(JSON.stringify({
+            zhPower: zh.includes('国力层级'),
+            zhRules: zh.includes('不得无缘无故辱骂'),
+            zhObey: zh.includes('必须服从'),
+            enPower: en.includes('Power Tiers'),
+            enRules: en.includes('must NOT insult'),
+          }));
+          s.shutdown();
+        }).catch(e => { console.error(e); process.exit(1); });
+      `;
+      const r = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+        cwd: REPO, env: { ...process.env, WORLDOS_HOME: root }, encoding: 'utf8',
+      });
+      if (r.status !== 0) throw new Error('子进程失败: ' + String(r.stderr).slice(0, 200));
+      const out = JSON.parse(String(r.stdout).trim().split('\n').pop());
+      if (!out.zhPower || !out.zhRules || !out.zhObey || !out.enPower || !out.enRules) {
+        throw new Error(JSON.stringify(out));
+      }
+    });
+
+    // ============== 17. 投降处置 / 领土划归 ==============
+    console.log('\n=== 17. 投降处置 / 领土划归 ===');
     const countOwner = (m, f) => Object.values(m.owners || {}).filter(x => x === f).length;
     await t('reset german_empire（准备瓜分波兰）', async () => {
       await postOk('/api/reset', { faction: 'german_empire' });
@@ -518,8 +638,8 @@ async function main() {
     const unknown = await post('/api/capitulate', { faction: 'no_such_faction' });
     await t('未知派系 → 400', () => { if (unknown.status !== 400) throw new Error('status=' + unknown.status); });
 
-    // ============== 17. 静态资源 / PWA ==============
-    console.log('\n=== 17. 静态资源 / PWA ===');
+    // ============== 18. 静态资源 / PWA ==============
+    console.log('\n=== 18. 静态资源 / PWA ===');
     await t('manifest.webmanifest 可访问且不再引用缺失图标', async () => {
       const r = await fetch(BASE + '/manifest.webmanifest');
       if (!r.ok) throw new Error('HTTP ' + r.status);

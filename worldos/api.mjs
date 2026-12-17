@@ -11,6 +11,7 @@ import { parseAndApply } from './parser.mjs';
 import { buildForcesBlock, computeMove, computeSupplyDistance, computeBattleScore, clusterFirepower, isAllied } from './forces.mjs';
 import * as capitulation from './capitulation.mjs';
 import * as politics from './politics.mjs';
+import * as power from './power.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -97,6 +98,54 @@ function requireLocalJson(req, res) {
     return false;
   }
   return true;
+}
+
+// ========== 国力层级 / 外交施压辅助 ==========
+const PRESSURE_CD_MS = 60 * 1000; // 同一对国家的施压冷却
+
+function _powerSnapshot() {
+  return power.snapshot({
+    owners: capitulation.snapshotOwners(),
+    fac: state.getFac(),
+    forces: db.listForces(),
+    baseline: db.getKV('owner_baseline') || {},
+    stats: db.getKV('stats') || {},
+    playerFaction: db.getKV('player_faction') || 'russia',
+  });
+}
+
+// 目标国的靠山：relations[to].patron 或 KV patrons（剧本/后续扩展可写）
+function _patronOf(targetId, attackerId, snap, relations) {
+  const list = [relations?.[targetId]?.patron, (db.getKV('patrons') || {})[targetId]];
+  for (const p of list) {
+    if (p && p !== attackerId && snap.byId[p] && snap.byId[p].rank >= 3) return p;
+  }
+  return null;
+}
+
+function _pressureInputs(playerFac, toId) {
+  const snap = _powerSnapshot();
+  const relations = db.getKV('relations') || {};
+  const owners = capitulation.snapshotOwners();
+  const distancePx = power.distanceBetween(owners, playerFac, toId);
+  const patron = _patronOf(toId, playerFac, snap, relations);
+  let atWar = /敌对|交战|宣战|war|hostile/i.test(String(relations[toId]?.status || ''));
+  if (!atWar) {
+    try {
+      const b = buildForcesBlock({});
+      atWar = (b.battles || []).some(x =>
+        (x.attacker === playerFac && x.defender === toId) || (x.attacker === toId && x.defender === playerFac));
+    } catch {}
+  }
+  return { snap, attacker: snap.byId[playerFac], target: snap.byId[toId], relations, distancePx, patron, atWar };
+}
+
+function _pubPower(s) {
+  return s ? {
+    id: s.id, label: s.label, score: s.score, tier: s.tier,
+    tierLabel: power.tierLabel(s.tier, 'zh'), rank: s.rank,
+    provinces: s.provinces, divisions: s.divisions,
+  } : null;
 }
 
 // 统一的 LLM 调用：超时 + HTTP 状态码 / 错误体校验
@@ -249,6 +298,7 @@ export function createHandler() {
       // 开局白：跟随 UI 语言（KV lang 由前端切换时同步）；双语一并下发，前端切语言无需重拉
       const uiLang = db.getKV('lang') === 'en' ? 'en' : 'zh';
       const openingFac = hasState ? (s.faction || playerFac) : '_default';
+      const powerSnap = _powerSnapshot();
 
       json(res, 200, {
         ...s,
@@ -262,6 +312,10 @@ export function createHandler() {
         hasKey, hasState, hasCabinet,
         politics: politics.snapshot(),
         capitulations: capitulation.candidates(s.owners || {}, facRaw, playerFac),
+        power: {
+          player: powerSnap.player,
+          factions: Object.values(powerSnap.byId).sort((a, b) => b.score - a.score),
+        },
         tagline: '参谋部简报 · 战参 War Room',
         opening: _openingFor(openingFac, uiLang),
         openingFaction: openingFac,
@@ -1084,6 +1138,174 @@ export function createHandler() {
       return;
     }
 
+    // ===== 国力层级（供外交面板展示 / 施压资格判断）=====
+    if (req.method === 'GET' && p === '/api/power') {
+      const snap = _powerSnapshot();
+      const list = Object.values(snap.byId).sort((a, b) => b.score - a.score);
+      json(res, 200, {
+        player: snap.player,
+        tiers: power.TIERS,
+        demands: Object.entries(power.DEMANDS).map(([k, v]) => ({ key: k, label: v.zh, labelEn: v.en })),
+        factions: list,
+      });
+      return;
+    }
+
+    // ===== 外交对话上下文：双方国力层级 + 语气规则 =====
+    if (req.method === 'GET' && p === '/api/diplo/context') {
+      const to = q.get('to');
+      const playerFac = db.getKV('player_faction') || 'russia';
+      if (!to) { json(res, 400, { error: 'need to' }); return; }
+      if (!state.getFac()?.[to]) { json(res, 400, { error: '未知派系: ' + to }); return; }
+      if (to === playerFac) { json(res, 400, { error: '目标不能是自己' }); return; }
+      const lang = db.getKV('lang') === 'en' ? 'en' : 'zh';
+      const ctx = power.diploContext(playerFac, to, lang, _powerSnapshot());
+      if (!ctx) { json(res, 400, { error: '无法计算国力层级' }); return; }
+      json(res, 200, ctx);
+      return;
+    }
+
+    // ===== 外交施压预览（不写库、不占冷却，便于 UI 评估）=====
+    if (req.method === 'GET' && p === '/api/diplo/pressure/preview') {
+      const to = q.get('to');
+      const demand = q.get('demand') || 'territory';
+      const playerFac = db.getKV('player_faction') || 'russia';
+      if (!to) { json(res, 400, { error: 'need to' }); return; }
+      if (!state.getFac()?.[to]) { json(res, 400, { error: '未知派系: ' + to }); return; }
+      if (to === playerFac) { json(res, 400, { error: '目标不能是自己' }); return; }
+      if (!power.isDemand(demand)) { json(res, 400, { error: '无效诉求: ' + demand }); return; }
+      const inp = _pressureInputs(playerFac, to);
+      if (!inp.attacker || inp.attacker.rank < 3) {
+        json(res, 403, { error: '只有大国或超级大国可以施压', tier: inp.attacker?.tier || 'minor' });
+        return;
+      }
+      const seedRaw = q.get('seed');
+      const seed = seedRaw !== null && seedRaw !== '' && Number.isFinite(Number(seedRaw)) ? Number(seedRaw) : null;
+      const verdict = power.evaluatePressure({
+        attacker: inp.attacker, target: inp.target, demand,
+        relationStatus: inp.relations[to]?.status || '',
+        hasPatron: !!inp.patron, distancePx: inp.distancePx, atWar: inp.atWar, seed,
+      });
+      json(res, 200, {
+        outcome: verdict.outcome, willingness: verdict.willingness,
+        demand, demandLabel: power.demandLabel(demand, 'zh'),
+        factors: verdict.factors,
+        from: _pubPower(inp.attacker), to: _pubPower(inp.target),
+        patron: inp.patron, distancePx: inp.distancePx, atWar: inp.atWar,
+      });
+      return;
+    }
+
+    // ===== 外交施压（大国对弱国，后端裁定 accept/counter/refuse）=====
+    if (req.method === 'POST' && p === '/api/diplo/pressure') {
+      if (!requireLocalJson(req, res)) return;
+      const body = await readBody(req);
+      const toId = String(body.to || '');
+      const demand = String(body.demand || '');
+      const playerFac = db.getKV('player_faction') || 'russia';
+      if (!toId) { json(res, 400, { error: 'need to' }); return; }
+      if (!state.getFac()?.[toId]) { json(res, 400, { error: '未知派系: ' + toId }); return; }
+      if (toId === playerFac) { json(res, 400, { error: '目标不能是自己' }); return; }
+      if (!power.isDemand(demand)) { json(res, 400, { error: '无效诉求: ' + demand }); return; }
+
+      const inp = _pressureInputs(playerFac, toId);
+      if (!inp.attacker || inp.attacker.rank < 3) {
+        json(res, 403, { error: '只有大国或超级大国可以施压', tier: inp.attacker?.tier || 'minor' });
+        return;
+      }
+
+      const cdKey = playerFac + '->' + toId;
+      const cds = db.getKV('pressure_cd') || {};
+      const now = Date.now();
+      const last = Number(cds[cdKey]) || 0;
+      if (last && now - last < PRESSURE_CD_MS) {
+        json(res, 429, { error: '施压冷却中，请稍后再试', retryAfterMs: PRESSURE_CD_MS - (now - last) });
+        return;
+      }
+
+      const seedRaw = body.seed;
+      const seed = seedRaw !== undefined && seedRaw !== null && seedRaw !== '' && Number.isFinite(Number(seedRaw))
+        ? Number(seedRaw) : null;
+      const verdict = power.evaluatePressure({
+        attacker: inp.attacker, target: inp.target, demand,
+        relationStatus: inp.relations[toId]?.status || '',
+        hasPatron: !!inp.patron, distancePx: inp.distancePx, atWar: inp.atWar, seed,
+      });
+
+      const labelFrom = inp.attacker.label;
+      const labelTo = inp.target.label;
+      const demandZh = power.demandLabel(demand, 'zh');
+      const outcomeZh = { accept: '接受', counter: '讨价还价', refuse: '拒绝' }[verdict.outcome];
+
+      // 回复：有 key 时让 LLM 措辞，但必须服从后端裁定；无 key/失败则用确定性文案
+      let reply = verdict.outcome === 'accept'
+        ? `${labelTo}接受了${labelFrom}的要求（${demandZh}），表示愿在压力下作出让步。`
+        : verdict.outcome === 'counter'
+          ? `${labelTo}不敢正面拒绝，就${demandZh}提出讨价还价，试图拖延并换取补偿。`
+          : `${labelTo}拒绝了${labelFrom}的${demandZh}要求，措辞克制但立场坚定，两国关系骤然紧张。`;
+      const cfg = getCfg();
+      if (cfg.apiKey) {
+        try {
+          const raw = await callLLM(cfg, {
+            messages: [
+              { role: 'system', content: `你是 ${labelTo} 的外交代表。${labelFrom} 是${power.tierLabel(inp.attacker.tier, 'zh')}（国力 ${inp.attacker.score}），${labelTo} 是${power.tierLabel(inp.target.tier, 'zh')}（国力 ${inp.target.score}）。对方提出「${demandZh}」要求，服务器已裁定你的回应为【${outcomeZh}】。你必须严格遵守该裁定，不得改写成相反态度。${verdict.outcome === 'refuse' ? '可以表达不满与拒绝，但若对方国力明显更强，不得辱骂、羞辱或威胁对方。' : '保持与裁定一致的语气。'}只输出 2-3 句外交辞令正文。` },
+              { role: 'user', content: String(body.text || `${labelFrom}要求${labelTo}${demandZh}。`).slice(0, 500) },
+            ],
+            temperature: 0.7, maxTokens: 240, timeoutMs: 60000,
+          });
+          if (raw && raw.trim()) reply = raw.trim().slice(0, 800);
+        } catch {}
+      }
+
+      // 关系与紧张度代价（不自动开战）
+      const fullRel = { ...(db.getKV('relations') || {}) };
+      const prev = fullRel[toId] || {};
+      const noteByOutcome = {
+        accept: `面对${labelFrom}的施压，选择顺从：${demandZh}`,
+        counter: `对${labelFrom}的施压讨价还价：${demandZh}`,
+        refuse: `拒绝了${labelFrom}的${demandZh}要求，关系急剧恶化`,
+      };
+      fullRel[toId] = {
+        ...prev,
+        note: noteByOutcome[verdict.outcome],
+        lastPressure: { from: playerFac, demand, outcome: verdict.outcome, at: now },
+      };
+      if (verdict.outcome === 'accept' && /敌对|交战/.test(String(prev.status || ''))) fullRel[toId].status = '中立';
+      db.setKV('relations', fullRel);
+
+      const stats = db.getKV('stats') || {};
+      const tension = verdict.outcome === 'refuse' ? 3 : verdict.outcome === 'counter' ? 1 : 0;
+      if (tension) {
+        stats['世界紧张'] = Math.min(100, (Number(stats['世界紧张']) || 0) + tension);
+        db.setKV('stats', stats);
+      }
+
+      // 冷却 + 施压日志
+      cds[cdKey] = now;
+      db.setKV('pressure_cd', cds);
+      const plog = db.getKV('pressure_log') || [];
+      plog.push({ from: playerFac, to: toId, demand, outcome: verdict.outcome, at: now, turn: Number(db.getKV('turn')) || 0 });
+      db.setKV('pressure_log', plog.slice(-200));
+
+      // 写入故事流（文本含“外交施压”，前端分类为外交）
+      try {
+        const curTurn = Number(db.getKV('turn')) || 0;
+        const curClock = db.getKV('clock') || '';
+        db.insertEvent(curTurn, curClock, '🟥 外交施压：' + labelFrom + ' 要求 ' + labelTo + ' ' + demandZh);
+        db.insertEvent(curTurn, curClock, '🟨 外交回应：' + labelTo + outcomeZh + '：' + reply);
+      } catch {}
+
+      json(res, 200, {
+        ok: true, outcome: verdict.outcome, outcomeLabel: outcomeZh,
+        willingness: verdict.willingness, demand, demandLabel: demandZh,
+        reply, relation: fullRel[toId],
+        from: _pubPower(inp.attacker), to: _pubPower(inp.target),
+        patron: inp.patron, distancePx: inp.distancePx, atWar: inp.atWar,
+        tension, cooldownMs: PRESSURE_CD_MS,
+      });
+      return;
+    }
+
     // ===== 派系外交对话 GET =====
     if (req.method === 'GET' && p === '/api/diplo/history') {
       const to = q.get('to');
@@ -1108,11 +1330,24 @@ export function createHandler() {
       const cfg = getCfg();
       if (!cfg.apiKey) { json(res, 400, { error: 'no key' }); return; }
 
+      // 玩家派系 + 双方国力层级（回复语气必须受层级约束）
+      const playerFac = db.getKV('player_faction') || 'russia';
+      const facList = state.getFac() || {};
+      if (!facList[to]) { json(res, 400, { error: '未知派系: ' + to }); return; }
+      if (to === playerFac) { json(res, 400, { error: '目标不能是自己' }); return; }
+      const toLabel = facList[to]?.label || to;
+      const playerLabel = facList[playerFac]?.label || playerFac;
+      const dctx = power.diploContext(playerFac, to, 'zh', _powerSnapshot());
+      const tierLine = dctx
+        ? `对方【${playerLabel}】是${dctx.from.tierLabel}（国力 ${dctx.from.score}），你方【${toLabel}】是${dctx.to.tierLabel}（国力 ${dctx.to.score}）。`
+        : '';
+      const toneRule = dctx?.guidance || '按双方国力与关系决定语气。';
+
       let reply = '';
       try {
         reply = await callLLM(cfg, {
           messages: [
-            { role: 'system', content: `你是 ${to} 派系的外交发言人。用派系风格回复苏联（russia）的外交消息。可以在回复末尾写 REL_JSON:{"status":"中立","note":"..."} 来更新关系。` },
+            { role: 'system', content: `你是 ${toLabel} 派系的外交发言人。${tierLine}${toneRule} 若后端已给出明确裁定（接受/讨价还价/拒绝），必须服从，不得改写成相反态度。可以在回复末尾写 REL_JSON:{"status":"中立","note":"..."} 来更新关系。` },
             { role: 'user', content: text },
           ],
           temperature: 0.85,
@@ -1155,7 +1390,7 @@ export function createHandler() {
         const curTurn = parseInt(db.getKV('turn') || '0', 10);
         const curClock = state.getFullState().clock || '';
         const facLabel = state.getFac()[to]?.label || to;
-        db.insertEvent(curTurn, curClock, '🟥 苏联致 ' + facLabel + '：' + text);
+        db.insertEvent(curTurn, curClock, '🟥 ' + playerLabel + '致 ' + facLabel + '：' + text);
         if (cleanReply) db.insertEvent(curTurn, curClock, '🟨 ' + facLabel + ' 回复：' + cleanReply);
       } catch {}
 
