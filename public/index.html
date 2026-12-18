@@ -274,6 +274,10 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
 #diploDrawer .dd-head .nm, #memberDrawer .dd-head .nm{font-weight:700;color:var(--gold);font-size:13px;letter-spacing:2px;text-transform:uppercase}
 #diploDrawer .dd-head .st, #memberDrawer .dd-head .st{font-size:10px;color:#8c95a3;background:#151922;border:1px solid var(--line);padding:2px 8px;border-radius:0;letter-spacing:.5px;text-transform:uppercase}
 #diploDrawer .dd-head .x, #memberDrawer .dd-head .x{margin-left:auto;background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer;line-height:1}
+/* 头部防挤压：名字可省略，绩效/关闭按钮固定宽度，避免多次打开后 × 被挤出屏幕 */
+#diploDrawer .dd-head .nm, #memberDrawer .dd-head .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#memberDrawer .dd-head .perfmini{flex-shrink:0}
+#diploDrawer .dd-head .x, #memberDrawer .dd-head .x, #milDrawer .dd-head .x, #polDrawer .dd-head .x{flex-shrink:0}
 #diploDrawer .dd-body, #memberDrawer .dd-body{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:10px}
 #milDrawer .dd-body{flex:1;overflow-y:auto;padding:10px 12px}
 
@@ -318,8 +322,8 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
 .tier-badge.tier-regional{color:#7fa9c9;border-color:#2f4a60}
 .tier-badge.tier-minor{color:#7d8896;border-color:#2a3444}
 /* 施压面板 */
-#pressSheet{position:fixed;left:0;right:0;bottom:0;z-index:52;background:#151922;border-top:2px solid var(--gold);padding:12px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -18px 40px #000a;transform:translateY(110%);transition:transform .2s ease;max-width:1180px;margin:0 auto}
-#pressSheet.on{transform:none}
+#pressSheet{position:fixed;left:0;right:0;bottom:0;z-index:52;background:#151922;border-top:2px solid var(--gold);padding:12px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -18px 40px #000a;transform:translateY(110%);transition:transform .2s ease;max-width:1180px;margin:0 auto;visibility:hidden}
+#pressSheet.on{transform:none;visibility:visible}
 #pressSheet .ph{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gold);margin-bottom:10px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
 #pressSheet .ph .nm{color:#d4d9e0;font-weight:600;letter-spacing:.5px;text-transform:none}
 #pressSheet .ph .x{margin-left:auto;background:none;border:none;color:var(--dim);font-size:18px;line-height:1;cursor:pointer;padding:0 4px}
@@ -351,6 +355,9 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
 /* ========== 德国政治抽屉 ========== */
 #polDrawer{position:fixed;top:0;right:0;width:460px;height:100%;background:#0d1017;border-left:2px solid var(--gold);z-index:48;transform:translateX(105%);transition:transform .3s ease;display:flex;flex-direction:column;box-shadow:-12px 0 30px #000a}
 #polDrawer.on{transform:translateX(0) !important}
+@media(max-width:480px){
+  #diploDrawer,#memberDrawer,#milDrawer,#polDrawer{width:100%;max-width:100%}
+}
 #polDrawer .dd-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#2a1a1a,#1a1020);flex-shrink:0}
 #polDrawer .dd-head .nm{font-weight:700;color:var(--gold);font-size:13px;letter-spacing:2px;text-transform:uppercase}
 #polDrawer .dd-head .pc{margin-left:auto;font-size:11px;color:#c9d6ea;font-variant-numeric:tabular-nums}
@@ -2110,6 +2117,7 @@ function renderDiplo(){
 let DIPLO_STATE=null; // { faction, label, color, currentRel }
 let _diploPollTimer=null;
 async function openDiploDrawer(factionId, faction){
+  closeOtherDrawers('diplo');
   DIPLO_STATE={ faction: factionId, label: FAC_LABEL(factionId), color: faction.color||'#555', avatar: facEmoji(factionId), currentRel: (BOOT.relations||{})[factionId]||{status:'中立',note:''} };
   $('#ddDot').style.background=DIPLO_STATE.color;
   $('#ddDot').style.color=DIPLO_STATE.color;
@@ -2160,11 +2168,13 @@ let MEMBER_STATE=null; // { name, postKey, post, lean, perf, history }
 let _memberPollTimer=null;
 
 async function openMemberDrawer(name, postKey){
+  closeOtherDrawers('member');
   const m=CAB?.members?.find(x=>x.name===name)||{name,postKey,post:'',lean:'',perf:50};
   MEMBER_STATE={ name, postKey, post:m.post||'', lean:m.lean||'', perf:m.perf||50, avatar:memberEmoji(postKey), history:[] };
   $('#mdNm').textContent = name;
   $('#mdSt').innerHTML = `<span class="role-badge">${m.post||''}</span>`;
-  // 头部加绩效条
+  // 头部加绩效条（先清掉上一次插入的，避免重复打开把关闭按钮挤出屏幕）
+  document.querySelectorAll('#memberDrawer .perfmini').forEach(e=>e.remove());
   const perf = m.perf||50;
   $('#mdNm').insertAdjacentHTML('afterend',`<span class="perfmini"><b>${perf}</b><div class="pb"><i style="width:${perf}%"></i></div></span>`);
   $('#mdDot').style.background = m.lean==='铁腕'?'#d08dff':m.lean==='强硬'?'#f38b8b':m.lean==='温和'?'#8fc4f7':m.lean==='经济'?'#8ad976':'#a9b9d0';
@@ -2209,6 +2219,24 @@ function closeMemberDrawer(){
   if(_memberPollTimer){clearInterval(_memberPollTimer);_memberPollTimer=null;}
   $('#memberDrawer').classList.remove('on');
   MEMBER_STATE=null;
+}
+
+// ========== 抽屉/浮层统一关闭（Esc、点击外部、打开其他抽屉、切页）==========
+function closeOtherDrawers(except){
+  if(except!=='member')closeMemberDrawer();
+  if(except!=='diplo')closeDiploDrawer();
+  if(except!=='pol')closePolDrawer();
+  if(except!=='mil')closeMilDrawer();
+}
+function closeTopOverlay(){
+  const on=sel=>{const e=document.querySelector(sel);return !!(e&&e.classList.contains('on'));};
+  if(on('#pressSheet')){closePressSheet();return true;}
+  if(on('#polDrawer')){closePolDrawer();return true;}
+  if(on('#memberDrawer')){closeMemberDrawer();return true;}
+  if(on('#diploDrawer')){closeDiploDrawer();return true;}
+  if(on('#milDrawer')){closeMilDrawer();return true;}
+  if(on('#sheet')){closeSheet();return true;}
+  return false;
 }
 function renderMemberHistory(){
   const body=$('#mdBody');body.innerHTML='';
@@ -2373,6 +2401,18 @@ document.addEventListener('DOMContentLoaded',()=>{
   // 外交施压面板
   const psX=$('#psX');
   if(psX)psX.onclick=closePressSheet;
+});
+
+// ===== 抽屉/浮层统一关闭：Esc + 点击外部（切页、点地图同样生效）=====
+document.addEventListener('keydown',(e)=>{
+  if(e.key!=='Escape')return;
+  if(closeTopOverlay())e.preventDefault();
+});
+document.addEventListener('pointerdown',(e)=>{
+  const t=e.target;
+  if(!(t instanceof Element))return;
+  if(t.closest('#memberDrawer,#diploDrawer,#polDrawer,#milDrawer,#pressSheet,#sheet'))return;
+  closeTopOverlay();
 });
 
 $('#send').onclick=()=>send();   // 必须包一层：直接挂 send 会把事件对象当成文本参数
@@ -2561,6 +2601,7 @@ function resumeBGM(){if(bgmAudio){bgmAudio.play();bgmPlaying=true;$('#bgmPlayBtn
 let MIL_FORCES=[], MIL_BLOCK=null;
 
 async function openMilDrawer(){
+  closeOtherDrawers('mil');
   $('#milDrawer').classList.add('on');
   $('#milBtn').classList.add('on');
   await loadMil();
@@ -2586,6 +2627,7 @@ function polBar(v,cls=''){
 
 async function openPolDrawer(){
   if(!polOn())return;
+  closeOtherDrawers('pol');
   POL_ERR=''; POL_APPOINT=null;
   $('#polDrawer').classList.add('on');
   $('#polBtn').classList.add('on');
