@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import * as db from './db.mjs';
 import * as state from './state.mjs';
 import * as prompt from './prompt.mjs';
-import { buildSystemPrompt, getCfg } from './prompt.mjs';
+import { buildSystemPrompt, getCfg, timeAnchor } from './prompt.mjs';
 import { parseAndApply } from './parser.mjs';
 import { buildForcesBlock, computeMove, computeSupplyDistance, computeBattleScore, clusterFirepower, isAllied } from './forces.mjs';
 import * as capitulation from './capitulation.mjs';
@@ -1080,7 +1080,31 @@ export function createHandler() {
       const fac = db.getKV('player_faction') || 'russia';
       const facZh = facNames[fac] || fac;
       const facRole = facRoles[fac] || '内阁';
-      const sysPrompt = `你是${facZh}${facRole}成员 ${name}。用你的身份风格和玩家对话。回复要像真人，可以带点情绪。可以在回复里写上 PERF_DELTA: N 表示绩效变动（+/-5）。`;
+      // 时间锚点：与主叙事共用 prompt.timeAnchor，避免两套 CLOCK/TURN
+      const lang = db.getKV('lang') === 'en' ? 'en' : 'zh';
+      const anchor = timeAnchor(lang);
+      const facEn = state.getFac()?.[fac]?.en || fac;
+      const facRoleEn = ({
+        russia: 'Cabinet (Politburo / Council of People\'s Commissars)',
+        german_empire: 'Nazi high command (Reichsleiter / Reich ministers)',
+        united_kingdom: 'War Cabinet',
+        france: 'Third Republic cabinet',
+      })[fac] || 'cabinet';
+      const sysPrompt = lang === 'en'
+        ? `You are ${name}, a member of ${facEn} ${facRoleEn}. Speak to the player in your own voice and character; a little emotion is fine. You may append PERF_DELTA: N to indicate a performance change (+/-5).
+
+[TIME ANCHOR — HARD RULE] It is now ${anchor.text}.
+- You only know events, people, equipment and technology that existed on or before ${anchor.year}. Never foreshadow, quote, invent or assume future technologies, campaigns, equipment models or outcomes.
+- Technology/equipment questions: first align with the current year (${anchor.year}), then describe only what is available or mature by then. In 1939 you must NOT mention Tiger, Panther, Me262 or any 1943-era technology.
+- If there is no tech-tree data, state that the current year is authoritative and do not invent future models.
+- Plans and predictions must be framed as speculation, never as established fact.`
+        : `你是${facZh}${facRole}成员 ${name}。用你的身份风格和玩家对话。回复要像真人，可以带点情绪。可以在回复里写上 PERF_DELTA: N 表示绩效变动（+/-5）。
+
+【时间锚点（硬性）】当前是 ${anchor.text}。
+- 你只知道 ${anchor.year} 年及之前已经发生的事件、已经存在的人物、装备与技术；不得预知、不得提前引用未来的科技、战役、装备型号或人物结局。
+- 涉及科技/装备问题时：先对齐当前年份（${anchor.year}），只描述该年份已服役或已成熟的装备与工业水平；1939 年不得提及 Tiger、Panther、Me262 或 1943 年的科技。
+- 没有科技树数据时，明确以当前年份为准，不要编造未来型号。
+- 计划、预测只能作为猜测，不得写成既定事实。`;
 
       let reply = '';
       try {

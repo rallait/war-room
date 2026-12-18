@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.dirname(fileURLToPath(import.meta.url));
@@ -666,6 +667,93 @@ async function main() {
       const html = await r.text();
       if (html.includes('/icons/')) throw new Error('仍引用 /icons/');
     });
+
+    // ============== 19. 内阁对话时间锚点（假 LLM 捕获 prompt）==============
+    console.log('\n=== 19. 内阁对话时间锚点 ===');
+    const mw = makeTempWorld();
+    const MPORT = PORT + 1;
+    const MBASE = `http://127.0.0.1:${MPORT}`;
+    const captured = [];
+    const fakeLLM = http.createServer((req, res) => {
+      let buf = '';
+      req.on('data', d => { buf += d; });
+      req.on('end', () => {
+        try { captured.push(JSON.parse(buf)); } catch {}
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ choices: [{ message: { content: '收到，按当前年份回答。PERF_DELTA: 1' } }] }));
+      });
+    });
+    await new Promise(r => fakeLLM.listen(0, '127.0.0.1', r));
+    const fakePort = fakeLLM.address().port;
+    fs.writeFileSync(path.join(mw.root, '.worldos-key'), 'fake-key\n', { mode: 0o600 });
+    const mlogs = [];
+    const mchild = spawn(process.execPath, ['server.mjs', mw.world], {
+      cwd: REPO,
+      env: {
+        ...process.env, PORT: String(MPORT), HOST: '127.0.0.1', WORLDOS_HOME: mw.root,
+        WORLDOS_LLM_BASE: `http://127.0.0.1:${fakePort}/v1`,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    mchild.stdout.on('data', d => mlogs.push(String(d)));
+    mchild.stderr.on('data', d => mlogs.push(String(d)));
+    const mpost = async (p, body) => {
+      const r = await fetch(MBASE + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      return { status: r.status, data: await r.json().catch(() => null) };
+    };
+    try {
+      await new Promise((res, rej) => {
+        const deadline = Date.now() + 20000;
+        const tick = async () => {
+          if (mchild.exitCode !== null) return rej(new Error('子服务退出: ' + mlogs.join('').slice(-300)));
+          try { const r = await fetch(MBASE + '/api/bootstrap'); if (r.ok) return res(); } catch {}
+          if (Date.now() > deadline) return rej(new Error('子服务启动超时'));
+          setTimeout(tick, 200);
+        };
+        tick();
+      });
+      await t('member/send 注入当前日期、回合与“不得引用未来”规则', async () => {
+        captured.length = 0;
+        const r = await mpost('/api/member/send', { name: '斯大林', text: '我们现在有哪些坦克？' });
+        if (r.status !== 200) throw new Error('HTTP ' + r.status + ' ' + JSON.stringify(r.data));
+        const sys = captured.at(-1)?.messages?.[0]?.content || '';
+        if (!sys.includes('1939年9月1日')) throw new Error('缺日期: ' + sys.slice(0, 160));
+        if (!sys.includes('第0回合')) throw new Error('缺回合');
+        if (!/不得预知|不得提前引用/.test(sys)) throw new Error('缺未来引用规则');
+        if (!/Tiger/.test(sys)) throw new Error('缺科技反例');
+      });
+      await t('时钟推进到 1943 后 prompt 年份与回合跟随', async () => {
+        const { DatabaseSync } = await import('node:sqlite');
+        const d = new DatabaseSync(path.join(mw.world, 'state.db'));
+        d.prepare("UPDATE kv SET v=? WHERE k='clock'").run(JSON.stringify('1943年6月1日'));
+        d.prepare("UPDATE kv SET v=? WHERE k='turn'").run(JSON.stringify(42));
+        d.close();
+        const r = await mpost('/api/member/send', { name: '斯大林', text: '现在的科技水平如何？' });
+        if (r.status !== 200) throw new Error('HTTP ' + r.status);
+        const sys = captured.at(-1)?.messages?.[0]?.content || '';
+        if (!sys.includes('1943年6月1日')) throw new Error('年份未跟随: ' + sys.slice(0, 200));
+        if (!sys.includes('第42回合')) throw new Error('回合未跟随');
+        if (sys.includes('1939年9月1日')) throw new Error('仍残留 1939 日期');
+      });
+      await t('英文模式下 member/send 同样含时间锚点与规则', async () => {
+        const lr = await mpost('/api/lang', { lang: 'en' });
+        if (lr.status !== 200) throw new Error('lang HTTP ' + lr.status);
+        const r = await mpost('/api/member/send', { name: '斯大林', text: 'What tanks do we have?' });
+        if (r.status !== 200) throw new Error('HTTP ' + r.status);
+        const sys = captured.at(-1)?.messages?.[0]?.content || '';
+        if (!sys.includes('year 1943')) throw new Error('缺英文年份: ' + sys.slice(0, 200));
+        if (!/must NOT mention Tiger/.test(sys)) throw new Error('缺英文规则');
+      });
+    } finally {
+      mchild.kill('SIGTERM');
+      await Promise.race([
+        new Promise(r => mchild.once('exit', () => r(true))),
+        new Promise(r => setTimeout(() => r(false), 3000)),
+      ]);
+      mchild.kill('SIGKILL');
+      fakeLLM.close();
+      try { fs.rmSync(mw.root, { recursive: true, force: true }); } catch {}
+    }
 
     // ============== 汇总 ==============
     console.log(`\n${'='.repeat(40)}`);

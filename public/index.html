@@ -274,6 +274,7 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
 #diploDrawer .dd-head .nm, #memberDrawer .dd-head .nm{font-weight:700;color:var(--gold);font-size:13px;letter-spacing:2px;text-transform:uppercase}
 #diploDrawer .dd-head .st, #memberDrawer .dd-head .st{font-size:10px;color:#8c95a3;background:#151922;border:1px solid var(--line);padding:2px 8px;border-radius:0;letter-spacing:.5px;text-transform:uppercase}
 #diploDrawer .dd-head .x, #memberDrawer .dd-head .x{margin-left:auto;background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer;line-height:1}
+#memberDrawer .dd-date{flex:0 0 auto;padding:5px 16px;background:#0f1318;border-bottom:1px solid var(--line);color:#7f8da3;font-size:10.5px;letter-spacing:.4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 头部防挤压：名字可省略，绩效/关闭按钮固定宽度，避免多次打开后 × 被挤出屏幕 */
 #diploDrawer .dd-head .nm, #memberDrawer .dd-head .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #memberDrawer .dd-head .perfmini{flex-shrink:0}
@@ -474,6 +475,7 @@ button.prim{width:100%;padding:10px;border:none;border-radius:0;background:var(-
 <!-- 内阁成员对话抽屉（复用 diploDrawer 的 CSS） -->
 <div id="memberDrawer" style="top:0;right:0">
   <div class="dd-head"><i class="dot" id="mdDot" style="background:#d08dff"></i><b class="nm" id="mdNm">—</b><span class="st" id="mdSt">—</span><span class="x" id="mdX" style="color:#6f7f96;font-size:22px;cursor:pointer;margin-left:auto;background:none;border:none;line-height:1">×</span></div>
+  <div class="dd-date" id="mdDate">时间锚点：—</div>
   <div class="dd-body" id="mdBody"><div class="dd-hint">加载对话…</div></div>
   <div class="dd-input"><textarea id="mdIn" placeholder="和人民委员私下聊聊…（Enter 发送）"></textarea><button class="mic" data-for="mdIn" title="语音输入">🎤</button><button id="mdSend">发送</button></div>
 </div>
@@ -2173,6 +2175,7 @@ async function openMemberDrawer(name, postKey){
   MEMBER_STATE={ name, postKey, post:m.post||'', lean:m.lean||'', perf:m.perf||50, avatar:memberEmoji(postKey), history:[] };
   $('#mdNm').textContent = name;
   $('#mdSt').innerHTML = `<span class="role-badge">${m.post||''}</span>`;
+  $('#mdDate').textContent = memberTimeText();
   // 头部加绩效条（先清掉上一次插入的，避免重复打开把关闭按钮挤出屏幕）
   document.querySelectorAll('#memberDrawer .perfmini').forEach(e=>e.remove());
   const perf = m.perf||50;
@@ -2191,6 +2194,7 @@ async function openMemberDrawer(name, postKey){
   }catch(e){$('#mdBody').innerHTML='<div class="dd-hint">加载失败：'+e.message+'</div>';}
   _memberPollTimer=setInterval(async()=>{
     if(!$('#memberDrawer').classList.contains('on'))return;
+    $('#mdDate').textContent=memberTimeText();
     try{
       const r=await fetch('/api/member/history?name='+encodeURIComponent(MEMBER_STATE.name));
       const j=await r.json();
@@ -2205,6 +2209,12 @@ async function openMemberDrawer(name, postKey){
 }
 function memberEmoji(postKey){
   return ({chairman:'🎖',foreign:'🕊',military:'⚔',finance:'💰',nkvd:'🔫'}[postKey]||'👤');
+}
+function memberTimeText(){
+  const clock=BOOT.clock||'';
+  const y=(String(clock).match(/\d{4}/)||[])[0]||'1939';
+  const turn=BOOT.turn||0;
+  return LANG==='en'?`Time anchor: ${clock||'—'} · turn ${turn} · year ${y}`:`时间锚点：${clock||'—'} · 第${turn}回合 · ${y}年`;
 }
 function facEmoji(fid){
   return ({german_empire:'🇩🇪',united_kingdom:'🇬🇧',france:'🇫🇷',united_states:'🇺🇸',russia:'🇷🇺',italy:'🇮🇹'}[fid]||'🏴');

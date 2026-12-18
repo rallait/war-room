@@ -235,13 +235,25 @@ export function memberPersonality(postKey, lang = 'zh') {
     : `${p.label || postKey}。风格: ${p.style || ''}。例如: ${p.example || ''}`;
 }
 
+// ========== 时间锚点（主叙事与部长对话共用同一份 CLOCK/TURN）==========
+export function timeAnchor(lang = 'zh') {
+  const EN = lang === 'en';
+  const clock = db.getKV('clock') || (EN ? 'September 1, 1939' : '1939年9月1日');
+  const turn = Number(db.getKV('turn')) || 0;
+  const m = String(clock).match(/\d{4}/);
+  const year = m ? Number(m[0]) : 1939;
+  const text = EN
+    ? `${clock} (turn ${turn}, year ${year})`
+    : `${clock}（第${turn}回合，公元${year}年）`;
+  return { clock, turn, year, text };
+}
+
 // ========== System Prompt（双语版本）==========
 export function buildSystemPrompt(lang = 'zh') {
   const EN = lang === 'en';
   const cfg = getCfg();
   const state = db.getKV('player_faction') || 'russia';
-  const clock = db.getKV('clock') || (EN ? 'September 1, 1939' : '1939年9月1日');
-  const turn = db.getKV('turn') || 0;
+  const { clock, turn } = timeAnchor(lang);
   const cabinet = renderCabinetPrompt(lang);
   const politicsBlock = politics.renderPrompt(lang);
   const powerBlock = power.powerPrompt(lang);
