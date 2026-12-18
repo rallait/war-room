@@ -633,6 +633,11 @@ async function main() {
       }
       if (fails.length) throw new Error(fails.join(','));
     });
+    await t('非方案国重复处置返回 already（faction_61）', async () => {
+      await postOk('/api/capitulate', { faction: 'faction_61' });
+      const again = await postOk('/api/capitulate', { faction: 'faction_61' });
+      if (!again.already) throw new Error('already=' + again.already);
+    });
     const self = await post('/api/capitulate', { faction: 'german_empire' });
     await t('不能处置玩家派系 → 400', () => { if (self.status !== 400) throw new Error('status=' + self.status); });
     const unknown = await post('/api/capitulate', { faction: 'no_such_faction' });
